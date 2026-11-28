@@ -41,13 +41,14 @@
       <span class="kicker">integrations / ecommerce</span>
       <h1>Which channel brings your store orders.</h1>
       <p class="lead">Virling joins each Shopify or WooCommerce order to the visit that came before it, so you see orders and revenue by channel, campaign and landing page, how much of it is really Direct, and which first source brings buyers who come back. Open source, one Rust binary, or hosted.</p>
-      <p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="btn light" href="/demo">See the demo</a></p>
+      <p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="btn light" href="/demo/90d/#channels" data-goal="demo_open">See the demo</a></p>
+      <p>The demo opens on the Channels card, with visitors, revenue and revenue per visitor for each channel. It is sample data for a made-up invoicing tool, not a store, so it shows payments, not store orders.</p>
     </div>
   </div></section>
 
   <section class="band alt"><div class="wrap">
     <div class="txt post">
-<p class="p">An order and the visit that led to it are usually recorded in different tools. Virling joins them: a visitor ID set when someone lands, stored on the order at checkout, and matched to that visitor&#x27;s sessions when the order comes in.</p>
+<p class="p">An order and the visit that led to it are usually recorded in different tools. Virling joins them: a visitor ID set when someone lands, stored on the order at checkout, and matched to that visitor&#x27;s sessions when the order comes in. New to attribution? Start with the plain guide to <a href="/blog/ecommerce-attribution">ecommerce attribution</a>.</p>
 <h2>Connect your store</h2>
 <ul class="post-list"><li><a href="/integrations/shopify">Shopify</a>: a custom app token with only the <code>read_orders</code> scope, and a short snippet in <code>theme.liquid</code> that stores the visitor ID on the cart. Shopify copies cart attributes onto the order.</li><li><a href="/integrations/woocommerce">WooCommerce</a>: a REST API key with <b>Read</b> permission, and a short snippet in <code>functions.php</code> that saves the visitor ID on each new order, for the classic and the block checkout.</li></ul>
 <p class="p">Neither key can change products, customers or orders. Shopify orders from the last 60 days and WooCommerce orders from the last 90 days are imported on the first run, then new orders every minute. Refunds lower an order&#x27;s revenue once Virling reads them.</p>
@@ -68,7 +69,7 @@
   <section class="band"><div class="wrap"><div class="txt post tool-cta">
 <h2>See which channel brings your orders</h2>
 <p class="p">For Shopify and WooCommerce stores, Virling credits each order to the visit that led to it. It is open source under AGPL: self-host it free, or use the hosted version with a 14-day free trial.</p>
-<p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo">See the demo</a></p>
+<p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo/90d/#channels" data-goal="demo_open">See the demo</a></p>
   </div></div></section>
   <section class="band alt"><div class="wrap">
     <div class="txt post">
