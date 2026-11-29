@@ -80,6 +80,10 @@ A [known host](#known-hosts), such as `reddit.com`, works as a source too.
 
 In the last four rows the source decides the channel, and the medium does not. A referrer from another site still wins over the source. An unknown source counts as Referral, even with `utm_medium=social`.
 
+Build a link with these tags in the [UTM builder](https://virling.com/tools/utm-builder), or check an existing link with the [UTM checker](https://virling.com/tools/utm-checker).
+
+For naming advice, see [UTM parameters for revenue tracking](https://virling.com/blog/utm-parameters-for-revenue-tracking).
+
 ## Examples
 
 | Landing | Channel |
