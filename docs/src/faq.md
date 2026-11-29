@@ -6,6 +6,14 @@ Short answers about attribution, payments, privacy and running Virling.
 
 Add the [script](track/script.md) to your site, connect your payment provider with a read-only key, and [pass the visitor ID into checkout](payments/checkout.md). Virling then credits each payment to the visit that led to it and shows revenue and revenue per visitor for every channel. The [Quickstart](quickstart.md) walks through all three.
 
+## How long until I see which channel pays?
+
+With the first payment after setup. Add the [script](track/script.md), connect your payment provider and [pass the visitor ID into checkout](payments/checkout.md), as in the [Quickstart](quickstart.md). Visits show on the dashboard right away, and new payments are imported every minute with the channel of the visit that led to them. To check the whole path first, run one test visit and one test payment with [Test your setup](guides/test-your-setup.md), which takes about ten minutes.
+
+## Will I see payments from before I installed it?
+
+Yes, as revenue. The first sync imports the last 90 days of payments, or 60 days on Shopify, and RevenueCat imports only one-time purchases from the last 90 days, not earlier subscription payments; see [RevenueCat](payments/revenuecat.md). Payments from before the script was on your site have no visit to match, so they are usually Unattributed. Payments made after you add the script and [pass the visitor ID into checkout](payments/checkout.md) are credited to the channel of their visit.
+
 ## Is Virling free and open source?
 
 Yes. Virling is licensed under AGPL-3.0 and self-hosting is free. Hosted plans at app.virling.com start with a 14-day free trial; see [Hosted plan](hosted.md).
@@ -17,6 +25,14 @@ Yes. Sign in with your email at [app.virling.com](https://app.virling.com/login)
 ## Do ad blockers block Virling?
 
 Some block requests to hosts or paths they know as analytics. Serving the script and `/api/event` from your own domain through a proxy helps, see [Reverse proxy](self-host/reverse-proxy.md#serving-the-script-from-your-own-domain). A tested first-party proxy setup per platform is <span class="na">Not available yet</span>. Payments are imported from your provider either way, so blocked visitors still count toward revenue, as Unattributed.
+
+## Does the script slow down my site?
+
+Not noticeably. The [script](track/script.md) is about 2 KB gzipped and loads with `defer`, so it downloads in parallel and runs after the page is parsed, without blocking rendering. It sets one first-party cookie, `virling_vid`, or none in [cookieless mode](track/cookieless.md).
+
+## Does it work with Google Tag Manager?
+
+Yes. Import the ready-made container or add the script tag as a Custom HTML tag on All Pages; see [Google Tag Manager](track/frameworks.md#google-tag-manager). Ad blockers that block Tag Manager block the script with it, and adding the tag directly to the page avoids that.
 
 ## Does it run on an Intel Mac or Windows?
 
