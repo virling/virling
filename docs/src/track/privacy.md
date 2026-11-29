@@ -59,6 +59,10 @@ These are facts you can put in your own privacy or cookie policy. They are not l
 - **Without the cookie:** in Cookieless mode, and before consent with Until consent, the IP address and the user agent are used in memory to make a hash that changes every day. The IP address is not stored.
 - **Opt-out cookie:** `virling_ignore`, one year, set only in a browser that opens your site with `#virling-ignore`. While it is set the script sends nothing.
 
+## GDPR
+
+Whether your use of Virling meets the GDPR depends on how you use it and on your own consent setup. Virling makes no legal claim and has no certification. The facts: IP addresses are not stored, the script sets one first-party cookie or none in [Cookieless mode](cookieless.md), Global Privacy Control is respected with `data-respect-gpc`, and a self-hosted server keeps all data on your own server. On the hosted service you are the controller of visitor data and Virling processes it on your behalf, in India; the [privacy policy](https://virling.com/privacy) has the details.
+
 ## Common questions
 
 ### Is the IP address stored?
