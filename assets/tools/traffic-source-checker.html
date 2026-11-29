@@ -56,10 +56,10 @@
 <p class="p">Every visit gets one channel from its first pageview. The rules run in this order and the first match wins:</p>
 <ol class="post-list">
 <li><b><code>utm_medium</code>.</b> <code>cpc</code>, <code>ppc</code>, <code>paid</code>, <code>paidsearch</code>, <code>paid_social</code> or <code>paidsocial</code> is Paid. <code>email</code>, <code>newsletter</code> or <code>e-mail</code> is Email. Case does not matter.</li>
-<li><b>Referrer host.</b> A known AI, search, community or social host gives that channel. Any other host is Referral.</li>
+<li><b>Referrer host.</b> A known AI, search, community or social host gives that channel. Any other host is Referral, which is where most Mastodon instances land; <a href="/blog/mastodon-revenue-tracking">Mastodon analytics by instance</a> shows how to find them.</li>
 <li><b><code>utm_source</code>, or <code>ref</code> when there is no <code>utm_source</code>.</b> Used only when there is no referrer. A known name such as <code>google</code>, <code>hn</code> or <code>chatgpt</code> gives that channel. Any other value is Referral.</li>
 <li><b>Any other <code>utm_medium</code></b> with no referrer and no source is Referral.</li>
-<li><b>In-app browsers.</b> With no referrer and no source, a user agent that names an app such as Instagram or LinkedIn credits that app.</li>
+<li><b>In-app browsers.</b> With no referrer and no source, a user agent that names an app such as Instagram or LinkedIn credits that app. The Bluesky app is not one of them, so an untagged tap from it is Direct, as <a href="/blog/bluesky-revenue-tracking">Bluesky traffic analytics</a> explains.</li>
 <li><b>Everything else is Direct.</b></li>
 </ol>
 <p class="p">Referrers from your own domain and its subdomains are ignored, and so are returns from checkout and sign-in pages, so moving between your pages never changes the channel. This checker cannot see a user agent, so it skips the in-app browser rule. The full host and source lists are in the <a href="https://docs.virling.com/attribution/channels">channels docs</a>.</p>
