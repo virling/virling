@@ -39,7 +39,7 @@ Releases are published on GitHub and run on your own server today. Hosted plans 
 
 ## How it works
 
-1. Add a tracking script to your site. It is about 1.4 KB gzipped and records pageviews, referrers, UTM tags, single-page-app route changes and custom goals, with a first-party visitor ID.
+1. Add a tracking script to your site. It is about 2 KB gzipped and records pageviews, referrers, UTM tags, single-page-app route changes and custom goals, with a first-party visitor ID.
 2. Connect a payment provider with a read-only key. Virling backfills the last 90 days of payments (60 for Shopify), then polls every minute. It never creates, changes or refunds anything.
 3. Pass the visitor ID into checkout. Stripe Payment Links, Polar checkout links and Dodo payment links get it added automatically by the script. Payments without it still count toward revenue, as Unattributed.
 4. Virling credits each payment to a session. The default model is last non-direct: the latest session in the lookback window that was not Direct. First touch is the other option. The lookback window is 30, 60, 90 or 365 days, 90 by default. Renewals keep the channel of the customer's first payment.
