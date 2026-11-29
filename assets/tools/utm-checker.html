@@ -64,7 +64,7 @@ https://example.com/features?utm_source=example&amp;utm_medium=banner</textarea>
 <li><b>Spaces.</b> A space, <code>%20</code> or <code>+</code> in a value is easy to type differently next time. Use hyphens.</li>
 <li><b>Duplicate parameters.</b> Two <code>utm_source</code> values on one link make the tool pick one and drop the other.</li>
 <li><b>UTMs after the #.</b> Everything after <code>#</code> is the fragment. Browsers never send it to the server and most analytics scripts read tags from the query string only, so tags there are lost.</li>
-<li><b>Internal links.</b> A <code>utm_source</code> that names your own site, or a medium of <code>internal</code>, marks a link between your own pages. That tag replaces the visitor's real source.</li>
+<li><b>Internal links.</b> A <code>utm_source</code> that names your own site, or a medium of <code>internal</code>, marks a link between your own pages. That tag replaces the visitor's real source, and the tagged URL is a duplicate of the clean page; see <a href="/blog/do-utm-parameters-affect-seo">whether UTM parameters affect SEO</a>.</li>
 <li><b>Unknown or empty parameters.</b> A typo such as <code>utm_sorce</code> is ignored by analytics tools, and an empty value tells them nothing.</li>
 </ul>
 <h2>UTM mistakes and how to fix them</h2>
