@@ -74,6 +74,10 @@ See [Unattributed revenue](attribution/unattributed.md). Most often checkout doe
 
 That depends on your jurisdiction. Virling sets one first-party cookie, `virling_vid`. [Cookieless mode](track/cookieless.md) sets none, at the cost of revenue attribution. See [Privacy and consent](track/privacy.md).
 
+## Is Virling GDPR compliant?
+
+That depends on how you use it and on your own consent setup, so Virling makes no legal claim and has no certification. What it does: IP addresses are not stored, the script sets one first-party cookie, `virling_vid`, or none in [cookieless mode](track/cookieless.md), and with `data-respect-gpc` it sends nothing when Global Privacy Control is on. For a hosted site you are the controller of visitor data and Virling processes it on your behalf, in India on Oracle Cloud Infrastructure in Mumbai. Self-hosting keeps all data on your own server. See [Privacy and consent](track/privacy.md#gdpr) and the [privacy policy](https://virling.com/privacy).
+
 ## Why does the script not track on my laptop?
 
 It skips `localhost`, `127.*` and `[::1]`. Add `data-dev` to the tag to test locally, and add a site for the domain your pages run on.
