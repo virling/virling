@@ -532,7 +532,7 @@ fn kpis(
     }
     if young {
         let since_txt = since.map(day).unwrap_or_default();
-        return vec![
+        let mut tiles = vec![
             kpi(
                 "Revenue",
                 money(cur.revenue_usd),
@@ -590,6 +590,12 @@ fn kpis(
                 "visits with 2 or more events".into(),
             ),
         ];
+        if sync.is_none() && cur.payments == 0 {
+            let revenue = tiles.remove(0);
+            tiles.drain(0..2);
+            tiles.push(revenue);
+        }
+        return tiles;
     }
     let d = |c: Option<f64>, p: Option<f64>| {
         if compare {
@@ -1574,13 +1580,9 @@ async fn page(
                 let names = Names::load(&state.db, &ctx.site.id, customers::keys(&pays.rows))
                     .await
                     .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
-                page.customers = Some(customers::card(
-                    &pays.rows,
-                    &seen,
-                    &names,
-                    &ctx.site.domain,
-                    cur.visitors,
-                ));
+                page.customers = (page.matching.connected || !pays.rows.is_empty()).then(|| {
+                    customers::card(&pays.rows, &seen, &names, &ctx.site.domain, cur.visitors)
+                });
                 let goals = joined(goals.await)?;
                 page.goal_card = Some(goal_card::card(
                     &goals,
