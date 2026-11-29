@@ -111,6 +111,11 @@ pub async fn image(State(state): State<AppState>, Path(domain): Path<String>) ->
     (
         [
             (header::CONTENT_TYPE, "image/svg+xml"),
+            (
+                header::CONTENT_SECURITY_POLICY,
+                "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+            ),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
             (header::CACHE_CONTROL, "public, max-age=3600"),
         ],
         draw(&shown, total, hide),
