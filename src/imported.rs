@@ -692,6 +692,7 @@ mod tests {
         let filtered = Filter {
             first: vec![("channel", vec![Some("Direct".into())])],
             viewed: None,
+            ..Default::default()
         };
         assert_eq!(
             store

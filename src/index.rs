@@ -1149,6 +1149,25 @@ impl SiteIndex {
                 *k &= v;
             }
         }
+        if let Some(back) = f.returning {
+            for (k, s) in keep.iter_mut().zip(&self.sessions) {
+                *k &= (s.prev != NONE) == back;
+            }
+        }
+        if let Some((over, under)) = f.spent {
+            let mut paid = vec![false; self.visitors.len()];
+            for (v, &usd) in &self.spent {
+                if usd > over
+                    && under.is_none_or(|u| usd < u)
+                    && let Some(&i) = self.visitor_ids.get(v)
+                {
+                    paid[i as usize] = true;
+                }
+            }
+            for (k, s) in keep.iter_mut().zip(&self.sessions) {
+                *k &= paid[s.visitor as usize];
+            }
+        }
         Scope(Some(keep), key)
     }
 
@@ -2739,6 +2758,7 @@ pub(crate) mod tests {
         let one = |col: &'static str, v: Option<&str>| Filter {
             first: vec![(col, vec![v.map(str::to_string)])],
             viewed: None,
+            ..Default::default()
         };
         vec![
             Filter::default(),
@@ -2750,12 +2770,30 @@ pub(crate) mod tests {
                     ("device", vec![Some("Desktop".into())]),
                 ],
                 viewed: None,
+                ..Default::default()
             },
             Filter {
                 first: Vec::new(),
                 viewed: Some("/pricing".into()),
+                ..Default::default()
             },
             one("channel", Some("no such channel")),
+            Filter {
+                returning: Some(true),
+                ..Default::default()
+            },
+            Filter {
+                returning: Some(false),
+                ..one("channel", Some("Organic search"))
+            },
+            Filter {
+                spent: Some((0.0, None)),
+                ..Default::default()
+            },
+            Filter {
+                spent: Some((10.0, Some(60.0))),
+                ..Default::default()
+            },
         ]
     }
 
