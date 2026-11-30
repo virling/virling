@@ -409,6 +409,11 @@ pub async fn run(dir: &Path, args: BenchArgs) -> anyhow::Result<()> {
             format!("/share/{domain}?range=90d"),
             Auth::None,
         ),
+        get(
+            "page.public.badge",
+            format!("/share/{domain}/badge.svg"),
+            Auth::None,
+        ),
     ]);
     if let Some(g) = &goal {
         routes.push(get(

@@ -9,6 +9,7 @@ mod app;
 mod appsumo;
 mod assets;
 mod auth;
+mod badge;
 mod bench;
 mod billing;
 mod cache;
@@ -2399,6 +2400,45 @@ mod tests {
                 .await
                 .status(),
             StatusCode::SEE_OTHER
+        );
+    }
+
+    #[tokio::test]
+    async fn public_badge_shows_top_channels_only_when_shared() {
+        let (_dir, state, store) = setup().await;
+        let cookie = sign_in(&state, "me%40example.com").await;
+        let site = site_id(&state).await;
+        seed(&store, &site);
+        crate::sync::rebuild_attribution(&state, Some(&site)).await;
+        let uri = "/share/example.com/badge.svg";
+        assert_eq!(
+            call(&state, get(uri, None)).await.status(),
+            StatusCode::NOT_FOUND
+        );
+        let set = async |sql: &'static str| {
+            sqlx::query(sql).execute(&state.db).await.unwrap();
+        };
+        set("UPDATE sites SET public_dashboard = 1").await;
+        let res = call(&state, get(uri, None)).await;
+        assert_eq!(res.status(), StatusCode::OK);
+        assert_eq!(res.headers()["content-type"], "image/svg+xml");
+        assert!(
+            res.headers()["cache-control"]
+                .to_str()
+                .unwrap()
+                .starts_with("public")
+        );
+        let svg = body_text(res).await;
+        assert!(svg.starts_with("<svg") && svg.contains(">$49<"));
+        set("UPDATE sites SET public_hide_revenue = 1").await;
+        let svg = body_text(call(&state, get(uri, None)).await).await;
+        assert!(svg.contains(">100%<") && !svg.contains('$'));
+        let settings = call(&state, get("/app/example.com/settings", Some(&cookie))).await;
+        assert!(body_text(settings).await.contains(uri));
+        set("UPDATE sites SET sample_data = 1").await;
+        assert_eq!(
+            call(&state, get(uri, None)).await.status(),
+            StatusCode::NOT_FOUND
         );
     }
 

@@ -337,6 +337,18 @@
     <div class="code-head"><span class="code-title">Public link</span><button class="copy" type="button" data-copy>Copy</button></div>
     <pre class="wrap">{{ public_link }}</pre>
   </div>
+  <div class="setting"><div><b>Badge</b><span class="muted">Your top 3 channels by revenue for the last 30 days, linked to this dashboard, for a README, footer or post.{% if public_hide %} Shows shares only.{% endif %}</span></div></div>
+  <div class="code" data-tabs>
+    <div class="code-head">
+      <div class="tabs" role="tablist" aria-label="Badge format">
+        <button type="button" role="tab" aria-selected="true" aria-controls="badge-md">Markdown</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="badge-html">HTML</button>
+      </div>
+      <button class="copy" type="button" data-copy>Copy</button>
+    </div>
+    <pre id="badge-md" role="tabpanel" class="wrap">[![Revenue by channel for {{ shell.domain }}]({{ public_link }}/badge.svg)]({{ public_link }})</pre>
+    <pre id="badge-html" role="tabpanel" class="wrap" hidden>&lt;a href="{{ public_link }}"&gt;&lt;img src="{{ public_link }}/badge.svg" alt="Revenue by channel for {{ shell.domain }}" width="320"&gt;&lt;/a&gt;</pre>
+  </div>
   {% endif %}
   <div class="actions end">{% if public_on %}<a class="btn ghost" href="{{ public_link }}" target="_blank" rel="noopener">Open</a>{% endif %}<button class="btn" type="submit">Save</button></div>
 </form>
