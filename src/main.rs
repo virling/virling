@@ -1603,6 +1603,30 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn sign_out_everywhere_else_keeps_this_browser() {
+        let (_dir, state, _store) = setup().await;
+        let here = sign_in(&state, "a%40b.co").await;
+        let there = sign_in(&state, "a%40b.co").await;
+        let res = call(
+            &state,
+            form(
+                "/app/example.com/account/sessions",
+                String::new(),
+                Some(&here),
+            ),
+        )
+        .await;
+        assert_eq!(res.status(), StatusCode::SEE_OTHER);
+        let left: Vec<String> = sqlx::query_scalar("SELECT token_hash FROM sessions")
+            .fetch_all(&state.db)
+            .await
+            .unwrap();
+        let token = |c: &str| crate::auth::hash_token(c.split_once('=').unwrap().1);
+        assert_eq!(left, vec![token(&here)]);
+        assert_ne!(token(&here), token(&there));
+    }
+
+    #[tokio::test]
     async fn signup_keeps_the_visitor_it_came_from() {
         let (_dir, state, _store) = setup().await;
         let page = body_text(call(&state, get("/login?vid=vsite1234567", None)).await).await;

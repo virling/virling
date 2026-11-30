@@ -407,6 +407,7 @@ pub fn router(state: AppState) -> Router {
                 post(crate::billing::portal),
             )
             .route("/app/{domain}/account/theme", post(settings::save_theme))
+            .route("/app/{domain}/account/sessions", post(auth::logout_others))
             .route("/app/{domain}/account/api-keys", post(settings::create_key))
             .route(
                 "/app/{domain}/account/api-keys/revoke",
