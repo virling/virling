@@ -246,6 +246,7 @@ async fn store(
             visitor_id: f.visitor_id,
             customer_id: f.customer_id,
             is_renewal: f.is_renewal,
+            plan: f.plan,
         });
     }
     crate::identify::fill(&state.db, site_id, &mut payments, &emails).await?;

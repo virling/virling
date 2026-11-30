@@ -954,6 +954,7 @@ mod tests {
                 visitor_id: polled.visitor_id,
                 customer_id: polled.customer_id,
                 is_renewal: polled.is_renewal,
+                plan: polled.plan,
             }])
             .unwrap();
         assert_eq!(
@@ -1789,6 +1790,7 @@ mod tests {
             visitor_id: visitor.map(Into::into),
             customer_id: None,
             is_renewal: false,
+            plan: None,
         };
         store
             .upsert_payments(&[pay("pi_1", Some("v1")), pay("pi_2", None)])
@@ -2837,6 +2839,7 @@ mod tests {
             visitor_id: None,
             customer_id: None,
             is_renewal: false,
+            plan: None,
         };
         store
             .upsert_payments(&[pay("pay_recent", 3), pay("pay_old", 200)])
@@ -2946,6 +2949,7 @@ mod tests {
                 visitor_id: None,
                 customer_id: None,
                 is_renewal: false,
+                plan: None,
             }])
             .unwrap();
         let body = body_text(call(&state, get(settings, Some(&cookie))).await).await;
@@ -3926,6 +3930,7 @@ mod tests {
             visitor_id: visitor.map(Into::into),
             customer_id: None,
             is_renewal: false,
+            plan: None,
         };
         store
             .upsert_payments(&[pay("pi_1", Some("v1")), pay("pi_2", None)])
@@ -4157,6 +4162,7 @@ mod tests {
                 visitor_id: None,
                 customer_id: None,
                 is_renewal: false,
+                plan: None,
             }])
             .unwrap();
         let later = now + time::Duration::minutes(2);
@@ -4364,6 +4370,7 @@ mod tests {
                 visitor_id: Some(vid.into()),
                 customer_id: None,
                 is_renewal: false,
+                plan: None,
             }])
             .unwrap();
         crate::sync::rebuild_attribution(&state, Some(&site)).await;

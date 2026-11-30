@@ -108,6 +108,21 @@
           "paid_at": 1680644467,
           "voided_at": null
         },
+        "lines": {
+          "object": "list",
+          "has_more": false,
+          "data": [
+            {
+              "id": "il_1NsubCreate000000000000",
+              "object": "line_item",
+              "description": "1 \u00d7 Pro (at $15.00 / month)",
+              "pricing": {
+                "type": "price_details",
+                "price_details": {"price": "price_1Npro00000000000000", "product": "prod_NproPlan0000"}
+              }
+            }
+          ]
+        },
         "subtotal": 1500,
         "total": 1500
       },

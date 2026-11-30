@@ -123,6 +123,7 @@ pub async fn fetch(
         }
     };
     let mut payments = Vec::new();
+    let mut names = HashMap::new();
     let more = match cur.phase {
         Phase::Charges => {
             let mut query = vec![("created[gte]", cur.charges.floor.to_string())];
@@ -130,7 +131,7 @@ pub async fn fetch(
             query.push(("expand[]", "data.payment_intent".into()));
             let list: List<Charge> = get(client, key, "/charges", &query).await?;
             for charge in &list.data {
-                payments.extend(resolve(client, key, charge, 0).await?);
+                payments.extend(resolve(client, key, charge, 0, &mut names).await?);
             }
             let done = cur.charges.advance(
                 list.data.first().map(|c| c.created),
@@ -152,7 +153,7 @@ pub async fn fetch(
                 let path = format!("/charges/{id}");
                 let expand = [("expand[]", "payment_intent".into())];
                 let charge: Charge = get(client, key, &path, &expand).await?;
-                payments.extend(resolve(client, key, &charge, lost).await?);
+                payments.extend(resolve(client, key, &charge, lost, &mut names).await?);
             }
             let done = cur.events.advance(
                 list.data.first().map(|e| e.created),
@@ -305,10 +306,32 @@ fn trial_starts(events: &[Event]) -> Vec<Fetched> {
                     .or_else(|| non_empty(o.client_reference_id.as_ref())),
                 customer_id: o.customer.clone(),
                 is_renewal: false,
+                plan: None,
                 email: None,
             })
         })
         .collect()
+}
+
+/// Name of an invoice's first product, looked up once per product; None when the key may not read products.
+async fn invoice_plan(
+    client: &reqwest::Client,
+    key: &str,
+    invoice: Option<&Invoice>,
+    names: &mut HashMap<String, Option<String>>,
+) -> anyhow::Result<Option<String>> {
+    let Some(product) = invoice.and_then(Invoice::product) else {
+        return Ok(None);
+    };
+    if !names.contains_key(&product) {
+        let resp = request(client, key, &format!("/products/{product}"), &[]).await?;
+        let name = match resp.status().is_success() {
+            true => Some(resp.json::<Product>().await?.name),
+            false => None,
+        };
+        names.insert(product.clone(), name);
+    }
+    Ok(names[&product].clone())
 }
 
 /// Looks up the Checkout Session only when the charge itself carries no visitor ID.
@@ -317,14 +340,16 @@ async fn resolve(
     key: &str,
     charge: &Charge,
     lost: i64,
+    names: &mut HashMap<String, Option<String>>,
 ) -> anyhow::Result<Option<Fetched>> {
     if to_fetched(charge, None, None, lost).is_none() {
         return Ok(None);
     }
     let invoice = invoice_of(client, key, charge).await?;
-    let Some(fetched) = to_fetched(charge, invoice.as_ref(), None, lost) else {
+    let Some(mut fetched) = to_fetched(charge, invoice.as_ref(), None, lost) else {
         return Ok(None);
     };
+    fetched.plan = invoice_plan(client, key, invoice.as_ref(), names).await?;
     if meta_vid(&charge.metadata).is_some() || fetched.is_renewal || fetched.status == "failed" {
         return Ok(Some(fetched));
     }
@@ -341,14 +366,19 @@ async fn resolve(
     let Some(filter) = filter else {
         return Ok(Some(fetched));
     };
-    let query = [filter, ("limit", "1".into())];
+    let query = [
+        filter,
+        ("limit", "1".into()),
+        ("expand[]", "data.line_items".into()),
+    ];
     let list: List<Session> = get(client, key, "/checkout/sessions", &query).await?;
-    Ok(to_fetched(
-        charge,
-        invoice.as_ref(),
-        list.data.first(),
-        lost,
-    ))
+    let session = list.data.first();
+    Ok(
+        to_fetched(charge, invoice.as_ref(), session, lost).map(|f| Fetched {
+            plan: fetched.plan.or_else(|| session.and_then(Session::plan)),
+            ..f
+        }),
+    )
 }
 
 /// Maps a charge to a payment; None while it is pending or uncaptured.
@@ -390,6 +420,7 @@ fn to_fetched(
             billing_reason,
             Some("subscription_cycle" | "subscription_update")
         ),
+        plan: None,
         email: charge
             .billing_details
             .as_ref()
@@ -529,6 +560,27 @@ struct InvoicePayment {
 struct Invoice {
     billing_reason: Option<String>,
     parent: Option<InvoiceParent>,
+    lines: Option<List<InvoiceLine>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct InvoiceLine {
+    pricing: Option<Pricing>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Pricing {
+    price_details: Option<PriceDetails>,
+}
+
+#[derive(Debug, Deserialize)]
+struct PriceDetails {
+    product: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct Product {
+    name: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -550,6 +602,14 @@ impl Invoice {
             .subscription
             .clone()
     }
+
+    fn product(&self) -> Option<String> {
+        self.lines
+            .as_ref()?
+            .data
+            .iter()
+            .find_map(|l| Some(l.pricing.as_ref()?.price_details.as_ref()?.product.clone()))
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -557,6 +617,19 @@ struct Session {
     client_reference_id: Option<String>,
     #[serde(default)]
     metadata: HashMap<String, String>,
+    line_items: Option<List<SessionLine>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SessionLine {
+    description: Option<String>,
+}
+
+impl Session {
+    fn plan(&self) -> Option<String> {
+        let lines = &self.line_items.as_ref()?.data;
+        lines.iter().find_map(|l| non_empty(l.description.as_ref()))
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -726,6 +799,15 @@ mod tests {
             c.payment_intent.map(|p| p.id()).as_deref(),
             Some("pi_3NcheckoutLink00000000")
         );
+    }
+
+    #[test]
+    fn plan_from_invoice_product_or_checkout_line() {
+        let create = invoice(&charge("ch_3NsubCreate00000000000")).unwrap();
+        assert_eq!(create.product().as_deref(), Some("prod_NproPlan0000"));
+        let s = sessions();
+        assert_eq!(s[0].plan().as_deref(), Some("Lifetime license"));
+        assert_eq!(s[1].plan(), None);
     }
 
     #[test]

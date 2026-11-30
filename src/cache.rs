@@ -543,6 +543,7 @@ mod tests {
             visitor_id: Some(visitor.into()),
             customer_id: Some(format!("cus_{visitor}")),
             is_renewal: false,
+            plan: None,
         }
     }
 

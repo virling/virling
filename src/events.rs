@@ -103,6 +103,8 @@ pub struct Payment {
     /// Provider's opaque customer ID, used so renewals inherit the first payment's source.
     pub customer_id: Option<String>,
     pub is_renewal: bool,
+    /// Product or plan name, when the provider reports one.
+    pub plan: Option<String>,
 }
 
 /// Storage for events and payments. DuckDB today; ClickHouse can implement this later.
@@ -957,7 +959,8 @@ impl DuckStore {
             ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS currency VARCHAR;
             ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS billing_interval VARCHAR;
             ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS interval_count INTEGER;
-            ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS mrr_usd DOUBLE;",
+            ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS mrr_usd DOUBLE;
+            ALTER TABLE payments ADD COLUMN IF NOT EXISTS plan VARCHAR;",
         )?;
         if derived < 2 {
             // First pageview, by (ts, path), of each session and of each visitor; insert_events keeps them current.
@@ -1476,12 +1479,13 @@ impl EventStore for DuckStore {
         {
             let mut stmt = tx.prepare(
                 // A sync without the visitor ID keeps the one a webhook stored.
-                "INSERT INTO payments VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                "INSERT INTO payments VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                  ON CONFLICT (site_id, provider, provider_payment_id) DO UPDATE SET ts = excluded.ts,
                    amount = excluded.amount, currency = excluded.currency, amount_usd = coalesce(excluded.amount_usd, payments.amount_usd),
                    refunded = excluded.refunded, status = excluded.status,
                    visitor_id = coalesce(excluded.visitor_id, payments.visitor_id),
-                   customer_id = excluded.customer_id, is_renewal = excluded.is_renewal",
+                   customer_id = excluded.customer_id, is_renewal = excluded.is_renewal,
+                   plan = coalesce(excluded.plan, payments.plan)",
             )?;
             let mut trial =
                 tx.prepare("INSERT OR REPLACE INTO trials VALUES (?, ?, ?, ?, ?, ?)")?;
@@ -1536,6 +1540,7 @@ impl EventStore for DuckStore {
                     p.visitor_id,
                     p.customer_id,
                     p.is_renewal,
+                    p.plan,
                 ])?;
             }
             let sites: std::collections::BTreeSet<&str> =
@@ -2183,6 +2188,7 @@ mod payment_tests {
             visitor_id: Some("v1".into()),
             customer_id: Some("cus_1".into()),
             is_renewal: false,
+            plan: None,
         }
     }
 
@@ -2207,6 +2213,26 @@ mod payment_tests {
             .unwrap()
             .rows;
         assert_eq!(rows[0].net_usd, Some(29.0));
+    }
+
+    #[test]
+    fn a_sync_without_a_plan_keeps_the_stored_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = DuckStore::open(&dir.path().join("e.duckdb")).unwrap();
+        store
+            .upsert_payments(&[Payment {
+                plan: Some("Pro".into()),
+                ..payment("pi_1", 0)
+            }])
+            .unwrap();
+        store.upsert_payments(&[payment("pi_1", 0)]).unwrap();
+        let plan: Option<String> = store
+            .conn
+            .lock()
+            .unwrap()
+            .query_row("SELECT plan FROM payments", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(plan.as_deref(), Some("Pro"));
     }
 
     #[test]

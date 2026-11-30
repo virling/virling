@@ -130,6 +130,7 @@ mod tests {
             visitor_id: None,
             customer_id: None,
             is_renewal: false,
+            plan: None,
         }
     }
 

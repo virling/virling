@@ -2007,6 +2007,7 @@ mod tests {
             visitor_id: visitor.map(Into::into),
             customer_id: customer.map(Into::into),
             is_renewal: false,
+            plan: None,
         }
     }
 

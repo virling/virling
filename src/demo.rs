@@ -414,8 +414,12 @@ const BROWSERS: &[(&str, f64)] = &[
     ("Firefox", 10.0),
     ("Opera", 3.0),
 ];
-/// Monthly plans in cents.
-const PLANS: &[(i64, f64)] = &[(1200, 55.0), (2900, 35.0), (7900, 10.0)];
+/// Monthly plans: price in cents and name.
+const PLANS: &[((i64, &str), f64)] = &[
+    ((1200, "Starter"), 55.0),
+    ((2900, "Pro"), 35.0),
+    ((7900, "Team"), 10.0),
+];
 /// Currency and its USD rate.
 const CURRENCIES: &[((&str, f64), f64)] = &[
     (("usd", 1.0), 80.0),
@@ -802,7 +806,7 @@ pub(crate) fn seed(
             if paid > now {
                 continue;
             }
-            let plan = rng.pick(PLANS);
+            let (plan, plan_name) = rng.pick(PLANS);
             let (currency, rate) = rng.pick(CURRENCIES);
             let customer = rng.id("cus_");
             let refunded = rng.f() < 0.04;
@@ -827,6 +831,7 @@ pub(crate) fn seed(
                     visitor_id: tracked.then(|| v.id.clone()),
                     customer_id: Some(customer.clone()),
                     is_renewal: renewal,
+                    plan: Some(plan_name.into()),
                 });
                 if refunded || rng.f() < 0.06 {
                     break;

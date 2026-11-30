@@ -76,6 +76,13 @@ struct Order {
     #[serde(default)]
     refunds: Vec<Refund>,
     billing: Option<Billing>,
+    #[serde(default)]
+    line_items: Vec<LineItem>,
+}
+
+#[derive(Debug, Deserialize)]
+struct LineItem {
+    name: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -159,6 +166,7 @@ impl Order {
             customer_id: (self.customer_id > 0).then(|| self.customer_id.to_string()),
             // WooCommerce Subscriptions marks renewal orders with this meta key.
             is_renewal: self.meta("_subscription_renewal").is_some(),
+            plan: self.line_items.into_iter().next().map(|i| i.name),
             email: self
                 .billing
                 .and_then(|b| b.email)
@@ -366,6 +374,7 @@ mod tests {
         );
         let first = &page.payments[1];
         assert_eq!(first.visitor_id.as_deref(), Some("vid_woo"));
+        assert_eq!(first.plan.as_deref(), Some("Pro license"));
         assert_eq!(first.ts, datetime!(2026-09-28 10:05:00 UTC));
         assert_eq!(first.customer_id.as_deref(), Some("7"));
         assert_eq!(first.email.as_deref(), Some("b@example.com"));

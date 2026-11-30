@@ -24,6 +24,8 @@ pub struct Fetched {
     pub visitor_id: Option<String>,
     pub customer_id: Option<String>,
     pub is_renewal: bool,
+    /// Product or plan name the customer bought; None when the provider does not say.
+    pub plan: Option<String>,
     /// Payer's email, only to find a visitor who identified with it; never stored.
     pub email: Option<String>,
 }
@@ -389,6 +391,7 @@ pub(crate) mod e2e {
                 visitor_id: f.visitor_id,
                 customer_id: f.customer_id,
                 is_renewal: f.is_renewal,
+                plan: f.plan,
             })
             .collect();
         store.upsert_payments(&rows).unwrap();

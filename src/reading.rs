@@ -204,6 +204,7 @@ mod tests {
                 visitor_id: Some("a".into()),
                 customer_id: None,
                 is_renewal: false,
+                plan: None,
             }])
             .unwrap();
         let rows = store.reading("s", &period()).unwrap();

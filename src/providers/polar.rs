@@ -90,6 +90,15 @@ struct Order {
     custom_field_data: Option<Map<String, Value>>,
     #[serde(default)]
     customer: Option<OrderCustomer>,
+    #[serde(default)]
+    product: Option<OrderProduct>,
+    #[serde(default)]
+    description: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct OrderProduct {
+    name: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -389,6 +398,7 @@ fn map_order(order: Order) -> Mapped {
         .or_else(|| order.custom_field_data.as_ref().and_then(vid))
         .or_else(|| order.customer.as_ref().and_then(|c| vid(&c.metadata)))
         .or_else(|| reference(&order.metadata));
+    let plan = order.product.map(|p| p.name).or(order.description);
     if order.net_amount == 0 {
         if status != "paid" || order.billing_reason != "subscription_create" {
             return Mapped::Skip;
@@ -403,6 +413,7 @@ fn map_order(order: Order) -> Mapped {
             visitor_id,
             customer_id: Some(order.customer_id),
             is_renewal: false,
+            plan,
             email: None,
         });
     }
@@ -419,6 +430,7 @@ fn map_order(order: Order) -> Mapped {
             order.billing_reason.as_str(),
             "subscription_cycle" | "subscription_update"
         ),
+        plan,
         email: None,
     })
 }
@@ -604,6 +616,7 @@ mod tests {
         assert_eq!(plain.currency, "usd");
         assert_eq!(plain.status, "paid");
         assert_eq!(plain.visitor_id, None);
+        assert_eq!(plain.plan.as_deref(), Some("Pro license"));
         assert_eq!(
             plain.customer_id.as_deref(),
             Some("c0000000-0000-4000-8000-000000000001")
