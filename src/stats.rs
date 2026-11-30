@@ -45,6 +45,10 @@ pub struct Filter {
     pub first: Vec<(&'static str, Vec<Option<String>>)>,
     /// A path viewed anywhere in the session.
     pub viewed: Option<String>,
+    /// Some(true) keeps sessions whose visitor came before, Some(false) first visits.
+    pub returning: Option<bool>,
+    /// Keeps sessions of paying visitors whose total net USD is above the first bound and below the second.
+    pub spent: Option<(f64, Option<f64>)>,
 }
 
 /// `s` as a SQL string literal.
@@ -62,7 +66,10 @@ fn page_is(p: &str) -> String {
 
 impl Filter {
     pub fn is_empty(&self) -> bool {
-        self.first.is_empty() && self.viewed.is_none()
+        self.first.is_empty()
+            && self.viewed.is_none()
+            && self.returning.is_none()
+            && self.spent.is_none()
     }
 
     /// A `scope` CTE of matching session IDs, led by a comma; empty without conditions.
@@ -93,6 +100,20 @@ impl Filter {
             conds.push(format!(
                 "session_id IN (SELECT session_id FROM events WHERE site_id = $site AND kind = 'pageview' AND path = {})",
                 lit(path)
+            ));
+        }
+        if let Some(back) = self.returning {
+            conds.push(format!(
+                "{}EXISTS (SELECT 1 FROM events e WHERE e.site_id = $site AND e.visitor_id = touches.visitor_id
+                AND e.session_id <> touches.session_id AND e.ts < touches.ts)",
+                if back { "" } else { "NOT " }
+            ));
+        }
+        if let Some((over, under)) = self.spent {
+            conds.push(format!(
+                "visitor_id IN (SELECT p.visitor_id FROM payments p WHERE p.site_id = $site AND p.status <> 'failed'
+                AND p.visitor_id IS NOT NULL GROUP BY 1 HAVING coalesce(sum({NET_USD}), 0) > {over}{})",
+                under.map(|u| format!(" AND coalesce(sum({NET_USD}), 0) < {u}")).unwrap_or_default()
             ));
         }
         format!(
@@ -2787,12 +2808,14 @@ mod tests {
         let social = Filter {
             first: vec![("channel", vec![Some("Social".into())])],
             viewed: None,
+            ..Default::default()
         };
         let t = store.overview_in("s", &period(), &social).unwrap().current;
         assert_eq!((t.visitors, t.payments, t.revenue_usd), (1, 1, 100.0));
         let quoted = Filter {
             first: vec![("channel", vec![Some("x' OR '1'='1".into())])],
             viewed: None,
+            ..Default::default()
         };
         assert_eq!(
             store
@@ -2805,6 +2828,7 @@ mod tests {
         let viewed = Filter {
             first: Vec::new(),
             viewed: Some("/pricing".into()),
+            ..Default::default()
         };
         let rows = store
             .breakdown_in("s", &period(), Dimension::Channel, &viewed)

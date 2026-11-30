@@ -38,7 +38,7 @@ pub struct DashboardQuery {
 }
 
 /// Filter params, and the first-pageview column each one matches; "viewed" matches any page of the visit.
-pub(super) const FILTERS: [(&str, &str); 13] = [
+pub(super) const FILTERS: [(&str, &str); 16] = [
     ("channel", "channel"),
     ("source", "referrer_host"),
     ("campaign", "utm_campaign"),
@@ -52,6 +52,9 @@ pub(super) const FILTERS: [(&str, &str); 13] = [
     ("browser", "browser"),
     ("os", "os"),
     ("direct", "direct"),
+    ("visit", ""),
+    ("spent_over", ""),
+    ("spent_under", ""),
 ];
 
 /// Params kept by every link besides the range, filters and card tabs.
@@ -373,8 +376,23 @@ pub(super) fn filter_of(
             .find(|x| x.0 == *k)
             .map(|x| x.1)
             .unwrap_or("");
-        if *k == "viewed" {
-            f.viewed = Some(v.clone());
+        match *k {
+            "viewed" => f.viewed = Some(v.clone()),
+            "visit" => f.returning = Some(v == "returning"),
+            "spent_over" | "spent_under" => {
+                let Some(usd) = v.parse::<f64>().ok().filter(|x| x.is_finite() && *x >= 0.0) else {
+                    continue;
+                };
+                let (over, under) = f.spent.unwrap_or((0.0, None));
+                f.spent = Some(if *k == "spent_over" {
+                    (usd, under)
+                } else {
+                    (over, Some(usd))
+                });
+            }
+            _ => {}
+        }
+        if col.is_empty() {
             continue;
         }
         let vals: Vec<Option<String>> = if *k == "source" {
@@ -452,6 +470,25 @@ pub(super) fn chip_view(key: &str, value: &str) -> (String, String) {
         "direct" => (
             icons::glyph("direct", 16, "var(--ink-2)"),
             value.to_string(),
+        ),
+        "visit" => (
+            icons::glyph("calendar", 16, "var(--ink-2)"),
+            if value == "returning" {
+                "Returning visitors".into()
+            } else {
+                "First visits".into()
+            },
+        ),
+        "spent_over" | "spent_under" => (
+            icons::glyph("paid", 16, "var(--ink-2)"),
+            format!(
+                "Spent {} {}",
+                if key == "spent_over" { "over" } else { "under" },
+                value
+                    .parse()
+                    .map(money)
+                    .unwrap_or_else(|_| value.to_string())
+            ),
         ),
         _ => (icons::ua(value), value.to_string()),
     }
