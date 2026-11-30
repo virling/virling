@@ -1,8 +1,8 @@
 use askama::Template;
 use axum::Form;
-use axum::extract::{ConnectInfo, FromRequestParts, Query, State};
+use axum::extract::{ConnectInfo, FromRequestParts, Path, Query, State};
 use axum::http::request::Parts;
-use axum::http::{HeaderMap, HeaderValue, header};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -470,6 +470,28 @@ pub async fn logout(State(state): State<AppState>, headers: HeaderMap) -> Respon
         HeaderValue::from_static("virling_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"),
     );
     res
+}
+
+/// Ends every session of the signed-in user except this one.
+pub async fn logout_others(
+    State(state): State<AppState>,
+    account: Account,
+    Path(domain): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let keep = cookie(&headers, SESSION_COOKIE)
+        .map(|t| hash_token(&t))
+        .unwrap_or_default();
+    let done = sqlx::query("DELETE FROM sessions WHERE account_id = ? AND token_hash <> ?")
+        .bind(&account.user)
+        .bind(&keep)
+        .execute(&state.db)
+        .await;
+    if let Err(err) = done {
+        tracing::error!(%err, "signing out other sessions failed");
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    }
+    Redirect::to(&format!("/app/{domain}/account?signed_out=1#email")).into_response()
 }
 
 pub fn cookie(headers: &HeaderMap, name: &str) -> Option<String> {
