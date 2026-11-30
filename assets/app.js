@@ -336,6 +336,22 @@ for (const pop of document.querySelectorAll("[data-pop]")) {
   document.addEventListener("click", (e) => { if (!pop.contains(e.target)) open(false); });
 }
 
+for (const pop of document.querySelectorAll("[data-fpop]")) {
+  pop.addEventListener("click", (e) => {
+    const f = e.target.closest("[data-fpane]");
+    if (!f) return;
+    for (const b of pop.querySelectorAll("[data-fpane]")) {
+      b.classList.toggle("on", b === f);
+      document.getElementById(b.dataset.fpane).hidden = b !== f;
+    }
+    document.getElementById(f.dataset.fpane).querySelector("input").focus();
+  });
+  pop.addEventListener("input", (e) => {
+    const q = e.target.value.toLowerCase();
+    for (const o of e.target.parentElement.querySelectorAll(".opt")) o.hidden = !o.textContent.toLowerCase().includes(q);
+  });
+}
+
 const noteForm = document.querySelector("[data-note-form]");
 if (noteForm) {
   const text = document.querySelector("[data-note-text]");

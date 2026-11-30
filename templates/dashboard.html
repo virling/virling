@@ -32,22 +32,32 @@
   {% if !matching.connected %}<div><a class="d3-btn dark" href="/app/{{ shell.domain }}/setup/payments">Connect payments</a></div>{% endif %}
 </section>
 
-{% if !chips.is_empty() || !segments.is_empty() %}
-<div class="d3-filter">
-  {% if !segments.is_empty() %}<span class="dim">Segments</span><nav class="d3-tabs" aria-label="Saved segments">{% for t in segments %}<a href="{{ t.href }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}</nav>{% endif %}
+{% if view == "" || !chips.is_empty() || !segments.is_empty() %}
+<div class="d3-filter fbar">
+  <nav class="views" aria-label="Views">{% for t in quick %}<a href="{{ t.href }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}{% for t in segments %}<a class="mine{% if t.on %} on{% endif %}" href="{{ t.href }}"{% if t.on %} aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}</nav>
+  {% for c in chips %}<span class="chip">{{ c.field }} <b>{{ c.label }}</b><a href="{{ c.href }}" aria-label="Remove filter {{ c.field }} {{ c.label }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a></span>{% endfor %}
+  {% if !fields.is_empty() %}<div class="fpop" data-pop data-fpop>
+    <button type="button" class="addf" data-pop-toggle aria-haspopup="true" aria-expanded="false" aria-controls="fpop">+ Filter</button>
+    <div class="pop" id="fpop" data-pop-panel hidden>
+      <ul>{% for f in fields %}{% if !f.group.is_empty() %}<li class="grp">{{ f.group }}</li>{% endif %}<li><button type="button" data-fpane="fp-{{ f.param }}"{% if f.on %} class="on"{% endif %}>{{ f.label }}<small>{{ f.values.len() }}</small></button></li>{% endfor %}</ul>
+      {% for f in fields %}<div class="opts" id="fp-{{ f.param }}"{% if !f.on %} hidden{% endif %}>
+        <label class="sr" for="fs-{{ f.param }}">Search {{ f.noun }}</label><input type="search" id="fs-{{ f.param }}" placeholder="Search {{ f.noun }}" autocomplete="off">
+        {% for v in f.values %}<a class="opt{% if v.on %} on{% endif %}" href="{{ v.href }}"{% if v.on %} aria-current="true"{% endif %}><i></i>{{ v.icon|safe }}<b>{{ v.name }}</b><span>{{ v.amount }}</span></a>{% endfor %}
+        {% if f.values.is_empty() %}<p class="none">No {{ f.noun }} in this range yet.</p>{% endif %}
+      </div>{% endfor %}
+    </div>
+  </div>{% endif %}
   {% if !chips.is_empty() %}
-  <span class="dim">Showing only</span>
-  {% for c in chips %}<span class="d3-fchip">{{ c.icon|safe }}{{ c.label }}<a href="{{ c.href }}" aria-label="Remove filter {{ c.label }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a></span>{% endfor %}
-  {% if !visitors_href.is_empty() %}<a class="d3-link" href="{{ visitors_href }}">See these visitors</a>{% endif %}
-  {% if segment_id.is_empty() %}<details class="d3-edit"><summary class="d3-link">Save as segment</summary>
+  {% if segment_id.is_empty() %}<details class="d3-edit"><summary class="savev">Save as view</summary>
     <form method="post" action="/app/{{ shell.domain }}/segments">
       {% for (k, v) in segment_fields %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
       <span class="dim">Reuse these filters on every view and in the client report.</span>
-      <label class="sr" for="segname">Segment name</label><input id="segname" name="name" placeholder="AI visitors in the US" maxlength="60" required>
-      <span class="acts"><button class="d3-btn dark sm" type="submit">Save segment</button></span>
+      <label class="sr" for="segname">View name</label><input id="segname" name="name" placeholder="AI visitors in the US" maxlength="60" required>
+      <span class="acts"><button class="d3-btn dark sm" type="submit">Save view</button></span>
     </form>
-  </details>{% else %}<form method="post" action="/app/{{ shell.domain }}/segments/delete">{% for (k, v) in segment_fields %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input type="hidden" name="segment" value="{{ segment_id }}"><button class="d3-link" type="submit">Delete segment</button></form>{% endif %}
-  <span class="hint">Click any row in a card to filter by it.</span>
+  </details>{% else %}<form method="post" action="/app/{{ shell.domain }}/segments/delete">{% for (k, v) in segment_fields %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input type="hidden" name="segment" value="{{ segment_id }}"><button class="d3-link" type="submit">Delete view</button></form>{% endif %}
+  {% if !visitors_href.is_empty() %}<a class="d3-link" href="{{ visitors_href }}">See these visitors</a>{% endif %}
+  <a class="clear" href="{{ clear_href }}">Clear all</a>
   {% endif %}
 </div>
 {% endif %}

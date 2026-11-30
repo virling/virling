@@ -1110,6 +1110,109 @@ pub fn with_links(
     };
 }
 
+/// Fields of the "+ Filter" popup: (group, param, label, search noun, tab).
+const FIELDS: [(&str, &str, &str, &str, Tab); 6] = [
+    (
+        "Where they came from",
+        "channel",
+        "Channel",
+        "channels",
+        Tab::Channel,
+    ),
+    ("", "source", "Source", "sources", Tab::Source),
+    ("", "campaign", "Campaign", "campaigns", Tab::Campaign),
+    ("", "page", "Landing page", "pages", Tab::Landing),
+    (
+        "Who they are",
+        "country",
+        "Country",
+        "countries",
+        Tab::Country,
+    ),
+    ("", "device", "Device", "devices", Tab::Device),
+];
+
+/// Values listed per field.
+const FIELD_VALUES: usize = 100;
+
+pub struct FilterValue {
+    pub(super) icon: String,
+    pub(super) name: String,
+    pub(super) href: String,
+    pub(super) amount: String,
+    pub(super) on: bool,
+}
+
+pub struct FilterField {
+    pub(super) group: &'static str,
+    pub(super) param: &'static str,
+    pub(super) label: &'static str,
+    pub(super) noun: &'static str,
+    pub(super) on: bool,
+    pub(super) values: Vec<FilterValue>,
+}
+
+/// The popup's fields from the loaded tab rows, in `all_tabs` order, each value with its revenue.
+pub fn filter_fields(
+    tabs: &[(Vec<BreakdownRow>, Vec<BreakdownRow>)],
+    filters: &[(&'static str, String)],
+    filter_href: &FilterHref,
+) -> Vec<FilterField> {
+    let order = all_tabs();
+    let mut out: Vec<FilterField> = FIELDS
+        .iter()
+        .filter_map(|&(group, param, label, noun, tab)| {
+            let rows = &tabs.get(order.iter().position(|t| *t == tab)?)?.0;
+            let mut values: Vec<(Item, f64)> = Vec::new();
+            for r in rows.iter().filter(|r| !r.unattributed) {
+                let it = item(tab, r);
+                let Some((_, v)) = it.filter.iter().find(|f| f.0 == param) else {
+                    continue;
+                };
+                if v.is_empty() {
+                    continue;
+                }
+                match values.iter_mut().find(|x| x.0.filter == it.filter) {
+                    Some(x) => x.1 += r.revenue_usd,
+                    None => values.push((it, r.revenue_usd)),
+                }
+            }
+            values.sort_by(|a, b| b.1.total_cmp(&a.1));
+            values.truncate(FIELD_VALUES);
+            let values: Vec<FilterValue> = values
+                .into_iter()
+                .map(|(it, rev)| FilterValue {
+                    on: filters.iter().any(|f| it.filter.contains(f)),
+                    href: filter_href(&it.filter),
+                    amount: if rev > 0.0 {
+                        money(rev)
+                    } else {
+                        super::plural(it.row.visitors, "visitor")
+                    },
+                    icon: it.icon,
+                    name: it.name,
+                })
+                .collect();
+            Some(FilterField {
+                group,
+                param,
+                label,
+                noun,
+                on: false,
+                values,
+            })
+        })
+        .collect();
+    let pick = out
+        .iter()
+        .position(|f| filters.iter().any(|(k, _)| *k == f.param))
+        .unwrap_or(0);
+    if let Some(f) = out.get_mut(pick) {
+        f.on = true;
+    }
+    out
+}
+
 /// Every tab of every card, for loading their rows.
 pub fn all_tabs() -> Vec<Tab> {
     SPECS

@@ -95,7 +95,7 @@ pub struct Matching {
 }
 
 pub struct FilterChip {
-    icon: String,
+    field: &'static str,
     label: String,
     href: String,
 }
@@ -145,7 +145,13 @@ struct DashboardPage {
     matching: Matching,
     range: RangeMenu,
     report_href: String,
+    /// Quick views, on when the filters match one.
+    quick: Vec<Opt>,
     chips: Vec<FilterChip>,
+    /// The page without filters; empty without any.
+    clear_href: String,
+    /// Fields of the "+ Filter" popup, on the Overview only.
+    fields: Vec<cards::FilterField>,
     /// Saved segments, on when the filters match one.
     segments: Vec<Opt>,
     /// The saved segment the filters match; empty when none.
@@ -393,6 +399,25 @@ pub(super) fn filter_of(
         f.first.push((col, vals));
     }
     Ok(f)
+}
+
+/// What a filter param is called on its chip.
+fn field_name(key: &str) -> &'static str {
+    match key {
+        "channel" => "Channel",
+        "source" => "Source",
+        "campaign" => "Campaign",
+        "keyword" => "Search term",
+        "page" => "Landing page",
+        "viewed" => "Viewed",
+        "country" => "Country",
+        "city" => "City",
+        "language" => "Language",
+        "device" => "Device",
+        "browser" => "Browser",
+        "os" => "OS",
+        _ => "Direct",
+    }
 }
 
 pub(super) fn chip_view(key: &str, value: &str) -> (String, String) {
@@ -997,17 +1022,38 @@ async fn page(
         .collect();
     let chips: Vec<FilterChip> = filters
         .iter()
-        .map(|(k, v)| {
-            let (icon, label) = chip_view(k, v);
-            FilterChip {
-                icon,
-                label,
-                href: href(&[(k, "")]),
-            }
+        .map(|(k, v)| FilterChip {
+            field: field_name(k),
+            label: match *k {
+                "page" | "viewed" => v.clone(),
+                _ => chip_view(k, v).1,
+            },
+            href: href(&[(k, "")]),
         })
         .collect();
     let cleared: Vec<(&'static str, String)> =
         FILTERS.iter().map(|(k, _)| (*k, String::new())).collect();
+    let quick: Vec<Opt> = [("Everyone", None), ("AI visitors", Some(("channel", "AI")))]
+        .into_iter()
+        .map(|(label, f)| {
+            let mut set = cleared.clone();
+            set.extend(f.map(|(k, v)| (k, v.to_string())));
+            Opt {
+                label: label.into(),
+                href: filter_href(&set),
+                on: match f {
+                    None => filters.is_empty(),
+                    Some((k, v)) => matches!(filters.as_slice(), [(a, b)] if *a == k && b == v),
+                },
+                count: String::new(),
+            }
+        })
+        .collect();
+    let clear_href = if filters.is_empty() {
+        String::new()
+    } else {
+        filter_href(&cleared)
+    };
     let segments: Vec<Opt> = saved_segments
         .iter()
         .map(|sg| {
@@ -1063,7 +1109,10 @@ async fn page(
             ..picked.menu(today, ctx.first_day, &base, &raw)
         },
         report_href: site_url("report"),
+        quick,
         chips,
+        clear_href,
+        fields: Vec::new(),
         segments,
         segment_id,
         segment_fields,
@@ -1505,6 +1554,9 @@ async fn page(
                     cards::card(pick, mine, &base_numbers, &base, &params, &filter_href)
                 })
                 .collect();
+            if public.is_none() {
+                page.fields = cards::filter_fields(&tabs, &filters, &filter_href);
+            }
             let Some((links, bots, own)) = early else {
                 return Err(StatusCode::SERVICE_UNAVAILABLE);
             };

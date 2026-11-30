@@ -3235,8 +3235,16 @@ mod tests {
         )
         .await;
         assert!(
-            social.contains("Showing only") && social.contains("Communities brought 1 visitor")
+            social.contains("Channel <b>Communities</b>")
+                && social.contains("Communities brought 1 visitor")
         );
+        assert!(social.contains(r#"<a class="clear" href="/app/example.com">Clear all</a>"#));
+        assert!(
+            social.contains(r#"class="opt on" href="/app/example.com?channel=Communities""#),
+            "the popup marks the chosen value"
+        );
+        assert!(body.contains(r#"data-fpane="fp-country""#) && body.contains("Search countries"));
+        assert!(body.contains(r#"href="/app/example.com?channel=AI">AI visitors</a>"#));
         let goals =
             body_text(call(&state, get("/app/example.com?view=goals", Some(&cookie))).await).await;
         assert!(goals.contains("Visited the site") && goals.contains("Edit funnel steps"));
@@ -3656,7 +3664,7 @@ mod tests {
         );
         let body = page("/app/example.com?country=US&channel=AI").await;
         assert!(body.contains(r#"aria-current="true">AI in the US</a>"#));
-        assert!(body.contains("Delete segment") && !body.contains("Save as segment"));
+        assert!(body.contains("Delete view") && !body.contains("Save as view"));
 
         let other = sign_in(&state, "other%40example.com").await;
         let pick = format!("segment={id}");
