@@ -33,6 +33,9 @@ const TOKEN_PER_SECOND: u32 = 20;
 const METADATA_MAX_BYTES: usize = 5 * 1024;
 const METADATA_MAX_AGE_SECS: i64 = 86_400;
 
+/// Registered clients that never got a code or grant are removed after a day.
+const UNUSED_CLIENT_SECS: i64 = 86_400;
+
 fn now() -> i64 {
     OffsetDateTime::now_utc().unix_timestamp()
 }
@@ -114,6 +117,16 @@ pub async fn authorization_server(State(state): State<AppState>) -> Json<Value> 
         "authorization_response_iss_parameter_supported": true,
         "service_documentation": DOCS,
     }))
+}
+
+/// Redirect hosts of connectors we know; any other app is shown as unverified.
+const KNOWN_HOSTS: [&str; 3] = ["claude.ai", "claude.com", "chatgpt.com"];
+
+/// Whether a redirect host belongs to a known connector or one of its subdomains.
+fn known_host(host: &str) -> bool {
+    KNOWN_HOSTS
+        .iter()
+        .any(|k| host == *k || host.ends_with(&format!(".{k}")))
 }
 
 fn loopback(u: &Url) -> bool {
@@ -221,6 +234,13 @@ pub async fn register(
     }
     let id = uuid::Uuid::new_v4().to_string();
     let issued = now();
+    let _ = sqlx::query(
+        "DELETE FROM oauth_clients WHERE created_at < ?
+        AND id NOT IN (SELECT client_id FROM oauth_grants) AND id NOT IN (SELECT client_id FROM oauth_codes)",
+    )
+    .bind(issued - UNUSED_CLIENT_SECS)
+    .execute(&state.db)
+    .await;
     let saved = sqlx::query(
         "INSERT INTO oauth_clients (id, name, redirect_uris, created_at) VALUES (?, ?, ?, ?)",
     )
@@ -382,6 +402,10 @@ struct ConsentPage {
     view: &'static str,
     client: String,
     host: String,
+    /// The redirect host is a known connector.
+    known: bool,
+    /// The redirect goes to an app on the user's own machine.
+    local: bool,
     email: String,
     message: &'static str,
     fields: Vec<(&'static str, String)>,
@@ -392,6 +416,8 @@ fn invalid(message: &'static str) -> Response {
         view: "invalid",
         client: String::new(),
         host: String::new(),
+        known: false,
+        local: false,
         email: String::new(),
         message,
         fields: Vec::new(),
@@ -560,6 +586,8 @@ pub async fn authorize(
     render(ConsentPage {
         view: if account.owner { "ask" } else { "member" },
         client,
+        known: known_host(&host(&redirect)),
+        local: Url::parse(&redirect).is_ok_and(|u| loopback(&u)),
         host: host(&redirect),
         email,
         message: "",
@@ -906,6 +934,15 @@ mod tests {
     use super::*;
     use crate::api::tests::{Fixture, fixture};
     use crate::app::router;
+
+    #[test]
+    fn known_hosts_match_whole_labels() {
+        assert!(known_host("claude.ai"));
+        assert!(known_host("api.chatgpt.com"));
+        assert!(!known_host("evilclaude.ai"));
+        assert!(!known_host("claude.ai.example.com"));
+        assert!(!known_host("attacker.example.com"));
+    }
 
     const VERIFIER: &str = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
     const CHALLENGE: &str = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
@@ -1358,11 +1395,7 @@ mod tests {
             .unwrap();
         let res = page(DOC).await;
         assert_eq!(res.status(), StatusCode::OK);
-        assert!(
-            body(res)
-                .await
-                .contains("Example wants read&#8209;only access")
-        );
+        assert!(body(res).await.contains("wants read&#8209;only access"));
         let code = allow(&f.state, &cookie, &enc(DOC)).await;
         let (status, t) = token_req(&f.state, exchange_body(&enc(DOC), &code, VERIFIER)).await;
         assert_eq!(status, StatusCode::OK);
@@ -1429,7 +1462,10 @@ mod tests {
         let res = page(query(&client, "")).await;
         assert_eq!(res.status(), StatusCode::OK);
         let html = body(res).await;
-        assert!(html.contains("Claude wants read&#8209;only access to your Virling sites"));
+        assert!(
+            html.contains("Claude at claude.ai wants read&#8209;only access to your Virling sites")
+                && !html.contains("Unverified app")
+        );
         assert!(
             html.contains("<b>claude.ai</b>"),
             "the redirect host is shown"
@@ -1842,7 +1878,7 @@ mod tests {
         assert!(
             body(res)
                 .await
-                .contains("Claude wants read&#8209;only access")
+                .contains("Claude at claude.ai wants read&#8209;only access")
         );
         let code = allow(&f.state, &cookie, &client).await;
         let (_, t) = token_req(&f.state, exchange_body(&client, &code, VERIFIER)).await;
