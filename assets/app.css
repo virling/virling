@@ -1813,3 +1813,20 @@ body.r2-page { min-height: 100vh; background: var(--ground); line-height: normal
   .rt-row, .ltv-row { padding: 12px 4px; }
   .rt-row:last-of-type { border-bottom: 1px solid var(--rule-2); }
 }
+
+.settings .card, .ll-add, .ll-list, .cl-list { background: none; border: 0; border-radius: 0; }
+.settings .card { padding: 0; }
+.set-intro h2, .settings .card-head h2, .ll-add h2, .ll-list h2, .cl-list h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+.set-intro p { color: var(--ink-3); }
+.setting { padding: 16px 0; }
+.settings .card > .setting:first-child, .settings .card > form:first-child > .setting:first-child { padding-top: 4px; }
+.ll-add, .ll-list, .cl-list { padding: 0; margin-bottom: 40px; }
+.ll-add > .dim, .ll-list > .dim:not(.ll-note), .cl-list > .dim:not(.cl-note) { margin: 4px 0 0; font-size: 13px; }
+.ll-list > h2, .cl-list > .dim:not(.cl-note) { padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.ll-form { margin-top: 20px; }
+.ll-row, .cl-row { min-height: 52px; padding: 10px 4px; border-top: 0; border-bottom: 1px solid var(--rule-2); }
+.ll-row.th { min-height: 40px; border-bottom-color: var(--rule); color: var(--ink-4); }
+.cl-row.th { margin-top: 20px; border-bottom-color: var(--rule); }
+.ll-row form .b { background: none; color: var(--ink-3); border: 1px solid var(--field); }
+.ll-row form .b:hover { background: var(--hover); color: var(--ink); }
+.ll-note, .cl-note { margin-top: 14px; color: var(--ink-4); }
