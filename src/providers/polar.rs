@@ -145,7 +145,7 @@ impl PolarSubscription {
 }
 
 enum Mapped {
-    Payment(Fetched),
+    Payment(Box<Fetched>),
     Pending,
     Skip,
 }
@@ -277,7 +277,7 @@ impl Cursor {
             self.orders_seen = Some(self.orders_seen.map_or(created, |s| s.max(created)));
             let id = order.id.clone();
             match map_order(order) {
-                Mapped::Payment(f) => out.push(f),
+                Mapped::Payment(f) => out.push(*f),
                 Mapped::Pending => self.track_pending(&id, now),
                 Mapped::Skip => {}
             }
@@ -361,7 +361,7 @@ impl Cursor {
         for order in orders {
             let id = order.id.clone();
             match map_order(order) {
-                Mapped::Payment(f) => out.push(f),
+                Mapped::Payment(f) => out.push(*f),
                 Mapped::Pending => self.track_pending(&id, now),
                 Mapped::Skip => {}
             }
@@ -403,7 +403,7 @@ fn map_order(order: Order) -> Mapped {
         if status != "paid" || order.billing_reason != "subscription_create" {
             return Mapped::Skip;
         }
-        return Mapped::Payment(Fetched {
+        return Mapped::Payment(Box::new(Fetched {
             provider_payment_id: order.id,
             ts: order.created_at,
             amount: 0,
@@ -415,9 +415,9 @@ fn map_order(order: Order) -> Mapped {
             is_renewal: false,
             plan,
             email: None,
-        });
+        }));
     }
-    Mapped::Payment(Fetched {
+    Mapped::Payment(Box::new(Fetched {
         provider_payment_id: order.id,
         ts: order.created_at,
         amount: order.net_amount,
@@ -432,7 +432,7 @@ fn map_order(order: Order) -> Mapped {
         ),
         plan,
         email: None,
-    })
+    }))
 }
 
 fn vid(map: &Map<String, Value>) -> Option<String> {
@@ -715,7 +715,7 @@ mod tests {
             v["metadata"] = Value::Object(Map::new());
         }
         match map_order(serde_json::from_value(v).unwrap()) {
-            Mapped::Payment(f) => f,
+            Mapped::Payment(f) => *f,
             _ => panic!("{id} is not a payment"),
         }
     }
@@ -740,7 +740,7 @@ mod tests {
     fn free_trial_start_credits_the_later_orders() {
         let trial = match map_order(serde_json::from_value(orders_json_items()[5].clone()).unwrap())
         {
-            Mapped::Payment(f) => f,
+            Mapped::Payment(f) => *f,
             _ => panic!("the trial start is kept"),
         };
         let payments = vec![
