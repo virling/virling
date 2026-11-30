@@ -1895,3 +1895,5 @@ body.r2-page { min-height: 100vh; background: var(--ground); line-height: normal
 .ll-row form .b { background: none; color: var(--ink-3); border: 1px solid var(--field); }
 .ll-row form .b:hover { background: var(--hover); color: var(--ink); }
 .ll-note, .cl-note { margin-top: 14px; color: var(--ink-4); }
+.consent-warn { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-size: 14px; line-height: 1.45; }
+.consent-warn b { color: inherit; }
