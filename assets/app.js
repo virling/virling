@@ -352,6 +352,90 @@ for (const pop of document.querySelectorAll("[data-fpop]")) {
   });
 }
 
+const nv = document.querySelector("[data-nv]");
+if (nv) {
+  const form = nv.querySelector("form");
+  const rules = nv.querySelector("[data-rules]");
+  const match = nv.querySelector("[data-match]");
+  let asked = 0;
+  const fill = (row) => {
+    const menu = row.querySelector("[data-nvsel=value] .nv-menu");
+    const vals = nv.querySelector(`[data-vals="${row.dataset.k}"]`);
+    const search = Object.assign(document.createElement("input"), { type: "search", placeholder: "Search" });
+    search.setAttribute("aria-label", "Search values");
+    menu.replaceChildren(...(vals ? [search, ...[...vals.children].map((b) => b.cloneNode(true))] : []));
+  };
+  const shut = (except) => {
+    for (const m of nv.querySelectorAll(".nv-menu")) {
+      m.hidden = m !== except;
+      m.previousElementSibling.setAttribute("aria-expanded", String(!m.hidden));
+    }
+  };
+  const sync = async () => {
+    const rows = [...rules.children];
+    rows.forEach((r, i) => (r.querySelector(".join").innerHTML = i ? "<b>and</b>" : "Where"));
+    form.querySelectorAll("[data-rule-input]").forEach((i) => i.remove());
+    const q = new URLSearchParams();
+    for (const i of form.querySelectorAll("input[type=hidden]:not([name=team])")) q.set(i.name, i.value);
+    let n = 0;
+    for (const r of rows.filter((r) => r.dataset.k && r.dataset.v)) {
+      n++;
+      q.set(r.dataset.k, r.dataset.v);
+      const i = Object.assign(document.createElement("input"), { type: "hidden", name: r.dataset.k, value: r.dataset.v });
+      i.dataset.ruleInput = "";
+      form.append(i);
+    }
+    const mine = ++asked;
+    if (!n) return (match.textContent = "Add a rule to see who matches.");
+    const res = await fetch(`${nv.dataset.preview}?${q}`);
+    if (!res.ok || mine !== asked) return;
+    const d = await res.json();
+    const b = (t) => Object.assign(document.createElement("b"), { textContent: t });
+    match.replaceChildren(b(d.customers), ` match ${d.when}, worth `, b(d.revenue), d.share ? ` (${d.share}).` : ".");
+  };
+  const add = () => {
+    rules.append(nv.querySelector("template[data-rule]").content.cloneNode(true));
+    sync();
+  };
+  [...rules.children].forEach(fill);
+  for (const b of document.querySelectorAll('[data-open="nv"]')) b.addEventListener("click", () => (rules.children.length ? sync() : add()));
+  nv.addEventListener("click", (e) => {
+    if (e.target === nv) return nv.close();
+    if (e.target.closest("[data-add-rule]")) return add();
+    const x = e.target.closest(".rule .x");
+    if (x) { x.closest(".rule").remove(); return sync(); }
+    const opt = e.target.closest(".nv-menu [data-v]");
+    if (opt) {
+      const sel = opt.closest("[data-nvsel]");
+      const row = sel.closest(".rule");
+      sel.querySelector(".sel").textContent = opt.textContent;
+      if (sel.dataset.nvsel === "field") {
+        row.dataset.k = opt.dataset.v;
+        row.dataset.v = "";
+        row.querySelector("[data-nvsel=value] .sel").textContent = "Pick a value";
+        fill(row);
+      } else row.dataset.v = opt.dataset.v;
+      shut(null);
+      return sync();
+    }
+    if (e.target.closest(".nv-menu")) return;
+    const t = e.target.closest(".nv-sel > .sel");
+    const menu = t?.nextElementSibling;
+    shut(menu?.hidden ? menu : null);
+    if (menu && !menu.hidden) menu.querySelector("input, [data-v]")?.focus();
+  });
+  nv.addEventListener("input", (e) => {
+    if (!e.target.closest(".nv-menu")) return;
+    const q = e.target.value.toLowerCase();
+    for (const o of e.target.parentElement.querySelectorAll("[data-v]")) o.hidden = !o.textContent.toLowerCase().includes(q);
+  });
+  form.addEventListener("submit", (e) => {
+    if (form.querySelector("[data-rule-input]")) return;
+    e.preventDefault();
+    match.textContent = "Add at least one rule with a value.";
+  });
+}
+
 const noteForm = document.querySelector("[data-note-form]");
 if (noteForm) {
   const text = document.querySelector("[data-note-text]");

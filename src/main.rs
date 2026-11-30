@@ -3705,6 +3705,48 @@ mod tests {
             !body.contains("AI in the US"),
             "a deleted segment leaves the report"
         );
+
+        let body = page("/app/example.com").await;
+        assert!(
+            body.contains(r#"data-open="nv">New view</button>"#) && body.contains("+ Add rule")
+        );
+        call(
+            &state,
+            form(
+                "/app/example.com/segments",
+                "team=1&channel=AI&name=Mine".into(),
+                Some(&cookie),
+            ),
+        )
+        .await;
+        let shared: bool = sqlx::query_scalar("SELECT shared FROM segments WHERE name = 'Mine'")
+            .fetch_one(&state.db)
+            .await
+            .unwrap();
+        assert!(!shared, "unticked Share with my team keeps it private");
+        assert!(page("/app/example.com").await.contains(">Mine</a>"));
+        let others = crate::dashboard::segments::list(&state.db, &site, "someone-else")
+            .await
+            .unwrap();
+        assert!(
+            others.iter().all(|s| s.name != "Mine"),
+            "hidden from the team"
+        );
+        let res = call(
+            &state,
+            get(
+                "/app/example.com/segments/preview?range=30d&channel=AI",
+                Some(&cookie),
+            ),
+        )
+        .await;
+        assert_eq!(res.status(), StatusCode::OK);
+        let json: serde_json::Value = serde_json::from_str(&body_text(res).await).unwrap();
+        assert_eq!(json["when"], "in the last 30 days");
+        assert!(
+            json["customers"].as_str().unwrap().ends_with("customer")
+                || json["customers"].as_str().unwrap().ends_with("customers")
+        );
     }
 
     #[tokio::test]

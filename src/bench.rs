@@ -364,6 +364,11 @@ pub async fn run(dir: &Path, args: BenchArgs) -> anyhow::Result<()> {
         ),
         get("page.retention", format!("{app}/retention"), Auth::Session),
         get("page.report", format!("{app}/report"), Auth::Session),
+        get(
+            "page.segment_preview",
+            format!("{app}/segments/preview?channel=AI&country=US"),
+            Auth::Session,
+        ),
         get("page.settings", format!("{app}/settings"), Auth::Session),
         get(
             "page.dashboard.ai_answers",
