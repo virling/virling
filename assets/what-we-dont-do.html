@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What Virling does not do</title>
-<meta name="description" content="What Virling does not do: no session replay, heatmaps, feature flags or A/B tests, and a good tool for each instead.">
+<meta name="description" content="What Virling does not do: no session replay, heatmaps, feature flags, A/B tests, CRM pipeline or in-app product analytics, and who it fits instead.">
 <link rel="canonical" href="https://virling.com/what-we-dont-do">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Virling">
 <meta property="og:url" content="https://virling.com/what-we-dont-do">
 <meta property="og:title" content="What Virling does not do">
-<meta property="og:description" content="What Virling does not do: no session replay, heatmaps, feature flags or A/B tests, and a good tool for each instead.">
+<meta property="og:description" content="What Virling does not do: no session replay, heatmaps, feature flags, A/B tests, CRM pipeline or in-app product analytics, and who it fits instead.">
 <meta property="og:image" content="https://virling.com/assets/art/og-share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://virling.com/#org","name":"Virling","alternateName":"Virling revenue analytics","url":"https://virling.com/","logo":"https://virling.com/favicon.svg","description":"Virling is open-source revenue attribution software. It joins each website visit to the payment that followed, so businesses see which marketing channels bring paying customers.","parentOrganization":{"@type":"Organization","name":"Stacklance Infotech LLP"},"founder":[{"@type":"Person","@id":"https://virling.com/#devendra","name":"Devendra Variya","jobTitle":"Co-founder","sameAs":["https://x.com/whodeven"]},{"@type":"Person","@id":"https://virling.com/#rahul","name":"Rahul","jobTitle":"Co-founder","sameAs":["https://x.com/rahulbhatix"]}],"sameAs":["https://github.com/virling","https://github.com/virling/virling","https://www.npmjs.com/package/virling","https://docs.virling.com/"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Virling","item":"https://virling.com/"},{"@type":"ListItem","position":2,"name":"What we don't do","item":"https://virling.com/what-we-dont-do"}]}]}</script>
@@ -36,7 +36,7 @@
 </div>
 
 <main>
-  <section class="hero"><div class="wrap"><div class="txt sub-hero"><span class="kicker">fit / updated 2026-10-31</span><h1>What Virling does not do.</h1><p class="lead">Virling answers one question: which visits turned into payments. If you need one of these, a different tool will serve you better, and here is a good one for each.</p></div></div></section>
+  <section class="hero"><div class="wrap"><div class="txt sub-hero"><span class="kicker">fit / updated 2026-11-29</span><h1>What Virling does not do.</h1><p class="lead">Virling answers one question: which visits turned into payments. If you need one of these, a different tool will serve you better, and here is a good one for each.</p></div></div></section>
   <section class="band"><div class="wrap"><div class="txt post">
 <h2>Session replay</h2>
 <p class="p">Virling does not record screens, clicks or mouse moves. It keeps the page, the source and the payment, not what people typed. To watch sessions, use <a href="https://openreplay.com">OpenReplay</a>, which is open source and can run on your own servers.</p>
@@ -50,8 +50,36 @@
 <h2>A/B tests</h2>
 <p class="p">Virling does not split traffic or pick a winner. <a href="https://www.growthbook.io">GrowthBook</a> is open source and runs experiments. You can still compare two date ranges in Virling, or tag each variant with a goal, to see which one brought paying customers.</p>
 
+<h2>CRM pipeline</h2>
+<p class="p">Virling has no contacts, deals or pipeline stages, and does not follow a sale through calls and proposals. It reads the payment when it lands and credits it to the channel that brought the buyer. For invoiced deals, send the buyer&rsquo;s email as an identify event when they book a demo, and a Stripe invoice paid weeks later is matched to their visits. The <a href="https://docs.virling.com/guides/b2b-sales">sales-led B2B guide</a> shows how.</p>
+
+<h2>In-app product analytics</h2>
+<p class="p">Virling does not track what each signed-in user does inside your app. It knows visitors by an ID in a cookie, not by your own user IDs, and goals have no properties such as a plan name. Instead, send a goal for the few steps before money, such as a signup or a checkout started. Goals show in each payment&rsquo;s journey and in the funnel from visit to paid, and the Visitors page lists every visitor with their first source, pages, goals and what they paid.</p>
+
 <h2>What it does instead</h2>
 <p class="p">Virling links each visit to the payment it led to: the post, search or AI answer behind every sale, revenue per channel, page and campaign, and which customers keep paying. See <a href="/#how">how it works</a> or try the <a href="/demo">demo</a>.</p>
+  </div></div></section>
+  <section class="band alt"><div class="wrap"><div class="txt post">
+<h2>Is Virling a fit?</h2>
+<p class="p"><b>A SaaS founder.</b> You sell subscriptions and want to know which channel brings customers who keep paying. Virling credits each first payment to the visit before it, keeps that channel for every renewal, and groups retention and LTV by first channel. See <a href="/integrations/saas">Virling for SaaS</a>.</p>
+<p class="p"><b>A store owner.</b> You run a Shopify or WooCommerce store and want orders and revenue by channel, campaign and landing page. Virling reads orders with a read-only key and a short snippet that stores the visitor ID on each order. See <a href="/integrations/ecommerce">Virling for ecommerce</a>.</p>
+<p class="p"><b>An agency.</b> You run marketing for clients and need to show them revenue, not traffic. One account holds every client site, and each client gets a weekly white-label report under your brand. See <a href="/agency">Virling for agencies</a>.</p>
+  </div></div></section>
+  <section class="band" id="faq"><div class="wrap"><div class="faq">
+    <span class="kicker">questions</span>
+    <h2>Questions buyers ask.</h2>
+    <div class="faq-list">
+      <div><h3>Does Virling replace my product analytics tool?</h3><p class="p">No. Virling answers which visits turned into payments. It has goals and a journey for each visitor, but no tracking of signed-in users inside your app and no goal properties. It can run next to the tool you use now.</p></div>
+      <div><h3>Can Virling credit sales-led deals?</h3><p class="p">Yes, from the payment side. Send the buyer's email as an identify event when they book a demo, and a Stripe invoice paid weeks later is credited to the channel that brought them. There are no deal stages or contacts to manage.</p></div>
+      <div><h3>Is the self-hosted version limited?</h3><p class="p">No. It is the same open-source code as the hosted plans, with every feature. You run it on your own server and pay nothing.</p></div>
+      <div><h3>Is there a free trial?</h3><p class="p">Yes. Every hosted plan starts with 14 days free. You add a card at the start, and nothing is charged if you cancel before day 15.</p></div>
+    </div>
+  </div></div></section>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does Virling replace my product analytics tool?","acceptedAnswer":{"@type":"Answer","text":"No. Virling answers which visits turned into payments. It has goals and a journey for each visitor, but no tracking of signed-in users inside your app and no goal properties. It can run next to the tool you use now."}},{"@type":"Question","name":"Can Virling credit sales-led deals?","acceptedAnswer":{"@type":"Answer","text":"Yes, from the payment side. Send the buyer's email as an identify event when they book a demo, and a Stripe invoice paid weeks later is credited to the channel that brought them. There are no deal stages or contacts to manage."}},{"@type":"Question","name":"Is the self-hosted version limited?","acceptedAnswer":{"@type":"Answer","text":"No. It is the same open-source code as the hosted plans, with every feature. You run it on your own server and pay nothing."}},{"@type":"Question","name":"Is there a free trial?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every hosted plan starts with 14 days free. You add a card at the start, and nothing is charged if you cancel before day 15."}}]}</script>
+  <section class="band alt"><div class="wrap"><div class="txt">
+    <h2>See which visits turn into payments.</h2>
+    <p class="p">One script tag and a read-only key. 14 days free, cancel before day 15 and nothing is charged.</p>
+    <p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="btn light" href="/demo">See the demo</a></p>
   </div></div></section>
 </main>
 
