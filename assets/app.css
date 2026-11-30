@@ -1763,6 +1763,7 @@ body.r2-page { min-height: 100vh; background: var(--ground); line-height: normal
   .fbar .views { margin-right: 0; }
   .fbar .pop { grid-template-columns: 116px minmax(0, 1fr); }
   .fbar .pop li button { padding: 8px 6px; font-size: 13px; }
+}
 
 .vis-list, .pay-list, .path, .summary, .vt-head, .vt, .journey-page { background: none; border: 0; border-radius: 0; }
 .main:has(.journey-page, .vt-head) { max-width: 968px; }
