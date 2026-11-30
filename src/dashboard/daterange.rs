@@ -194,14 +194,18 @@ impl Picked {
 
     /// The sidebar footer: "1,204 visitors in the last 7 days".
     pub(crate) fn usage(&self, visitors: u64) -> String {
-        let when = match self.key {
+        format!("{} {}", super::plural(visitors, "visitor"), self.when())
+    }
+
+    /// The range in a sentence: "in the last 7 days".
+    pub(crate) fn when(&self) -> String {
+        match self.key {
             "today" | "yesterday" => self.key.to_string(),
             "all" => "since tracking started".into(),
             "month" => "this month".into(),
             "custom" => span(self.from, self.to),
             _ => self.label.to_lowercase().replace("last", "in the last"),
-        };
-        format!("{} {when}", super::plural(visitors, "visitor"))
+        }
     }
 
     /// The range control for a page at `base` whose other params are `raw`.

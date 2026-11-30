@@ -47,19 +47,50 @@
       </div>{% endfor %}
     </div>
   </div>{% endif %}
+  {% if !fields.is_empty() && segment_id.is_empty() %}<button type="button" class="savev" data-open="nv">{% if chips.is_empty() %}New view{% else %}Save as view{% endif %}</button>{% endif %}
   {% if !chips.is_empty() %}
-  {% if segment_id.is_empty() %}<details class="d3-edit"><summary class="savev">Save as view</summary>
+  {% if segment_id.is_empty() %}{% if fields.is_empty() %}<details class="d3-edit"><summary class="savev">Save as view</summary>
     <form method="post" action="/app/{{ shell.domain }}/segments">
       {% for (k, v) in segment_fields %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
       <span class="dim">Reuse these filters on every view and in the client report.</span>
       <label class="sr" for="segname">View name</label><input id="segname" name="name" placeholder="AI visitors in the US" maxlength="60" required>
       <span class="acts"><button class="d3-btn dark sm" type="submit">Save view</button></span>
     </form>
-  </details>{% else %}<form method="post" action="/app/{{ shell.domain }}/segments/delete">{% for (k, v) in segment_fields %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input type="hidden" name="segment" value="{{ segment_id }}"><button class="d3-link" type="submit">Delete view</button></form>{% endif %}
+  </details>{% endif %}{% else %}<form method="post" action="/app/{{ shell.domain }}/segments/delete">{% for (k, v) in segment_fields %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input type="hidden" name="segment" value="{{ segment_id }}"><button class="d3-link" type="submit">Delete view</button></form>{% endif %}
   {% if !visitors_href.is_empty() %}<a class="d3-link" href="{{ visitors_href }}">See these visitors</a>{% endif %}
   <a class="clear" href="{{ clear_href }}">Clear all</a>
   {% endif %}
 </div>
+{% if !fields.is_empty() %}
+<dialog class="d3-dlg nv" id="nv" data-nv data-preview="/app/{{ shell.domain }}/segments/preview" aria-labelledby="nv-title">
+  <form method="post" action="/app/{{ shell.domain }}/segments">
+    {% for (k, v) in range_fields %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <input type="hidden" name="team" value="1">
+    <h3 id="nv-title">New view</h3>
+    <p class="muted">Pick the people you care about. The whole dashboard follows this view when you choose it.</p>
+    <label class="d3-field">Name<input name="name" maxlength="60" placeholder="AI visitors in the US" required></label>
+    <div class="rules" data-rules>{% for (k, f, v, l) in rules %}
+      <div class="rule" data-k="{{ k }}" data-v="{{ v }}"><span class="join"></span>
+        <div class="nv-sel" data-nvsel="field"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false">{{ f }}</button><div class="nv-menu" role="listbox" hidden>{% for x in fields %}<button type="button" role="option" data-v="{{ x.param }}">{{ x.label }}</button>{% endfor %}</div></div>
+        <span class="sel op">is</span>
+        <div class="nv-sel" data-nvsel="value"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false">{{ l }}</button><div class="nv-menu" role="listbox" hidden></div></div>
+        <button type="button" class="x" aria-label="Remove rule">×</button>
+      </div>{% endfor %}</div>
+    <template data-rule>
+      <div class="rule" data-k="" data-v=""><span class="join"></span>
+        <div class="nv-sel" data-nvsel="field"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false">Pick a field</button><div class="nv-menu" role="listbox" hidden>{% for x in fields %}<button type="button" role="option" data-v="{{ x.param }}">{{ x.label }}</button>{% endfor %}</div></div>
+        <span class="sel op">is</span>
+        <div class="nv-sel" data-nvsel="value"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false">Pick a value</button><div class="nv-menu" role="listbox" hidden></div></div>
+        <button type="button" class="x" aria-label="Remove rule">×</button>
+      </div>
+    </template>
+    <button type="button" class="addr" data-add-rule>+ Add rule</button>
+    <div class="match" data-match aria-live="polite"></div>
+    <div class="nv-acts"><label class="ck"><input type="checkbox" name="shared" value="1" checked>Share with my team</label><span class="d3-dlg-actions"><button type="button" class="d3-btn" data-close>Cancel</button><button type="submit" class="d3-btn dark">Save view</button></span></div>
+  </form>
+  {% for f in fields %}<div data-vals="{{ f.param }}" hidden>{% for v in f.values %}<button type="button" role="option" data-v="{{ v.value }}">{{ v.name }}</button>{% endfor %}</div>{% endfor %}
+</dialog>
+{% endif %}
 {% endif %}
 
 {% if privacy && (view == "" || view == "visitors") %}

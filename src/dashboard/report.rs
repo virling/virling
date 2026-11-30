@@ -1084,7 +1084,7 @@ pub async fn page(
     let Ok((sched, _)) = schedule::load(&state.db, &ctx.site.id).await else {
         return StatusCode::SERVICE_UNAVAILABLE.into_response();
     };
-    let saved = match super::segments::list(&state.db, &ctx.site.id).await {
+    let saved = match super::segments::list(&state.db, &ctx.site.id, &ctx.user).await {
         Ok(s) => s,
         Err(_) => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
     };

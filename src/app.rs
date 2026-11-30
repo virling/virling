@@ -325,6 +325,10 @@ pub fn router(state: AppState) -> Router {
                 post(dashboard::segments::delete),
             )
             .route(
+                "/app/{domain}/segments/preview",
+                get(dashboard::segments::preview),
+            )
+            .route(
                 "/app/{domain}/report/segment",
                 post(dashboard::report::save_segment),
             )

@@ -1139,6 +1139,8 @@ pub struct FilterValue {
     pub(super) icon: String,
     pub(super) name: String,
     pub(super) href: String,
+    /// The filter param's value.
+    pub(super) value: String,
     pub(super) amount: String,
     pub(super) on: bool,
 }
@@ -1184,6 +1186,12 @@ pub fn filter_fields(
                 .map(|(it, rev)| FilterValue {
                     on: filters.iter().any(|f| it.filter.contains(f)),
                     href: filter_href(&it.filter),
+                    value: it
+                        .filter
+                        .iter()
+                        .find(|f| f.0 == param)
+                        .map(|f| f.1.clone())
+                        .unwrap_or_default(),
                     amount: if rev > 0.0 {
                         money(rev)
                     } else {

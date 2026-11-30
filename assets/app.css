@@ -1730,7 +1730,36 @@ body.r2-page { min-height: 100vh; background: var(--ground); line-height: normal
 .fbar .opt svg, .fbar .opt img { flex: none; }
 .fbar .opt span { margin-left: auto; padding-left: 8px; color: var(--ink-4); font-size: 13px; white-space: nowrap; }
 .fbar .opts .none { margin: 8px 6px; font-size: 13px; color: var(--ink-4); }
+.fbar .savev { border: 0; font: inherit; font-size: 13px; }
+.fbar .d3-link { font-size: 13px; color: var(--ink-3); }
+.d3-dlg.nv { width: min(620px, calc(100vw - 32px)); background: var(--paper); color: var(--ink); }
+.nv .d3-field input { background: var(--ground); color: var(--ink); }
+.nv .rules { display: grid; gap: 8px; }
+.nv .rule { display: grid; grid-template-columns: 44px minmax(0, 1fr) 56px minmax(0, 1fr) 28px; gap: 8px; align-items: center; }
+.nv .join { font-size: 12px; color: var(--ink-4); text-align: center; }
+.nv .join b { display: inline-block; padding: 3px 7px; border-radius: 6px; background: var(--rule-2); color: var(--ink-2); font-weight: 600; }
+.nv .nv-sel { position: relative; min-width: 0; }
+.nv .sel { width: 100%; height: 36px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); font-size: 14px; color: var(--ink); text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv button.sel::after { content: ""; flex: none; width: 6px; height: 6px; margin-top: -3px; border: solid var(--ink-4); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.nv .sel.op { color: var(--ink-3); cursor: default; }
+.nv .nv-menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5; max-height: 240px; overflow-y: auto; padding: 4px; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; box-shadow: var(--shadow-pop); }
+.nv .nv-menu[hidden], .nv .nv-menu [hidden] { display: none; }
+.nv .nv-menu input { width: 100%; height: 32px; margin-bottom: 4px; padding: 0 8px; border: 1px solid var(--rule); border-radius: 7px; background: var(--ground); font-size: 13px; }
+.nv .nv-menu button { width: 100%; padding: 7px 8px; display: block; border: 0; border-radius: 7px; background: none; font-size: 14px; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv .nv-menu button:hover, .nv .nv-menu button:focus { background: var(--hover); outline: none; }
+.nv .x { width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: var(--ink-4); font-size: 16px; cursor: pointer; }
+.nv .x:hover { background: var(--hover); color: var(--ink); }
+.nv .addr { align-self: flex-start; border: 0; background: none; padding: 0; font-size: 13px; color: var(--ink-3); cursor: pointer; }
+.nv .addr:hover { color: var(--ink); }
+.nv .match { padding: 12px 14px; border-radius: 10px; background: var(--rule-2); font-size: 14px; color: var(--ink-2); }
+.nv .match b { color: var(--ink); }
+.nv .nv-acts { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.nv .ck { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.nv .ck input { accent-color: var(--ink); }
 @media (max-width: 720px) {
+  .nv .rule { grid-template-columns: 36px minmax(0, 1fr) 28px; }
+  .nv .rule .op { display: none; }
+  .nv .rule [data-nvsel=value] { grid-column: 2; }
   .fbar .views { margin-right: 0; }
   .fbar .pop { grid-template-columns: 116px minmax(0, 1fr); }
   .fbar .pop li button { padding: 8px 6px; font-size: 13px; }

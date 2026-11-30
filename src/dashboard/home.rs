@@ -158,6 +158,10 @@ struct DashboardPage {
     segment_id: String,
     /// Hidden fields of the segment forms: the range and the filters.
     segment_fields: Vec<(&'static str, String)>,
+    /// Rules the New view dialog starts with: param, field, value and its label.
+    rules: Vec<(&'static str, &'static str, String, String)>,
+    /// Range and view params of the New view form.
+    range_fields: Vec<(&'static str, String)>,
     /// The Visitors list with the same filters, when it can apply them all.
     visitors_href: String,
     privacy: bool,
@@ -812,7 +816,7 @@ async fn page(
 
     let saved_segments = match public {
         Some(_) => Vec::new(),
-        None => super::segments::list(&state.db, &ctx.site.id)
+        None => super::segments::list(&state.db, &ctx.site.id, &ctx.user)
             .await
             .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?,
     };
@@ -1076,7 +1080,13 @@ async fn page(
     if !view.is_empty() {
         segment_fields.push(("view", view.into()));
     }
+    let range_fields = segment_fields.clone();
     segment_fields.extend(filters.iter().cloned());
+    let rules = filters
+        .iter()
+        .zip(&chips)
+        .map(|((k, v), c)| (*k, c.field, v.clone(), c.label.clone()))
+        .collect();
     let visitors_href = match filters.as_slice() {
         [(k @ ("channel" | "source"), v)] => {
             let mut set: Vec<(&str, String)> = picked
@@ -1116,6 +1126,8 @@ async fn page(
         segments,
         segment_id,
         segment_fields,
+        rules,
+        range_fields,
         visitors_href,
         privacy: ctx.site.cookieless,
         waiting: None,
@@ -1920,6 +1932,7 @@ pub async fn public(
         today: OffsetDateTime::now_utc().to_offset(offset).date(),
         first_day: first.map(|t| t.to_offset(offset).date()),
         offset,
+        user: String::new(),
     };
     page(
         state,

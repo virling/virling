@@ -106,6 +106,8 @@ pub struct Ctx {
     pub today: Date,
     /// Local date of the site's first event.
     pub first_day: Option<Date>,
+    /// The signed-in user; empty on public pages.
+    pub user: String,
 }
 
 /// Runs event store work off the async runtime; failures become a 503.
@@ -288,6 +290,7 @@ async fn load_in(
         today: OffsetDateTime::now_utc().to_offset(offset).date(),
         first_day: first.map(|t| t.to_offset(offset).date()),
         offset,
+        user: account.user.clone(),
     };
     Ok((ctx, picked))
 }
