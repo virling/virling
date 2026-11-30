@@ -1221,6 +1221,37 @@ pub fn filter_fields(
     out
 }
 
+/// The popup's plan field, each plan with the net USD of its payments; None without plans.
+pub fn plan_field(
+    plans: &[(String, f64)],
+    filters: &[(&'static str, String)],
+    filter_href: &FilterHref,
+) -> Option<FilterField> {
+    if plans.is_empty() {
+        return None;
+    }
+    let values = plans
+        .iter()
+        .take(FIELD_VALUES)
+        .map(|(plan, usd)| FilterValue {
+            icon: icons::glyph("paid", 16, "var(--ink-2)"),
+            name: plan.clone(),
+            href: filter_href(&[("plan", plan.clone())]),
+            value: plan.clone(),
+            amount: money(*usd),
+            on: filters.iter().any(|(k, v)| *k == "plan" && v == plan),
+        })
+        .collect();
+    Some(FilterField {
+        group: "What they bought",
+        param: "plan",
+        label: "Plan",
+        noun: "plans",
+        on: filters.iter().any(|(k, _)| *k == "plan"),
+        values,
+    })
+}
+
 /// Every tab of every card, for loading their rows.
 pub fn all_tabs() -> Vec<Tab> {
     SPECS

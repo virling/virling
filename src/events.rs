@@ -337,6 +337,8 @@ pub trait EventStore: Send + Sync {
         offset: u32,
     ) -> anyhow::Result<VisitorPage>;
     fn visitor_facets(&self, site_id: &str, period: &Period) -> anyhow::Result<Facets>;
+    /// Plans paying visitors bought, with the net USD of those payments, most first.
+    fn plans(&self, site_id: &str) -> anyhow::Result<Vec<(String, f64)>>;
     /// Every visit, pageview, goal, exit and payment of one visitor, oldest first.
     fn timeline(&self, site_id: &str, visitor_id: &str) -> anyhow::Result<Option<Timeline>>;
 }
@@ -2118,6 +2120,13 @@ impl EventStore for DuckStore {
             return Ok(f);
         }
         visitors::facets(&*self.read()?, site_id, period)
+    }
+
+    fn plans(&self, site_id: &str) -> anyhow::Result<Vec<(String, f64)>> {
+        if let Some(p) = self.indexed(site_id, |ix, _, _| Ok(Some(ix.plans())))? {
+            return Ok(p);
+        }
+        crate::stats::plans(&*self.read()?, site_id)
     }
 
     fn timeline(&self, site_id: &str, visitor_id: &str) -> anyhow::Result<Option<Timeline>> {

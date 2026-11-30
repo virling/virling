@@ -365,6 +365,10 @@ pub struct SiteIndex {
     /// Net USD paid and first "provider:customer" per visitor key.
     spent: HashMap<u64, f64>,
     first_pay: HashMap<u64, Box<str>>,
+    /// Keys of the visitors whose own payments include each plan.
+    plans: HashMap<Box<str>, Vec<u64>>,
+    /// Every plan with its net USD, most first.
+    plan_list: Vec<(String, f64)>,
     /// Times of the payments carrying each visitor ID, by visitor key.
     paid_at: HashMap<u64, Vec<i64>>,
     subs: Vec<retention::Sub>,
@@ -428,6 +432,8 @@ impl SiteIndex {
             owned: Keyed::default(),
             spent: HashMap::new(),
             first_pay: HashMap::new(),
+            plans: HashMap::new(),
+            plan_list: Vec::new(),
             paid_at: HashMap::new(),
             subs: Vec::new(),
             status_sources: Vec::new(),
@@ -650,8 +656,20 @@ impl SiteIndex {
         self.payments = payments;
         self.pay_ids = pay_ids;
         self.owned = owned;
+        let mut stmt = conn.prepare(
+            "SELECT DISTINCT p.plan, p.visitor_id FROM payments p WHERE p.site_id = ? AND p.status <> 'failed'
+            AND p.plan IS NOT NULL AND p.visitor_id IS NOT NULL",
+        )?;
+        let mut rows = stmt.query(params![site_id])?;
+        let mut plans: HashMap<Box<str>, Vec<u64>> = HashMap::new();
+        while let Some(r) = rows.next()? {
+            let (plan, v): (String, String) = (r.get(0)?, r.get(1)?);
+            plans.entry(plan.into()).or_default().push(key(&v));
+        }
         self.spent = spent;
         self.first_pay = first_pay;
+        self.plans = plans;
+        self.plan_list = crate::stats::plans(conn, site_id)?;
         self.load_subscriptions(conn, site_id)?;
         self.cohorts = Default::default();
         self.mrr_keys = Default::default();
@@ -1102,6 +1120,10 @@ impl Marks {
 pub type RawRow = (bool, Option<String>, i64, i64, f64, i64, i64);
 
 impl SiteIndex {
+    pub fn plans(&self) -> Vec<(String, f64)> {
+        self.plan_list.clone()
+    }
+
     pub fn scope(&self, f: &Filter) -> Arc<Scope> {
         if f.is_empty() {
             return Arc::new(Scope(None, String::new()));
@@ -1166,6 +1188,17 @@ impl SiteIndex {
             }
             for (k, s) in keep.iter_mut().zip(&self.sessions) {
                 *k &= paid[s.visitor as usize];
+            }
+        }
+        if let Some(plan) = &f.plan {
+            let mut bought = vec![false; self.visitors.len()];
+            for v in self.plans.get(plan.as_str()).into_iter().flatten() {
+                if let Some(&i) = self.visitor_ids.get(v) {
+                    bought[i as usize] = true;
+                }
+            }
+            for (k, s) in keep.iter_mut().zip(&self.sessions) {
+                *k &= bought[s.visitor as usize];
             }
         }
         Scope(Some(keep), key)
@@ -2792,6 +2825,18 @@ pub(crate) mod tests {
             },
             Filter {
                 spent: Some((10.0, Some(60.0))),
+                ..Default::default()
+            },
+            Filter {
+                plan: Some("Pro".into()),
+                ..Default::default()
+            },
+            Filter {
+                plan: Some("Team".into()),
+                ..one("channel", Some("Organic search"))
+            },
+            Filter {
+                plan: Some("no such plan".into()),
                 ..Default::default()
             },
         ]

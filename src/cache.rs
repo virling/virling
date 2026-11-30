@@ -487,6 +487,10 @@ impl<S: EventStore> EventStore for Cached<S> {
         })
     }
 
+    fn plans(&self, site_id: &str) -> anyhow::Result<Vec<(String, f64)>> {
+        self.get(site_id, "plans".into(), || self.inner.plans(site_id))
+    }
+
     fn timeline(&self, site_id: &str, visitor_id: &str) -> anyhow::Result<Option<Timeline>> {
         self.get(site_id, format!("timeline {visitor_id:?}"), || {
             self.inner.timeline(site_id, visitor_id)
