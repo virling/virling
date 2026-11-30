@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SvelteKit Polar UTM tracking: see the source of each order</title>
-<meta name="description" content="Add the script to app.html, read the virling_vid cookie with event.cookies and set it in Polar checkout metadata, so each order shows its source.">
+<title>SvelteKit Polar UTM tracking with form actions and use:enhance</title>
+<meta name="description" content="SvelteKit guide: read virling_vid with cookies.get in a +page.server.ts form action, send it as Polar checkout metadata, and keep Buy working without JavaScript.">
 <link rel="canonical" href="https://virling.com/blog/sveltekit-polar-utm-tracking">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Virling">
 <meta property="og:url" content="https://virling.com/blog/sveltekit-polar-utm-tracking">
-<meta property="og:title" content="SvelteKit Polar UTM tracking: see the source of each order">
-<meta property="og:description" content="Add the script to app.html, read the virling_vid cookie with event.cookies and set it in Polar checkout metadata, so each order shows its source.">
+<meta property="og:title" content="SvelteKit Polar UTM tracking with form actions and use:enhance">
+<meta property="og:description" content="SvelteKit guide: read virling_vid with cookies.get in a +page.server.ts form action, send it as Polar checkout metadata, and keep Buy working without JavaScript.">
 <meta property="og:image" content="https://virling.com/assets/art/og-share.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://virling.com/#org","name":"Virling","alternateName":"Virling revenue analytics","url":"https://virling.com/","logo":"https://virling.com/favicon.svg","description":"Virling is open-source revenue attribution software. It joins each website visit to the payment that followed, so businesses see which marketing channels bring paying customers.","parentOrganization":{"@type":"Organization","name":"Stacklance Infotech LLP"},"founder":[{"@type":"Person","@id":"https://virling.com/#devendra","name":"Devendra Variya","jobTitle":"Co-founder","sameAs":["https://x.com/whodeven"]},{"@type":"Person","@id":"https://virling.com/#rahul","name":"Rahul","jobTitle":"Co-founder","sameAs":["https://x.com/rahulbhatix"]}],"sameAs":["https://github.com/virling","https://github.com/virling/virling","https://www.npmjs.com/package/virling","https://docs.virling.com/"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Virling","item":"https://virling.com/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://virling.com/blog"},{"@type":"ListItem","position":3,"name":"SvelteKit Polar UTM tracking: see the source of each order","item":"https://virling.com/blog/sveltekit-polar-utm-tracking"}]},{"@type":"BlogPosting","headline":"SvelteKit Polar UTM tracking: see the source of each order","description":"Add the script to app.html, read the virling_vid cookie with event.cookies and set it in Polar checkout metadata, so each order shows its source.","datePublished":"2026-11-25","dateModified":"2026-11-25","author":{"@type":"Person","name":"Devendra Variya","url":"https://x.com/whodeven","jobTitle":"Co-founder","worksFor":{"@id":"https://virling.com/#org"}},"publisher":{"@type":"Organization","@id":"https://virling.com/#org"},"image":"https://virling.com/assets/art/og-share.jpg","mainEntityOfPage":"https://virling.com/blog/sveltekit-polar-utm-tracking"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I pass UTM parameters to a Polar checkout in SvelteKit?","acceptedAnswer":{"@type":"Answer","text":"Pass the Virling visitor ID instead. In the +server.ts route that calls polar.checkouts.create, read it with event.cookies.get(\"virling_vid\") and set metadata: { virling_vid }. The Virling script records the UTM tags of every visit against that ID, so the order is joined to all of them."}},{"@type":"Question","name":"Do Polar checkout links in a SvelteKit app need code?","acceptedAnswer":{"@type":"Answer","text":"No. Keep the link to buy.polar.sh as a normal <a href> on a page that runs the script. The script adds reference_id=<visitor ID> to it, unless it is already there, and Polar stores it in the order's metadata, where Virling reads it."}},{"@type":"Question","name":"What happens if the virling_vid cookie is missing?","acceptedAnswer":{"@type":"Answer","text":"Create the checkout without it. The order still counts toward revenue, as Unattributed. Do not send an empty string: Polar requires metadata text values to have at least one character."}},{"@type":"Question","name":"Do I need a Polar webhook in my SvelteKit app?","acceptedAnswer":{"@type":"Answer","text":"Not for Virling. It reads orders from the Polar API with an organization access token and checks for new orders every minute. Your app may still want webhooks for its own work, such as granting access."}},{"@type":"Question","name":"Does this work with the Polar sandbox?","acceptedAnswer":{"@type":"Answer","text":"Yes, for checkouts your server creates. Set environment: \"sandbox\" on the Polar client and connect a sandbox token to Virling. The script does not add the visitor ID to sandbox links, so test with a session that has virling_vid in its metadata."}},{"@type":"Question","name":"Can I use Polar with a static SvelteKit site?","acceptedAnswer":{"@type":"Answer","text":"Yes, with checkout links. A site built with adapter-static has no server to run the checkout route, but links to buy.polar.sh need no server code."}}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://virling.com/#org","name":"Virling","alternateName":"Virling revenue analytics","url":"https://virling.com/","logo":"https://virling.com/favicon.svg","description":"Virling is open-source revenue attribution software. It joins each website visit to the payment that followed, so businesses see which marketing channels bring paying customers.","parentOrganization":{"@type":"Organization","name":"Stacklance Infotech LLP"},"founder":[{"@type":"Person","@id":"https://virling.com/#devendra","name":"Devendra Variya","jobTitle":"Co-founder","sameAs":["https://x.com/whodeven"]},{"@type":"Person","@id":"https://virling.com/#rahul","name":"Rahul","jobTitle":"Co-founder","sameAs":["https://x.com/rahulbhatix"]}],"sameAs":["https://github.com/virling","https://github.com/virling/virling","https://www.npmjs.com/package/virling","https://docs.virling.com/"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Virling","item":"https://virling.com/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://virling.com/blog"},{"@type":"ListItem","position":3,"name":"SvelteKit Polar UTM tracking with form actions and use:enhance","item":"https://virling.com/blog/sveltekit-polar-utm-tracking"}]},{"@type":"BlogPosting","headline":"SvelteKit Polar UTM tracking with form actions and use:enhance","description":"SvelteKit guide: read virling_vid with cookies.get in a +page.server.ts form action, send it as Polar checkout metadata, and keep Buy working without JavaScript.","datePublished":"2026-11-25","dateModified":"2026-11-30","author":{"@type":"Person","name":"Devendra Variya","url":"https://x.com/whodeven","jobTitle":"Co-founder","worksFor":{"@id":"https://virling.com/#org"}},"publisher":{"@type":"Organization","@id":"https://virling.com/#org"},"image":"https://virling.com/assets/art/og-share.jpg","mainEntityOfPage":"https://virling.com/blog/sveltekit-polar-utm-tracking"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I pass UTM parameters to a Polar checkout in SvelteKit?","acceptedAnswer":{"@type":"Answer","text":"Pass the visitor ID that the Virling script stores in the virling_vid cookie. Read it with cookies.get(\"virling_vid\") in the form action that calls polar.checkouts.create, and set metadata: { virling_vid }. Virling joins the order to every visit recorded under that ID, with its UTM tags."}},{"@type":"Question","name":"Does use:enhance work when the action redirects to Polar?","acceptedAnswer":{"@type":"Answer","text":"Yes. When the action calls redirect(303, checkout.url, { external: true }), use:enhance sees a redirect to another origin and does a full page load to Polar checkout. Without JavaScript, the browser follows the 303 itself."}},{"@type":"Question","name":"Can the pricing page stay prerendered?","acceptedAnswer":{"@type":"Answer","text":"Yes, if the action lives on another page. Put it in a route that is not prerendered and point the form at it, for example action=\"/checkout?/buy\"."}},{"@type":"Question","name":"Can I use Polar with a static SvelteKit site?","acceptedAnswer":{"@type":"Answer","text":"Yes, with checkout links. A site built with adapter-static has no server to run a form action, but links to buy.polar.sh need no server code."}}]}]}</script>
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
@@ -39,18 +39,15 @@
   <section class="hero"><div class="wrap">
     <div class="txt sub-hero">
       <span class="kicker">blog / 2026-11-25</span>
-      <h1>SvelteKit Polar UTM tracking: see the source of each order</h1>
+      <h1>SvelteKit Polar UTM tracking with form actions and use:enhance</h1>
     </div>
   </div></section>
   <section class="band"><div class="wrap"><div class="txt post">
-<p class="fine-note">By <a href="https://x.com/whodeven">Devendra Variya</a>, co-founder of Virling. Published 2026-11-25.</p>
-<p class="p">For SvelteKit Polar UTM tracking, add the Virling script to <code>src/app.html</code>, then read the <code>virling_vid</code> cookie with <code>event.cookies</code> in the server route that creates the Polar checkout and set it in <code>metadata</code>. Checkout links on <code>buy.polar.sh</code> need no code: the script adds the ID as <code>reference_id</code>. Either way, Polar keeps one visitor ID on the order, and Virling joins the order to every visit behind it, with the UTM tags of each.</p>
-<p class="p">For the reasoning behind a visitor ID and what you see after setup, read the general guide to <a href="/blog/polar-utm-tracking">Polar UTM tracking</a> and the <a href="/integrations/polar">Polar integration page</a>. Using Stripe instead? See <a href="/blog/sveltekit-stripe-utm-tracking">SvelteKit Stripe UTM tracking</a>. On Next.js, see <a href="/blog/nextjs-polar-utm-tracking">the Next.js version of this post</a>. On Nuxt, see <a href="/blog/nuxt-polar-utm-tracking">Nuxt Polar UTM tracking</a>.</p>
-<h2>Why Polar checkout loses your UTM tags</h2>
-<p class="p">UTM tags live on the landing URL. By the time someone clicks Buy they have usually moved to another page, and Polar checkout runs on Polar's domain, which knows only what you pass into it. You could copy the tags into checkout metadata, but that records only the visit the buyer is on when they pay. A visitor ID keeps earlier visits and untagged ones, such as search and referrals, too.</p>
-<p class="p">A made-up example: someone finds you through a newsletter link tagged <code>utm_source=newsletter</code> on Monday, leaves, and comes back on Thursday by typing your address to buy a $49 plan. The URL on Thursday has no tags, so copying tags at checkout stores nothing. With the visitor ID, the order is joined to both visits, Monday's newsletter click included.</p>
-<h2>Step 1: add the script to src/app.html</h2>
-<p class="p">Paste the tag into <code>src/app.html</code>, before <code>%sveltekit.head%</code>. That file is the shell of every page, and client-side navigation is counted on its own. Use the domain you added in Virling as <code>data-site</code>. If you self-host, replace <code>app.virling.com</code> with your Virling server.</p>
+<p class="fine-note">By <a href="https://x.com/whodeven">Devendra Variya</a>, co-founder of Virling. Published 2026-11-25, updated 2026-11-30.</p>
+<p class="p">SvelteKit hands every form action a <code>cookies</code> object, and that is most of what Polar UTM tracking needs. Put the Virling script in <code>src/app.html</code>, read <code>cookies.get("virling_vid")</code> in the <code>+page.server.ts</code> action behind your Buy button, and send it to Polar as checkout <code>metadata</code>. With <code>use:enhance</code> the same form works with and without JavaScript, and each order reaches Virling joined to the visits, and UTM tags, that led to it.</p>
+<p class="p">The Polar side does not depend on your framework: checkout links, the sandbox and renewals are covered in <a href="/blog/polar-utm-tracking">Polar UTM tracking</a> and on the <a href="/integrations/polar">Polar integration page</a>. Using Stripe instead? See <a href="/blog/sveltekit-stripe-utm-tracking">SvelteKit Stripe UTM tracking</a>. On Next.js, see <a href="/blog/nextjs-polar-utm-tracking">the Next.js version of this post</a>. On Nuxt, see <a href="/blog/nuxt-polar-utm-tracking">Nuxt Polar UTM tracking</a>.</p>
+<h2>Step 1: the tag in src/app.html</h2>
+<p class="p">Place it before <code>%sveltekit.head%</code>. This file wraps every route, and the script counts page changes made by the SvelteKit router without extra code. Replace <code>yourdomain.com</code> with the site you added in Virling, and <code>app.virling.com</code> with your own server if you self-host.</p>
 <div class="code block"><pre data-snippet>&lt;!-- src/app.html --&gt;
 &lt;head&gt;
   &lt;meta charset="utf-8" /&gt;
@@ -58,69 +55,69 @@
     data-site="yourdomain.com"&gt;&lt;/script&gt;
   %sveltekit.head%
 &lt;/head&gt;</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</button></div>
-<p class="p">The script sets the first-party <code>virling_vid</code> cookie on your domain and records the UTM tags of each visit against it. Subdomains such as <code>app.yourdomain.com</code> share the cookie, so the marketing site and the app can be separate deployments.</p>
-<h2>Step 2a: checkout links, no code</h2>
-<p class="p">If you sell through Polar checkout links, there is no server route to write. Keep the link to <code>buy.polar.sh</code> as a normal <code>&lt;a href&gt;</code> in a Svelte component on a page that runs the script:</p>
-<div class="code block"><pre data-snippet>&lt;!-- src/routes/pricing/+page.svelte --&gt;
-&lt;a href="https://buy.polar.sh/YOUR_CHECKOUT_LINK"&gt;Buy now&lt;/a&gt;</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</button></div>
-<p class="p">The script adds <code>reference_id=&lt;visitor ID&gt;</code> to links when the page loads and again on click, so links rendered after a client-side navigation are covered. It never replaces a <code>reference_id</code> that is already there. Polar stores the value in the order's metadata, where Virling reads it. A <code>virling_vid</code> custom field on the link still works too. Opening the URL from code, for example with <code>window.location</code>, skips the link, so use an anchor.</p>
-<h2>Step 2b: create the checkout in a server route</h2>
-<p class="p">If your server creates the checkout, the browser sends the <code>virling_vid</code> cookie with the request. First declare the Polar token in <code>src/env.ts</code>, as SvelteKit 3 expects for private variables:</p>
+<h2>Step 2: declare the Polar token</h2>
+<p class="p">SvelteKit 3 expects private variables to be declared in <code>src/env.ts</code> and serves them from <code>$app/env/private</code>, which only server code may import. This token needs <code>checkouts:write</code>; Virling gets its own read-only one later.</p>
 <div class="code block"><pre data-snippet>// src/env.ts
 import { defineEnvVars } from "@sveltejs/kit/env";
 
 export const variables = defineEnvVars({
   POLAR_ACCESS_TOKEN: {},
 });</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</button></div>
-<p class="p">Put the value in your <code>.env.local</code> file or your host's settings. The token needs the <code>checkouts:write</code> scope, and is a different one from the token you give Virling. Then add the route with Polar's TypeScript SDK, <code>@polar-sh/sdk</code>:</p>
-<div class="code block"><pre data-snippet>// src/routes/api/checkout/+server.ts
+<p class="p">On SvelteKit 2, skip this file and import the token from <code>$env/static/private</code>.</p>
+<h2>Step 3: a form action that opens Polar checkout</h2>
+<p class="p">The action reads the cookie from its request event, creates the checkout with Polar's TypeScript SDK, <code>@polar-sh/sdk</code>, and redirects to the URL Polar returns:</p>
+<div class="code block"><pre data-snippet>// src/routes/pricing/+page.server.ts
+import { redirect } from "@sveltejs/kit";
 import { createPolar } from "@polar-sh/sdk/2026-10";
 import { POLAR_ACCESS_TOKEN } from "$app/env/private";
-import type { RequestHandler } from "./$types";
+import type { Actions } from "./$types";
 
 const polar = createPolar({ accessToken: POLAR_ACCESS_TOKEN });
 
-export const POST: RequestHandler = async (event) =&gt; {
-  const vid = event.cookies.get("virling_vid");
-  const checkout = await polar.checkouts.create({
-    products: ["PRODUCT_ID"],
-    success_url: "https://yourdomain.com/thanks",
-    metadata: vid ? { virling_vid: vid } : {},
-  });
-  // Send the customer to checkout.url
-  return new Response(null, {
-    status: 303,
-    headers: { location: checkout.url },
-  });
-};</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</button></div>
-<p class="p">A plain form on any page posts to it, and the browser sends the cookie along:</p>
-<div class="code block"><pre data-snippet>&lt;form method="POST" action="/api/checkout"&gt;
-  &lt;button type="submit"&gt;Buy&lt;/button&gt;
-&lt;/form&gt;</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</button></div>
-<p class="p">Four details matter here:</p>
-<ul class="post-list"><li><b>Plain 303 response.</b> SvelteKit 3 only lets <code>redirect()</code> go to another site when you pass <code>{ external: true }</code>. Returning a <code>Response</code> works on versions 2 and 3.</li><li><b>No <code>use:enhance</code>.</b> It is for form actions, not for a <code>+server.ts</code> route. Leave it off.</li><li><b>POST, not GET.</b> Crawlers and link previews that follow links then cannot create checkouts.</li><li><b>Same origin.</b> In production SvelteKit rejects form posts from another origin, so keep the form and the route on one domain. Behind a reverse proxy, make sure SvelteKit knows its public origin.</li></ul>
-<p class="p">On SvelteKit 2, skip <code>src/env.ts</code> and import the token from <code>$env/static/private</code>. On 0.x releases of the Polar SDK, use <code>new Polar({ accessToken })</code> from <code>@polar-sh/sdk</code> and write <code>successUrl</code> instead of <code>success_url</code>.</p>
-<p class="p">Virling reads <code>virling_vid</code> from, in order: the order's <code>metadata</code>, the order's custom field data, then the customer's <code>metadata</code>. A checkout link's <code>reference_id</code> is read after those. The full setup is in the <a href="https://docs.virling.com/payments/polar">Polar docs</a>, and the <a href="/tools/checkout-snippet-generator">checkout snippet generator</a> writes the call for other providers.</p>
+export const actions = {
+  buy: async ({ cookies }) =&gt; {
+    const vid = cookies.get("virling_vid");
+    const checkout = await polar.checkouts.create({
+      products: ["PRODUCT_ID"],
+      success_url: "https://yourdomain.com/thanks",
+      // leave the key out when there is no cookie; Polar rejects ""
+      metadata: vid ? { virling_vid: vid } : {},
+    });
+    redirect(303, checkout.url, { external: true });
+  },
+} satisfies Actions;</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</button></div>
+<p class="p">SvelteKit 3 lets <code>redirect()</code> leave your origin only with <code>{ external: true }</code>; SvelteKit 2 has no third argument, so drop it there. With a 0.x release of the Polar SDK, create the client with <code>new Polar({ accessToken })</code> and write <code>successUrl</code>. The order in which Virling looks for the ID is in the <a href="https://docs.virling.com/payments/polar">Polar docs</a>.</p>
 <p class="p"><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a></p>
-<h2>What to do when the cookie is missing</h2>
-<p class="p"><code>event.cookies.get</code> returns <code>undefined</code> when there is no cookie. Never block the sale for it: the route above sends empty metadata, the customer pays as usual, and the order counts toward revenue as Unattributed. Do not fall back to an empty string, because Polar requires metadata text to have at least one character. Do not make up an ID or send your user ID either, since no visit carries it.</p>
-<p class="p">If it is missing often, look for the cause:</p>
-<ul class="post-list"><li><b>The script did not run.</b> It is blocked by the browser, or the buyer reached the route without opening a page that has it.</li><li><b>Cookieless mode.</b> With <code>data-cookieless</code> the cookie is never set. With Until consent, it is set only after the visitor accepts.</li><li><b>A second domain.</b> The cookie belongs to your registrable domain. If the page is on one domain and checkout on another, the cookie does not travel.</li><li><b>Localhost.</b> The script does nothing on <code>localhost</code> unless the tag has <code>data-dev</code>.</li></ul>
-<p class="p">Polar payments are not matched by email, so a missing ID cannot be filled in that way later. A later order by the same customer keeps the channel of their first order.</p>
-<h2>Step 3: connect Polar to Virling</h2>
-<p class="p">In Polar, create an Organization Access Token with the <code>orders:read</code> and <code>refunds:read</code> scopes, plus <code>subscriptions:read</code> so Retention can tell who still pays, and paste it into Virling. Virling imports orders from the last 90 days on the first run, then new orders every minute. There is no webhook to add to your SvelteKit app. Orders from before the script was on your site count as revenue but are Unattributed.</p>
-<h2>Check that it works in the Polar sandbox</h2>
-<p class="p">The sandbox is separate from production, with its own account, products and tokens.</p>
-<ol class="post-list"><li>In the sandbox, create a product and two tokens: one with <code>checkouts:write</code> for your app, one with the read scopes for Virling. Connect the second one.</li><li>Deploy a test version on your domain or a subdomain of it, with the sandbox app token, the sandbox product ID, and <code>createPolar({ accessToken: POLAR_ACCESS_TOKEN, environment: "sandbox" })</code> in the route. On SDK 0.x, the option is <code>server: "sandbox"</code>.</li><li>Open a private window and visit a page that runs the script through a tagged link, such as <code>https://yourdomain.com/?utm_source=test&amp;utm_medium=email</code>.</li><li>In the same window, press Buy and pay with the test card <code>4242 4242 4242 4242</code>, a future date and any CVC. Use a new email address for each test, because a later payment by the same customer is a renewal and keeps the first payment's channel.</li><li>Wait a minute for the next sync and open the payments list at <code>/app/yourdomain.com/payments</code>. The payment should show the <code>test</code> source and the <b>Email</b> channel instead of Unattributed. Open it to see its journey.</li></ol>
-<p class="p">Two limits to know. The script does not add the visitor ID to sandbox links, so test with a session your server creates, as above. And a site has one Polar connection: sandbox orders stay in your reports after you replace the token with a production one.</p>
-<p class="p">If the payment is Unattributed, open it and look for <b>Visitor</b> under <b>Details</b>. No visitor means the cookie did not reach your route or the metadata was not set. How the join works from visit to order is in <a href="/blog/polar-utm-tracking">Polar UTM tracking</a>.</p>
+<h2>Form actions and progressive enhancement</h2>
+<p class="p">The pricing page posts to the named action with <code>action="?/buy"</code>. Before the page has hydrated, or with JavaScript off, the browser submits the form itself and follows the 303 to Polar. With <code>use:enhance</code>, SvelteKit submits it through <code>fetch</code>, and because the redirect goes to another origin it falls back to a full page load, so the buyer still lands on Polar checkout. Either way the request comes from your own page, so the cookie is sent.</p>
+<div class="code block"><pre data-snippet>&lt;!-- src/routes/pricing/+page.svelte --&gt;
+&lt;script lang="ts"&gt;
+  import { enhance } from "$app/forms";
+  let pending = $state(false);
+&lt;/script&gt;
+
+&lt;form method="POST" action="?/buy" use:enhance={() =&gt; {
+  pending = true;
+  return async ({ update }) =&gt; {
+    await update();
+    pending = false;
+  };
+}}&gt;
+  &lt;button disabled={pending}&gt;Buy&lt;/button&gt;
+&lt;/form&gt;</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</button></div>
+<p class="p">The callback disables the button while the action runs, so a double click does not create two checkouts. Without JavaScript the form behaves the same, minus the disabled state. See <a href="https://svelte.dev/docs/kit/form-actions">SvelteKit, form actions</a>.</p>
+<h3>Selling from a prerendered page</h3>
+<p class="p">SvelteKit will not prerender a page that has actions: the build stops with <code>prerender_actions</code>. If your root layout sets <code>prerender = true</code>, either export <code>prerender = false</code> from the pricing page, or keep it prerendered and move the action to a page that is not, such as <code>src/routes/checkout/+page.server.ts</code>. A form on any page can then post to it with <code>action="/checkout?/buy"</code>.</p>
+<p class="p">Do not read the cookie or create the checkout in a <code>load</code> function. On a prerendered page it ran once at build time, for no visitor, and on other pages it runs on every view, including when SvelteKit preloads a page because the pointer rests on a link.</p>
+<h3>Other things that break the Buy button</h3>
+<ul class="post-list"><li><b>adapter-node behind a proxy.</b> SvelteKit rejects form posts that do not come from the app's own origin. If it does not know its public address, set <code>ORIGIN</code>, or the action answers 403.</li><li><b>A second domain.</b> The form and the action must share an origin, and the cookie belongs to your registrable domain, so keep checkout on that domain or a subdomain of it.</li><li><b>adapter-static.</b> There is no server at run time, so no action runs. Use Polar checkout links, which the script tags in the browser.</li><li><b>Testing only with the dev server.</b> <code>npm run dev</code> never prerenders. Run <code>npm run build</code> and <code>npm run preview</code> once, so a <code>prerender_actions</code> error shows up before you deploy.</li></ul>
+<h2>Connect Polar to Virling</h2>
+<p class="p">Virling reads orders with its own Polar token, so nothing in your SvelteKit app handles webhooks for it; the scopes it needs are in the Polar docs linked above. For a sandbox run, pass <code>environment: "sandbox"</code> to <code>createPolar</code> with a sandbox <code>POLAR_ACCESS_TOKEN</code>, and follow the sandbox steps in the general guide.</p>
 <h2>Frequently asked questions</h2>
-<h3>How do I pass UTM parameters to a Polar checkout in SvelteKit?</h3><p class="p">Pass the Virling visitor ID instead. In the +server.ts route that calls polar.checkouts.create, read it with event.cookies.get("virling_vid") and set metadata: { virling_vid }. The Virling script records the UTM tags of every visit against that ID, so the order is joined to all of them.</p>
-<h3>Do Polar checkout links in a SvelteKit app need code?</h3><p class="p">No. Keep the link to buy.polar.sh as a normal &lt;a href&gt; on a page that runs the script. The script adds reference_id=&lt;visitor ID&gt; to it, unless it is already there, and Polar stores it in the order's metadata, where Virling reads it.</p>
-<h3>What happens if the virling_vid cookie is missing?</h3><p class="p">Create the checkout without it. The order still counts toward revenue, as Unattributed. Do not send an empty string: Polar requires metadata text values to have at least one character.</p>
-<h3>Do I need a Polar webhook in my SvelteKit app?</h3><p class="p">Not for Virling. It reads orders from the Polar API with an organization access token and checks for new orders every minute. Your app may still want webhooks for its own work, such as granting access.</p>
-<h3>Does this work with the Polar sandbox?</h3><p class="p">Yes, for checkouts your server creates. Set environment: "sandbox" on the Polar client and connect a sandbox token to Virling. The script does not add the visitor ID to sandbox links, so test with a session that has virling_vid in its metadata.</p>
-<h3>Can I use Polar with a static SvelteKit site?</h3><p class="p">Yes, with checkout links. A site built with adapter-static has no server to run the checkout route, but links to buy.polar.sh need no server code.</p>
+<h3>How do I pass UTM parameters to a Polar checkout in SvelteKit?</h3><p class="p">Pass the visitor ID that the Virling script stores in the virling_vid cookie. Read it with cookies.get("virling_vid") in the form action that calls polar.checkouts.create, and set metadata: { virling_vid }. Virling joins the order to every visit recorded under that ID, with its UTM tags.</p>
+<h3>Does use:enhance work when the action redirects to Polar?</h3><p class="p">Yes. When the action calls redirect(303, checkout.url, { external: true }), use:enhance sees a redirect to another origin and does a full page load to Polar checkout. Without JavaScript, the browser follows the 303 itself.</p>
+<h3>Can the pricing page stay prerendered?</h3><p class="p">Yes, if the action lives on another page. Put it in a route that is not prerendered and point the form at it, for example action="/checkout?/buy".</p>
+<h3>Can I use Polar with a static SvelteKit site?</h3><p class="p">Yes, with checkout links. A site built with adapter-static has no server to run a form action, but links to buy.polar.sh need no server code.</p>
   </div></div></section>
   <section class="band alt"><div class="wrap"><div class="txt post tool-cta">
 <h2>See which channels bring your Polar orders</h2>
