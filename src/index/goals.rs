@@ -5,6 +5,9 @@ use duckdb::Connection;
 use super::*;
 use crate::stats::{GoalStat, Period, Step, StepCount};
 
+/// Ranges whose first pageview times are kept across appends, each holding one entry per visitor.
+const FIRSTS_KEPT: usize = 4;
+
 impl SiteIndex {
     pub fn goal_table(&self, lo: i64, hi: i64, scope: &Scope, pages: &[String]) -> Vec<GoalStat> {
         // Path ID -> index in `pages`; earlier pages win.
@@ -75,6 +78,22 @@ impl SiteIndex {
     }
 
     pub fn funnel(&self, lo: i64, hi: i64, scope: &Scope, steps: &[Step]) -> Vec<StepCount> {
+        if scope.all() {
+            let mut kept = self.kept.lock().unwrap();
+            if !kept.firsts.contains_key(&(lo, hi)) {
+                if kept.firsts.len() >= FIRSTS_KEPT {
+                    kept.firsts.clear();
+                }
+                kept.firsts
+                    .insert((lo, hi), self.first_views(lo, hi, scope));
+            }
+            return self.funnel_from(&kept.firsts[&(lo, hi)], lo, hi, steps);
+        }
+        self.funnel_from(&self.first_views(lo, hi, scope), lo, hi, steps)
+    }
+
+    /// Each visitor's first pageview time in [lo, hi).
+    fn first_views(&self, lo: i64, hi: i64, scope: &Scope) -> FastMap<u32, i64> {
         let mut at: FastMap<u32, i64> = FastMap::default();
         let from = self
             .pv_by_ts
@@ -89,11 +108,39 @@ impl SiteIndex {
                     .or_insert(pv.ts);
             }
         }
+        at
+    }
+
+    /// Adds a pageview of visitor `v` at `ts` to kept first pageview times.
+    pub(super) fn kept_first_view(&mut self, v: u32, ts: i64) {
+        for (&(lo, hi), at) in self.kept.get_mut().unwrap().firsts.iter_mut() {
+            if ts >= lo && ts < hi {
+                let e = at.entry(v).or_insert(ts);
+                *e = (*e).min(ts);
+            }
+        }
+    }
+
+    fn funnel_from(
+        &self,
+        first: &FastMap<u32, i64>,
+        lo: i64,
+        hi: i64,
+        steps: &[Step],
+    ) -> Vec<StepCount> {
+        let from = self
+            .pv_by_ts
+            .partition_point(|&p| self.pageviews[p as usize].ts < lo);
+        let to = self
+            .pv_by_ts
+            .partition_point(|&p| self.pageviews[p as usize].ts < hi);
         let mut out = vec![StepCount {
-            visitors: at.len() as u64,
+            visitors: first.len() as u64,
             median_secs: None,
         }];
+        let mut before: Option<FastMap<u32, i64>> = None;
         for step in steps.iter().skip(1) {
+            let at = before.as_ref().unwrap_or(first);
             // Earliest time in [time of the step before, hi) each visitor reached this step.
             let mut next: FastMap<u32, i64> = FastMap::default();
             let mut see = |v: u32, t: i64| {
@@ -148,7 +195,7 @@ impl SiteIndex {
                 visitors: next.len() as u64,
                 median_secs: median,
             });
-            at = next;
+            before = Some(next);
         }
         out
     }
