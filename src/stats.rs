@@ -43,6 +43,8 @@ impl Period {
 pub struct Filter {
     /// Column of the session's first pageview and the values it may hold; None matches NULL.
     pub first: Vec<(&'static str, Vec<Option<String>>)>,
+    /// Like `first`, but keeps sessions whose column holds none of the values.
+    pub except: Vec<(&'static str, Vec<Option<String>>)>,
     /// A path viewed anywhere in the session.
     pub viewed: Option<String>,
     /// Some(true) keeps sessions whose visitor came before, Some(false) first visits.
@@ -69,6 +71,7 @@ fn page_is(p: &str) -> String {
 impl Filter {
     pub fn is_empty(&self) -> bool {
         self.first.is_empty()
+            && self.except.is_empty()
             && self.viewed.is_none()
             && self.returning.is_none()
             && self.spent.is_none()
@@ -104,6 +107,15 @@ impl Filter {
                 "session_id IN (SELECT session_id FROM events WHERE site_id = $site AND kind = 'pageview' AND path = {})",
                 lit(path)
             ));
+        }
+        for (col, vals) in &self.except {
+            let set: Vec<String> = vals.iter().flatten().map(|v| lit(v)).collect();
+            if !set.is_empty() {
+                conds.push(format!("({col} IS NULL OR {col} NOT IN ({}))", set.join(", ")));
+            }
+            if vals.iter().any(Option::is_none) {
+                conds.push(format!("{col} IS NOT NULL"));
+            }
         }
         if let Some(back) = self.returning {
             conds.push(format!(

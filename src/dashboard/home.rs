@@ -401,6 +401,10 @@ pub(super) fn filter_of(
         if col.is_empty() {
             continue;
         }
+        let (not, v) = match v.strip_prefix('!') {
+            Some(rest) => (true, &rest.to_string()),
+            None => (false, v),
+        };
         let vals: Vec<Option<String>> = if *k == "source" {
             let mut hosts: Vec<Option<String>> = store
                 .visitor_facets(id, pq)?
@@ -420,7 +424,11 @@ pub(super) fn filter_of(
         } else {
             vec![Some(v.clone())]
         };
-        f.first.push((col, vals));
+        if not {
+            f.except.push((col, vals));
+        } else {
+            f.first.push((col, vals));
+        }
     }
     Ok(f)
 }
@@ -441,11 +449,17 @@ fn field_name(key: &str) -> &'static str {
         "browser" => "Browser",
         "os" => "OS",
         "plan" => "Plan",
+        "visit" => "Visit",
+        "spent_over" | "spent_under" => "Spent",
         _ => "Direct",
     }
 }
 
 pub(super) fn chip_view(key: &str, value: &str) -> (String, String) {
+    if let Some(rest) = value.strip_prefix('!') {
+        let (icon, label) = chip_view(key, rest);
+        return (icon, format!("not {label}"));
+    }
     let none = value == "(none)";
     match key {
         "channel" | "source" => (icons::source(value, 16), value.to_string()),
@@ -481,15 +495,15 @@ pub(super) fn chip_view(key: &str, value: &str) -> (String, String) {
         "visit" => (
             icons::glyph("calendar", 16, "var(--ink-2)"),
             if value == "returning" {
-                "Returning visitors".into()
+                "Returning".into()
             } else {
-                "First visits".into()
+                "First visit".into()
             },
         ),
         "spent_over" | "spent_under" => (
             icons::glyph("paid", 16, "var(--ink-2)"),
             format!(
-                "Spent {} {}",
+                "{} {}",
                 if key == "spent_over" { "over" } else { "under" },
                 value
                     .parse()
@@ -1077,7 +1091,7 @@ async fn page(
         .map(|(k, v)| FilterChip {
             field: field_name(k),
             label: match *k {
-                "page" | "viewed" => v.clone(),
+                "page" | "viewed" if !v.starts_with('!') => v.clone(),
                 _ => chip_view(k, v).1,
             },
             href: href(&[(k, "")]),
@@ -1085,7 +1099,12 @@ async fn page(
         .collect();
     let cleared: Vec<(&'static str, String)> =
         FILTERS.iter().map(|(k, _)| (*k, String::new())).collect();
-    let quick: Vec<Opt> = [("Everyone", None), ("AI visitors", Some(("channel", "AI")))]
+    let quick: Vec<Opt> = [
+        ("Everyone", None),
+        ("Paying customers", Some(("spent_over", "0"))),
+        ("New visitors", Some(("visit", "new"))),
+        ("AI visitors", Some(("channel", "AI"))),
+    ]
         .into_iter()
         .map(|(label, f)| {
             let mut set = cleared.clone();

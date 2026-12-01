@@ -380,8 +380,9 @@ if (nv) {
     let n = 0;
     for (const r of rows.filter((r) => r.dataset.k && r.dataset.v)) {
       n++;
-      q.set(r.dataset.k, r.dataset.v);
-      const i = Object.assign(document.createElement("input"), { type: "hidden", name: r.dataset.k, value: r.dataset.v });
+      const v = (r.dataset.not ? "!" : "") + r.dataset.v;
+      q.set(r.dataset.k, v);
+      const i = Object.assign(document.createElement("input"), { type: "hidden", name: r.dataset.k, value: v });
       i.dataset.ruleInput = "";
       form.append(i);
     }
@@ -402,6 +403,15 @@ if (nv) {
   nv.addEventListener("click", (e) => {
     if (e.target === nv) return nv.close();
     if (e.target.closest("[data-add-rule]")) return add();
+    const op = e.target.closest("[data-op]");
+    if (op) {
+      const row = op.closest(".rule");
+      if (!row.dataset.k || /^(visit|spent_)/.test(row.dataset.k)) return;
+      if (row.dataset.not) delete row.dataset.not;
+      else row.dataset.not = "1";
+      op.textContent = row.dataset.not ? "is not" : "is";
+      return sync();
+    }
     const x = e.target.closest(".rule .x");
     if (x) { x.closest(".rule").remove(); return sync(); }
     const opt = e.target.closest(".nv-menu [data-v]");
@@ -412,6 +422,8 @@ if (nv) {
       if (sel.dataset.nvsel === "field") {
         row.dataset.k = opt.dataset.v;
         row.dataset.v = "";
+        delete row.dataset.not;
+        row.querySelector("[data-op]").textContent = "is";
         row.querySelector("[data-nvsel=value] .sel").textContent = "Pick a value";
         fill(row);
       } else row.dataset.v = opt.dataset.v;
@@ -483,6 +495,11 @@ document.addEventListener("click", (e) => {
   }
   const b = e.target.closest("[data-toggle]");
   if (b) return toggle(b.dataset.toggle);
+  const more = e.target.closest("[data-show-all]");
+  if (more) {
+    more.closest("[data-card]").classList.add("all");
+    return more.remove();
+  }
   const all = e.target.closest("[data-expand-all]");
   if (!all) return;
   const ids = [...all.closest("[data-card]").querySelectorAll(".chev[data-toggle]")].map((c) => c.dataset.toggle);

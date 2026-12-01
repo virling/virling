@@ -11,7 +11,9 @@ use crate::icons;
 use crate::stats::{BreakdownRow, DayPoint, Dimension};
 
 /// Rows shown per card, and nested rows per opened row.
-const SHOWN: usize = 6;
+const SHOWN: usize = 5;
+/// Rows loaded per tab; those past SHOWN wait behind Show all.
+const LISTED: usize = 25;
 const KIDS: usize = 4;
 /// Below this many visitors a row's per-visitor value is marked as a small sample.
 const SMALL: u64 = 40;
@@ -247,6 +249,8 @@ pub struct BarRow {
     pub(super) kids: Vec<BarRow>,
     /// A tracked link's short URL, with a copy button.
     pub(super) copy: String,
+    /// Past the first SHOWN rows, so hidden until Show all.
+    pub(super) more: bool,
 }
 
 /// One tab's rows; every tab is rendered so switching needs no reload.
@@ -697,6 +701,7 @@ fn bar(i: &Item, base: &Base, kid: bool, href: String, id: String) -> BarRow {
         href,
         kids: Vec::new(),
         copy: String::new(),
+        more: false,
     }
 }
 
@@ -905,7 +910,7 @@ fn panel(
     } else {
         // The "none" row of campaigns and keywords goes last.
         items.sort_by_key(|i| i.row.key.is_none());
-        items.truncate(SHOWN);
+        items.truncate(LISTED);
     }
     let refunds = !base.hide
         && matches!(
@@ -929,6 +934,7 @@ fn panel(
         .enumerate()
         .map(|(n, (i, ks))| {
             let mut row = bar(i, base, false, filter_href(&i.filter), format!("{key}-{n}"));
+            row.more = n >= SHOWN;
             if refunds {
                 row.refund = refund_rate(&i.row);
             }
@@ -962,8 +968,8 @@ fn panel(
         })
         .collect();
     let foot = match tab {
-        Tab::Source | Tab::City | Tab::Language if total > SHOWN => {
-            format!("Top {SHOWN} of {total}. {}", tab.foot())
+        Tab::Source | Tab::City | Tab::Language if total > LISTED => {
+            format!("Top {LISTED} of {total}. {}", tab.foot())
         }
         _ if rows.is_empty() => String::new(),
         _ if base.visitors < 100 => "Early numbers. They settle after about 100 visitors.".into(),
@@ -1211,6 +1217,49 @@ pub fn filter_fields(
             })
         })
         .collect();
+    let fixed = |param: &'static str, vals: &[(&str, String)]| -> Vec<FilterValue> {
+        vals.iter()
+            .map(|(v, name)| FilterValue {
+                on: filters.iter().any(|f| f.0 == param && f.1 == *v),
+                href: filter_href(&[(param, v.to_string())]),
+                value: v.to_string(),
+                amount: String::new(),
+                icon: String::new(),
+                name: name.clone(),
+            })
+            .collect()
+    };
+    let amounts: Vec<(&str, String)> = ["10", "25", "50", "100", "250", "500", "1000"]
+        .iter()
+        .map(|a| (*a, money(a.parse().unwrap_or(0.0))))
+        .collect();
+    out.push(FilterField {
+        group: "",
+        param: "visit",
+        label: "First or returning",
+        noun: "visits",
+        on: false,
+        values: fixed(
+            "visit",
+            &[("new", "First visit".into()), ("returning", "Returning".into())],
+        ),
+    });
+    out.push(FilterField {
+        group: "What they did",
+        param: "spent_over",
+        label: "Spent more than",
+        noun: "amounts",
+        on: false,
+        values: fixed("spent_over", &amounts),
+    });
+    out.push(FilterField {
+        group: "",
+        param: "spent_under",
+        label: "Spent less than",
+        noun: "amounts",
+        on: false,
+        values: fixed("spent_under", &amounts),
+    });
     let pick = out
         .iter()
         .position(|f| filters.iter().any(|(k, _)| *k == f.param))
