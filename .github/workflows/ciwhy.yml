@@ -13,4 +13,4 @@ jobs:
       actions: read
       pull-requests: write
     steps:
-      - uses: virling/ciwhy@v0
+      - uses: virling/ciwhy@e5eaedc5d334360f171c4633d4f3faf79a62bbb2 # v0
