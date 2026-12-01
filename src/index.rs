@@ -823,6 +823,7 @@ impl SiteIndex {
                         }
                         let latest = self.relink_sessions(v, s);
                         self.kept_touch(s, latest && !had);
+                        self.kept_goal_channel(s);
                         self.almost_visitor(v, 1);
                     }
                 }
@@ -855,6 +856,7 @@ impl SiteIndex {
                     if kind == GOAL {
                         let marks = &self.marks;
                         insert_sorted(&mut self.goal_by_ts, m, |i| marks[i as usize].ts);
+                        self.kept_goal(m);
                     }
                 }
             }
@@ -3002,6 +3004,19 @@ pub(crate) mod tests {
                 ..e.clone()
             })
             .collect();
+        // Goals, some before their session's pageviews.
+        order.extend(
+            later
+                .iter()
+                .filter(|e| e.kind == "pageview")
+                .step_by(11)
+                .map(|e| Event {
+                    kind: "goal".into(),
+                    name: Some(["signup", "demo_booked"][e.ts.second() as usize % 2].into()),
+                    ts: e.ts + Duration::seconds(3),
+                    ..e.clone()
+                }),
+        );
         order.extend(later);
         order.extend(early);
         let today = now.date();
@@ -3041,6 +3056,7 @@ pub(crate) mod tests {
                 for steps in &funnels {
                     goals::read::funnel(&ix, &z, &conn, p, steps, &f).unwrap();
                 }
+                goals::read::goal_table(&ix, &z, &conn, p, &[], &f).unwrap();
                 read::breakdown(&ix, &z, &conn, p, Dimension::Page, &f).unwrap();
                 read::overview(&ix, &z, &conn, p, &f).unwrap();
                 read::channel_sources(&ix, &z, &conn, p, &f).unwrap();
@@ -3119,6 +3135,11 @@ pub(crate) mod tests {
                     stats::funnel(&conn, SITE, p, steps, &Filter::default()).unwrap(),
                 );
             }
+            check(
+                &format!("goal_table {p:?}"),
+                goals::read::goal_table(&ix, &z, &conn, p, &[], &Filter::default()).unwrap(),
+                stats::goal_table(&conn, SITE, p, &[], &Filter::default()).unwrap(),
+            );
         }
         for p in &periods {
             {
