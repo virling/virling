@@ -40,8 +40,7 @@ jobs:
         with:
           tool: cargo-deny
       - run: cargo deny --locked check
-      - run: cargo deny --locked check --config ../deny.toml
-        working-directory: worker
+      - run: cargo deny --locked --manifest-path worker/Cargo.toml check
 
   clippy:
     runs-on: ubuntu-latest
