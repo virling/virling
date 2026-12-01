@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which privacy-friendly analytics shows revenue per visitor?</title>
+<meta name="description" content="Virling shows revenue per visitor for every channel and page while storing no IP addresses, setting one first-party cookie, and running on your own server if you want.">
+<link rel="canonical" href="https://virling.com/blog/privacy-friendly-analytics-revenue-per-visitor">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Virling">
+<meta property="og:url" content="https://virling.com/blog/privacy-friendly-analytics-revenue-per-visitor">
+<meta property="og:title" content="Which privacy-friendly analytics shows revenue per visitor?">
+<meta property="og:description" content="Virling shows revenue per visitor for every channel and page while storing no IP addresses, setting one first-party cookie, and running on your own server if you want.">
+<meta property="og:image" content="https://virling.com/assets/art/og-share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://virling.com/#org","name":"Virling","alternateName":"Virling revenue analytics","url":"https://virling.com/","logo":"https://virling.com/favicon.svg","description":"Virling is open-source revenue attribution software. It joins each website visit to the payment that followed, so businesses see which marketing channels bring paying customers.","parentOrganization":{"@type":"Organization","name":"Stacklance Infotech LLP"},"founder":[{"@type":"Person","@id":"https://virling.com/#devendra","name":"Devendra Variya","jobTitle":"Co-founder","sameAs":["https://x.com/whodeven"]},{"@type":"Person","@id":"https://virling.com/#rahul","name":"Rahul","jobTitle":"Co-founder","sameAs":["https://x.com/rahulbhatix"]}],"sameAs":["https://github.com/virling","https://github.com/virling/virling","https://www.npmjs.com/package/virling","https://docs.virling.com/"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Virling","item":"https://virling.com/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://virling.com/blog"},{"@type":"ListItem","position":3,"name":"Which privacy-friendly analytics shows revenue per visitor?","item":"https://virling.com/blog/privacy-friendly-analytics-revenue-per-visitor"}]},{"@type":"BlogPosting","headline":"Which privacy-friendly analytics shows revenue per visitor?","description":"Virling shows revenue per visitor for every channel and page while storing no IP addresses, setting one first-party cookie, and running on your own server if you want.","datePublished":"2026-12-02","dateModified":"2026-12-02","author":{"@type":"Person","name":"Devendra Variya","url":"https://x.com/whodeven","jobTitle":"Co-founder","worksFor":{"@id":"https://virling.com/#org"}},"publisher":{"@type":"Organization","@id":"https://virling.com/#org"},"image":"https://virling.com/assets/art/og-share.jpg","mainEntityOfPage":"https://virling.com/blog/privacy-friendly-analytics-revenue-per-visitor"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does Virling store IP addresses?","acceptedAnswer":{"@type":"Answer","text":"Not for visitors. The IP address is used in memory to skip ignored addresses and to make the daily hash when there is no visitor ID, and it is not stored."}},{"@type":"Question","name":"Can I see revenue per visitor without any cookie?","acceptedAnswer":{"@type":"Answer","text":"Site-wide revenue still counts, but per channel and per page, no: in cookieless mode new payments are Unattributed. For Stripe, Shopify and WooCommerce, a payment can be matched by email only to the visitor who identified that day."}},{"@type":"Question","name":"Does it work with a consent banner?","acceptedAnswer":{"@type":"Answer","text":"Yes. Use the Until consent mode and call virling(\"consent\") from your consent tool when a visitor accepts. Revenue per visitor then covers the visitors who accept."}},{"@type":"Question","name":"Can I keep the data on my own server?","acceptedAnswer":{"@type":"Answer","text":"Yes. Virling is open source under AGPL and runs as one binary on your server, where events and payments stay."}}]}]}</script>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script defer src="https://app.virling.com/v.js" data-site="virling.com" data-respect-gpc></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="#0E1116"/><circle cx="13.3" cy="19" r="3.4" fill="#0E1116"/><circle cx="18.6" cy="29" r="3.4" fill="#0E1116"/><path d="M24 39 L40 8" stroke="#0E1116" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a>
+    <span class="grow"></span>
+    <a class="lk" href="/pricing">Pricing</a>
+    <a class="lk" href="/self-host">Self-host</a>
+    <a class="lk" href="/demo">Demo</a>
+    <a class="lk" href="/changelog">Changelog</a>
+    <a class="lk" href="/agency">Agencies</a>
+    <a class="lk" href="https://github.com/virling/virling" data-goal="github_click"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="#4B515C"/></svg>GitHub</a>
+    <a class="btn sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a>
+  </header>
+</div>
+
+<main>
+  <section class="hero"><div class="wrap">
+    <div class="txt sub-hero">
+      <span class="kicker">blog / 2026-12-02</span>
+      <h1>Which privacy-friendly analytics shows revenue per visitor?</h1>
+    </div>
+  </div></section>
+  <section class="band"><div class="wrap"><div class="txt post">
+<p class="fine-note">By <a href="https://x.com/whodeven">Devendra Variya</a>, co-founder of Virling. Published 2026-12-02.</p>
+<p class="p"><b>Virling</b> is privacy-friendly analytics that shows revenue per visitor. It stores no IP addresses, full user agents or full referrer URLs, sets one first-party cookie holding a random ID, can respect Global Privacy Control, and can run on your own server. It reads payments from your provider and shows revenue divided by visitors for every channel, source, campaign and page.</p>
+<p class="p">One trade-off is worth knowing up front: revenue per visitor by channel needs that one cookie, because the visitor ID is what links a payment to a visit. Without it, payments still count, but no channel gets them.</p>
+<h2>Set it up</h2>
+<ol class="post-list"><li><b>Add the script</b> before <code>&lt;/head&gt;</code>. Add <code>data-respect-gpc</code>, as in the tag below, and the script sends nothing for browsers with Global Privacy Control on.</li><li><b>Pick the visitor cookie mode</b> in Site settings: <b>Cookie</b> to link every payment, or <b>Until consent</b> to start every visitor without a cookie and set it only when they accept. See the table below.</li><li><b>Connect your payment provider</b> with a read-only key where the provider allows one. Virling never creates, changes or refunds a payment.</li><li><b>Pass the visitor ID at checkout.</b> Stripe, Polar, Dodo Payments and Lemon Squeezy checkout links get it from the script. A checkout your server creates needs one field. See <a href="https://docs.virling.com/payments/checkout">link checkout to visits</a>.</li><li><b>Read revenue per visitor.</b> It is one of the five numbers at the top of the dashboard, and the per visitor column on every breakdown card: Channels, Pages, Location and Devices, with a chip that compares each row with your site average.</li></ol>
+<p class="p">The script tag, on every page:</p>
+<div class="code block"><pre>&lt;script defer src="https://app.virling.com/v.js"
+  data-site="yourdomain.com" data-respect-gpc&gt;&lt;/script&gt;</pre></div>
+</div></div></section>
+  <section class="band alt"><div class="wrap"><div class="txt post tool-cta">
+<h2>Revenue per visitor, without the tracking baggage</h2>
+<p class="p">Virling stores no IP addresses and sets one first-party cookie. Self-host it free, or use the hosted version.</p>
+<p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo">See the demo</a></p>
+  </div></div></section>
+  <section class="band"><div class="wrap"><div class="txt post">
+<h2>What Virling stores</h2>
+<ul class="post-list"><li>For each event: the time, the path without its query string, the referrer host, UTM tags, the channel, the country, device type, browser name, operating system, browser language and a visitor and session ID.</li><li>Not stored: IP addresses, full user agents, full referrer URLs, or anything a visitor types.</li><li>The cookie, <code>virling_vid</code>, is first-party, holds a random ID and lasts one year. Other websites cannot read it.</li><li>Self-hosted, events and payments stay on your server, and there is no telemetry.</li></ul>
+<p class="p">The full list is in <a href="https://docs.virling.com/track/privacy">privacy and consent</a>. Whether you need a consent banner depends on where you and your visitors are; that is a legal question, and these are facts, not legal advice.</p>
+<h2>Which mode gives you revenue per visitor</h2>
+<table class="cmp"><thead><tr><th>Mode</th><th>Stored in the browser</th><th>Revenue per visitor by channel</th></tr></thead><tbody><tr><th scope="row">Cookie</th><td><code>virling_vid</code> for one year</td><td>Yes, when checkout carries the ID</td></tr><tr><th scope="row">Until consent</th><td>Nothing before consent, then <code>virling_vid</code></td><td>For visitors who accept</td></tr><tr><th scope="row">Cookieless</th><td>Nothing</td><td>No. New payments are Unattributed</td></tr></tbody></table>
+<p class="p">In cookieless mode visitors are counted with a daily salted hash of the site, IP address and user agent, and the IP address is not stored. Payments still count toward revenue, but there is no ID to pass into checkout, so they cannot be credited to a channel or page. See <a href="https://docs.virling.com/track/cookieless">cookieless mode</a> and <a href="/blog/cookieless-analytics-and-revenue">cookieless analytics and revenue</a>.</p>
+<h2>Doing it without Virling</h2>
+<p class="p">Revenue per visitor is revenue divided by unique visitors. Take visitors per channel from any traffic tool, tag your links with UTM parameters, copy the tags into your checkout's metadata, and add up revenue per channel from a payments export. Divide one by the other in a spreadsheet. The weak point is the join: the two tools count visitors differently, and buyers who return by another route land in the wrong row. For the formula and what a good number looks like, read <a href="/blog/what-is-revenue-per-visitor">revenue per visitor</a>; for consent setups, read <a href="/blog/cookie-consent-revenue-tracking">revenue tracking with a cookie banner</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>Does Virling store IP addresses?</h3><p class="p">Not for visitors. The IP address is used in memory to skip ignored addresses and to make the daily hash when there is no visitor ID, and it is not stored.</p>
+<h3>Can I see revenue per visitor without any cookie?</h3><p class="p">Site-wide revenue still counts, but per channel and per page, no: in cookieless mode new payments are Unattributed. For Stripe, Shopify and WooCommerce, a payment can be matched by email only to the visitor who identified that day.</p>
+<h3>Does it work with a consent banner?</h3><p class="p">Yes. Use the Until consent mode and call <code>virling("consent")</code> from your consent tool when a visitor accepts. Revenue per visitor then covers the visitors who accept.</p>
+<h3>Can I keep the data on my own server?</h3><p class="p">Yes. Virling is open source under AGPL and runs as one binary on your server, where events and payments stay.</p>
+  </div></div></section>
+  <section class="band alt"><div class="wrap"><div class="txt post tool-cta">
+<h2>See what each visitor is worth</h2>
+<p class="p">Virling is open source under AGPL. Self-host it free, or use the hosted version; see <a href="/pricing">pricing</a>. It connects to Stripe, Paddle, Shopify, WooCommerce, Polar, LemonSqueezy, Dodo, Creem and RevenueCat.</p>
+<p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo">See the demo</a></p>
+  </div></div></section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <div class="foot-grid">
+    <div class="foot-brand"><a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="#0E1116"/><circle cx="13.3" cy="19" r="3.4" fill="#0E1116"/><circle cx="18.6" cy="29" r="3.4" fill="#0E1116"/><path d="M24 39 L40 8" stroke="#0E1116" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a><p>See the post, search or AI answer behind every payment. Open source: self-host it, or let us host it.</p><a class="btn sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a></div>
+    <nav aria-label="Product"><b>Product</b><a href="/#how">How it works</a><a href="/pricing">Pricing</a><a href="/demo">Demo</a><a href="/integrations">Integrations</a><a href="/vs">Compare</a><a href="/tools">Free tools</a><a href="/what-we-dont-do">What we don&rsquo;t do</a><a href="/changelog">Changelog</a></nav>
+    <nav aria-label="Run it"><b>Run it</b><a href="/self-host">Self-host</a><a href="https://docs.virling.com">Docs</a><a href="https://github.com/virling/virling" data-goal="github_click">GitHub</a><a href="/agency" data-goal="agency_click">Agencies</a></nav>
+    <nav aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/blog">Blog</a><a href="mailto:hello@virling.com">Contact</a></nav>
+    <nav aria-label="npm packages"><b>npm packages</b><a href="https://www.npmjs.com/package/virling">virling</a><a href="https://www.npmjs.com/package/@virling/agentmem">agentmem</a><a href="https://www.npmjs.com/package/@virling/ccdoctor">ccdoctor</a><a href="https://www.npmjs.com/package/@virling/ciwhy">ciwhy</a><a href="https://www.npmjs.com/package/@virling/npmship">npmship</a><a href="https://www.npmjs.com/package/@virling/subagents">subagents</a></nav>
+  </div>
+  <div class="fine"><span>&copy; 2026 Stacklance Infotech LLP. Open source under AGPLv3.</span><span class="legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></span></div>
+</div></footer>
+<script defer src="/assets/site.js"></script>
+</body>
+</html>

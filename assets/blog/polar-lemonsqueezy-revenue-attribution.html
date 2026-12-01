@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do I attribute Polar or Lemon Squeezy sales to traffic sources?</title>
+<meta name="description" content="Connect Polar or Lemon Squeezy to Virling and pass the visitor ID into checkout; each sale is then credited to the visit before it, and checkout links need no code.">
+<link rel="canonical" href="https://virling.com/blog/polar-lemonsqueezy-revenue-attribution">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Virling">
+<meta property="og:url" content="https://virling.com/blog/polar-lemonsqueezy-revenue-attribution">
+<meta property="og:title" content="How do I attribute Polar or Lemon Squeezy sales to traffic sources?">
+<meta property="og:description" content="Connect Polar or Lemon Squeezy to Virling and pass the visitor ID into checkout; each sale is then credited to the visit before it, and checkout links need no code.">
+<meta property="og:image" content="https://virling.com/assets/art/og-share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://virling.com/#org","name":"Virling","alternateName":"Virling revenue analytics","url":"https://virling.com/","logo":"https://virling.com/favicon.svg","description":"Virling is open-source revenue attribution software. It joins each website visit to the payment that followed, so businesses see which marketing channels bring paying customers.","parentOrganization":{"@type":"Organization","name":"Stacklance Infotech LLP"},"founder":[{"@type":"Person","@id":"https://virling.com/#devendra","name":"Devendra Variya","jobTitle":"Co-founder","sameAs":["https://x.com/whodeven"]},{"@type":"Person","@id":"https://virling.com/#rahul","name":"Rahul","jobTitle":"Co-founder","sameAs":["https://x.com/rahulbhatix"]}],"sameAs":["https://github.com/virling","https://github.com/virling/virling","https://www.npmjs.com/package/virling","https://docs.virling.com/"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Virling","item":"https://virling.com/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://virling.com/blog"},{"@type":"ListItem","position":3,"name":"How do I attribute Polar or Lemon Squeezy sales to traffic sources?","item":"https://virling.com/blog/polar-lemonsqueezy-revenue-attribution"}]},{"@type":"BlogPosting","headline":"How do I attribute Polar or Lemon Squeezy sales to traffic sources?","description":"Connect Polar or Lemon Squeezy to Virling and pass the visitor ID into checkout; each sale is then credited to the visit before it, and checkout links need no code.","datePublished":"2026-12-02","dateModified":"2026-12-02","author":{"@type":"Person","name":"Devendra Variya","url":"https://x.com/whodeven","jobTitle":"Co-founder","worksFor":{"@id":"https://virling.com/#org"}},"publisher":{"@type":"Organization","@id":"https://virling.com/#org"},"image":"https://virling.com/assets/art/og-share.jpg","mainEntityOfPage":"https://virling.com/blog/polar-lemonsqueezy-revenue-attribution"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does Polar need a webhook?","acceptedAnswer":{"@type":"Answer","text":"No. Virling reads Polar orders with the access token every minute. Lemon Squeezy needs the webhook, because it returns checkout custom data only there."}},{"@type":"Question","name":"Why are my Lemon Squeezy sales Unattributed?","acceptedAnswer":{"@type":"Answer","text":"Usually because no webhook brought the visitor ID: Virling was not on a public https address when you connected, the order is older than the webhook, or a checkout your server creates has no virling_vid in its custom data."}},{"@type":"Question","name":"Does the Lemon Squeezy key need full access?","acceptedAnswer":{"@type":"Answer","text":"Lemon Squeezy keys cannot be limited. Virling only reads orders, subscriptions and invoices and adds its webhook, and you can delete the key in Lemon Squeezy at any time."}},{"@type":"Question","name":"How far back are orders imported?","acceptedAnswer":{"@type":"Answer","text":"90 days for both. Orders from before the script was on your site count as revenue but are Unattributed."}}]}]}</script>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script defer src="https://app.virling.com/v.js" data-site="virling.com" data-respect-gpc></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="#0E1116"/><circle cx="13.3" cy="19" r="3.4" fill="#0E1116"/><circle cx="18.6" cy="29" r="3.4" fill="#0E1116"/><path d="M24 39 L40 8" stroke="#0E1116" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a>
+    <span class="grow"></span>
+    <a class="lk" href="/pricing">Pricing</a>
+    <a class="lk" href="/self-host">Self-host</a>
+    <a class="lk" href="/demo">Demo</a>
+    <a class="lk" href="/changelog">Changelog</a>
+    <a class="lk" href="/agency">Agencies</a>
+    <a class="lk" href="https://github.com/virling/virling" data-goal="github_click"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="#4B515C"/></svg>GitHub</a>
+    <a class="btn sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a>
+  </header>
+</div>
+
+<main>
+  <section class="hero"><div class="wrap">
+    <div class="txt sub-hero">
+      <span class="kicker">blog / 2026-12-02</span>
+      <h1>How do I attribute Polar or Lemon Squeezy sales to traffic sources?</h1>
+    </div>
+  </div></section>
+  <section class="band"><div class="wrap"><div class="txt post">
+<p class="fine-note">By <a href="https://x.com/whodeven">Devendra Variya</a>, co-founder of Virling. Published 2026-12-02.</p>
+<p class="p">Connect your store to <b>Virling</b> and pass the visitor ID into checkout. Virling then credits each Polar order or Lemon Squeezy order to the visit before it, so you see sales by channel, referrer, campaign and landing page. Checkout links on <code>buy.polar.sh</code> and on your store's <code>lemonsqueezy.com</code> address get the visitor ID from the script, with no code.</p>
+<p class="p">Neither provider knows where a buyer came from. Both accept extra data at checkout, and that is the hook: put the visitor ID there, and the order can be joined back to the visit.</p>
+<h2>Set it up</h2>
+<ol class="post-list"><li><b>Add the script</b> before <code>&lt;/head&gt;</code> on every page of your site. It sets one first-party cookie, <code>virling_vid</code>, the visitor ID.</li><li><b>Connect Polar</b> in the app under Setup, Connect payments, with an organization access token that has <code>orders:read</code> and <code>refunds:read</code>, plus <code>subscriptions:read</code> so the Retention page knows who still pays. It starts with <code>polar_oat_</code>.</li><li><b>Or connect Lemon Squeezy</b> there with an API key. Lemon Squeezy keys cannot be made read-only and cover every store on the account, so Virling stores the key encrypted. It registers a webhook on each store, because Lemon Squeezy returns checkout custom data only in webhooks. The webhook needs Virling on a public <code>https</code> address, which the hosted version already is.</li><li><b>Pass the visitor ID at checkout.</b> Keep checkout links as normal links on a page that runs the script: it adds <code>reference_id</code> to Polar links and <code>checkout[custom][virling_vid]</code> to Lemon Squeezy links. A checkout your server creates needs one field, shown below.</li><li><b>Test it</b> with a Polar sandbox token or a Lemon Squeezy store in test mode. The script does not add the visitor ID to Polar sandbox links, so test Polar with a checkout your server creates. Wait a minute, then open Payments: the order should show a channel instead of Unattributed.</li><li><b>Read the answer.</b> The Channels card lists visitors, revenue and revenue per visitor per channel, with Source and Campaign tabs for the referring site and the <code>utm_campaign</code>. The Pages card shows which landing page sold. The Retention page groups customers by the channel of their first order.</li></ol>
+<p class="p">The script tag, on every page:</p>
+<div class="code block"><pre>&lt;script defer src="https://app.virling.com/v.js"
+  data-site="yourdomain.com"&gt;&lt;/script&gt;</pre></div>
+<p class="p">A checkout your server creates, with the visitor ID:</p>
+<div class="code block"><pre>// Polar
+const checkout = await polar.checkouts.create({
+  products: ["PRODUCT_ID"],
+  success_url: "https://yourdomain.com/thanks",
+  metadata: { virling_vid: req.cookies.virling_vid },
+});
+
+// Lemon Squeezy, POST /v1/checkouts
+// data.attributes.checkout_data.custom = { "virling_vid": "&lt;the virling_vid cookie&gt;" }</pre></div>
+</div></div></section>
+  <section class="band alt"><div class="wrap"><div class="txt post tool-cta">
+<h2>See which traffic sources sell</h2>
+<p class="p">Virling reads Polar and Lemon Squeezy orders and joins each one to the visit before it. Self-host it free, or use the hosted version.</p>
+<p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo">See the demo</a></p>
+  </div></div></section>
+  <section class="band"><div class="wrap"><div class="txt post">
+<h2>How the two providers differ</h2>
+<ul class="post-list"><li><b>How payments arrive.</b> Virling reads Polar orders with the token every minute. Lemon Squeezy orders are read every minute too, but the visitor ID only comes through the webhook, so orders from before the webhook are Unattributed.</li><li><b>Refunds.</b> A Polar refund updates its order when it succeeds. Lemon Squeezy refunds do not change an order, so Virling rescans the last 60 days every 6 hours, and a refund can take that long to show.</li><li><b>Renewals.</b> On both, renewals and later orders by the same customer keep the channel of the customer's first order. See <a href="https://docs.virling.com/attribution/renewals">renewals</a>.</li><li><b>Both at once.</b> You can connect Polar and Lemon Squeezy to the same site, for example while you move from one to the other.</li></ul>
+<p class="p">The docs list every field read: <a href="https://docs.virling.com/payments/polar">Polar</a> and <a href="https://docs.virling.com/payments/lemonsqueezy">Lemon Squeezy</a>. For code in a framework, read <a href="/blog/polar-utm-tracking">Polar UTM tracking</a> and <a href="/blog/track-lemonsqueezy-revenue-by-traffic-source">how to track Lemon Squeezy revenue by traffic source</a>. Moving off Lemon Squeezy? See <a href="/blog/lemonsqueezy-to-stripe-managed-payments">keeping attribution through a move to Stripe Managed Payments</a>.</p>
+<h2>Doing it without Virling</h2>
+<p class="p">Store the UTM tags of each visitor's first landing in a first-party cookie. When they click buy, add those tags to the checkout as custom data: <code>metadata</code> on a Polar checkout, or <code>checkout[custom]</code> fields on a Lemon Squeezy link. Then export your orders each month and group them by the tags in a spreadsheet. It works, but visitors who arrive without tags land in one blank row, renewals need the first order's tags copied by hand, and refunds need a second export.</p>
+<h2>Frequently asked questions</h2>
+<h3>Does Polar need a webhook?</h3><p class="p">No. Virling reads Polar orders with the access token every minute. Lemon Squeezy needs the webhook, because it returns checkout custom data only there.</p>
+<h3>Why are my Lemon Squeezy sales Unattributed?</h3><p class="p">Usually because no webhook brought the visitor ID: Virling was not on a public <code>https</code> address when you connected, the order is older than the webhook, or a checkout your server creates has no <code>virling_vid</code> in its custom data.</p>
+<h3>Does the Lemon Squeezy key need full access?</h3><p class="p">Lemon Squeezy keys cannot be limited. Virling only reads orders, subscriptions and invoices and adds its webhook, and you can delete the key in Lemon Squeezy at any time.</p>
+<h3>How far back are orders imported?</h3><p class="p">90 days for both. Orders from before the script was on your site count as revenue but are Unattributed.</p>
+  </div></div></section>
+  <section class="band alt"><div class="wrap"><div class="txt post tool-cta">
+<h2>See which channels bring Polar and Lemon Squeezy sales</h2>
+<p class="p">Virling is open source under AGPL. Self-host it free, or use the hosted version; see <a href="/pricing">pricing</a>. It connects to Stripe, Paddle, Shopify, WooCommerce, Polar, LemonSqueezy, Dodo, Creem and RevenueCat.</p>
+<p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo">See the demo</a></p>
+  </div></div></section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <div class="foot-grid">
+    <div class="foot-brand"><a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="#0E1116"/><circle cx="13.3" cy="19" r="3.4" fill="#0E1116"/><circle cx="18.6" cy="29" r="3.4" fill="#0E1116"/><path d="M24 39 L40 8" stroke="#0E1116" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a><p>See the post, search or AI answer behind every payment. Open source: self-host it, or let us host it.</p><a class="btn sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a></div>
+    <nav aria-label="Product"><b>Product</b><a href="/#how">How it works</a><a href="/pricing">Pricing</a><a href="/demo">Demo</a><a href="/integrations">Integrations</a><a href="/vs">Compare</a><a href="/tools">Free tools</a><a href="/what-we-dont-do">What we don&rsquo;t do</a><a href="/changelog">Changelog</a></nav>
+    <nav aria-label="Run it"><b>Run it</b><a href="/self-host">Self-host</a><a href="https://docs.virling.com">Docs</a><a href="https://github.com/virling/virling" data-goal="github_click">GitHub</a><a href="/agency" data-goal="agency_click">Agencies</a></nav>
+    <nav aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/blog">Blog</a><a href="mailto:hello@virling.com">Contact</a></nav>
+    <nav aria-label="npm packages"><b>npm packages</b><a href="https://www.npmjs.com/package/virling">virling</a><a href="https://www.npmjs.com/package/@virling/agentmem">agentmem</a><a href="https://www.npmjs.com/package/@virling/ccdoctor">ccdoctor</a><a href="https://www.npmjs.com/package/@virling/ciwhy">ciwhy</a><a href="https://www.npmjs.com/package/@virling/npmship">npmship</a><a href="https://www.npmjs.com/package/@virling/subagents">subagents</a></nav>
+  </div>
+  <div class="fine"><span>&copy; 2026 Stacklance Infotech LLP. Open source under AGPLv3.</span><span class="legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></span></div>
+</div></footer>
+<script defer src="/assets/site.js"></script>
+</body>
+</html>
