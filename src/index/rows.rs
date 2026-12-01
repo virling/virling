@@ -1,17 +1,28 @@
 //! Payment rows, journeys, activity, goal lists, visitor lists and timelines read from the index.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use duckdb::Connection;
 
 use super::*;
-use crate::almost::{AlmostPaid, Reached};
+use crate::almost::AlmostPaid;
 use crate::stats::{
     ACTIVITY_DAYS, Activity, FirstTouch, GoalCount, GoalRow, Journey, JourneySession, PathPay,
     PaymentFilter, PaymentPage, PaymentRow, PaymentSummary, Period, Who, from_micros, micros_of,
     source,
 };
 use crate::visitors::{self, Ev, Timeline, VisitorFilter, VisitorPage, VisitorRow};
+
+/// Visitors who almost paid in one range, kept across appends.
+#[derive(Default)]
+pub(super) struct Almost {
+    /// Each one's last pageview in the range, or NONE.
+    last: FastMap<u32, u32>,
+    /// Per first-touch channel, NONE without one: visitors, of them paid.
+    channels: FastMap<u32, (i64, i64)>,
+    /// Per last page of the visitors who did not pay: visitors.
+    pages: FastMap<u32, i64>,
+}
 
 impl Zones {
     /// UTC offset in micros of `tz` at `us`.
@@ -666,6 +677,33 @@ impl SiteIndex {
 
     /// Visitors who viewed a /pricing page or clicked out to a checkout in [lo, hi).
     pub fn almost_paid(&self, lo: i64, hi: i64) -> AlmostPaid {
+        let mut kept = self.kept.lock().unwrap();
+        if !kept.almost.contains_key(&(lo, hi)) {
+            if kept.almost.len() >= super::ranges::RANGES_KEPT {
+                kept.almost.clear();
+            }
+            kept.almost.insert((lo, hi), self.count_almost(lo, hi));
+        }
+        let a = &kept.almost[&(lo, hi)];
+        let mut channels: BTreeMap<String, (u64, u64)> = BTreeMap::new();
+        for (&c, &(n, paid)) in a.channels.iter().filter(|c| c.1.0 > 0) {
+            let name = if c == NONE {
+                "Direct".into()
+            } else {
+                self.path_name(c)
+            };
+            let e = channels.entry(name).or_default();
+            e.0 += n as u64;
+            e.1 += paid as u64;
+        }
+        let mut pages: BTreeMap<String, u64> = BTreeMap::new();
+        for (&path, &n) in a.pages.iter().filter(|p| *p.1 > 0) {
+            *pages.entry(self.path_name(path)).or_default() += n as u64;
+        }
+        AlmostPaid::sorted(channels, pages)
+    }
+
+    fn count_almost(&self, lo: i64, hi: i64) -> Almost {
         let pricing: Vec<bool> = self
             .strings
             .names
@@ -674,17 +712,21 @@ impl SiteIndex {
             .collect();
         let mut checkout: FastMap<u32, bool> = FastMap::default();
         // Per visitor: reached, and the last pageview by time then path.
-        let mut seen: FastMap<u32, (bool, Option<&Pageview>)> = FastMap::default();
+        let mut seen: FastMap<u32, (bool, u32)> = FastMap::default();
         for s in self.overlapping_ids(lo, hi) {
-            let e = seen.entry(self.sessions[s as usize].visitor).or_default();
-            for pv in self.pageviews_of(s).filter(|pv| pv.ts >= lo && pv.ts < hi) {
-                e.0 |= pricing[pv.path as usize];
-                let later = |b: &Pageview| {
-                    (pv.ts, self.strings.name(pv.path)) > (b.ts, self.strings.name(b.path))
-                };
-                if e.1.is_none_or(later) {
-                    e.1 = Some(pv);
+            let e = seen
+                .entry(self.sessions[s as usize].visitor)
+                .or_insert((false, NONE));
+            let mut i = self.sessions[s as usize].pv;
+            while i != NONE {
+                let pv = &self.pageviews[i as usize];
+                if pv.ts >= lo && pv.ts < hi {
+                    e.0 |= pricing[pv.path as usize];
+                    if self.later(i, e.1) {
+                        e.1 = i;
+                    }
                 }
+                i = pv.prev;
             }
             for m in self
                 .marks_of(s)
@@ -697,19 +739,90 @@ impl SiteIndex {
                 });
             }
         }
-        AlmostPaid::collect(seen.into_iter().filter(|(_, e)| e.0).map(|(v, e)| {
-            let visitor = &self.visitors[v as usize];
-            let first = (visitor.first_touch != NONE)
-                .then(|| &self.sessions[visitor.first_touch as usize].cols);
-            Reached {
-                channel: first.map_or_else(|| "Direct".into(), |c| self.path_name(c[CHANNEL])),
-                paid: self
-                    .owned
-                    .get(&visitor.id.key())
-                    .is_some_and(|o| !o.is_empty()),
-                exit_page: e.1.map(|pv| self.path_name(pv.path)),
+        let mut a = Almost::default();
+        for (v, (_, last)) in seen.into_iter().filter(|e| e.1.0) {
+            a.last.insert(v, last);
+            self.almost_count(&mut a, v, last, 1);
+        }
+        a
+    }
+
+    /// Whether pageview `p` comes after pageview `than` by time then path; any does after NONE.
+    fn later(&self, p: u32, than: u32) -> bool {
+        let (a, b) = (
+            &self.pageviews[p as usize],
+            self.pageviews.get(than as usize),
+        );
+        b.is_none_or(|b| (a.ts, self.strings.name(a.path)) > (b.ts, self.strings.name(b.path)))
+    }
+
+    /// Visitor `v`'s last pageview in [lo, hi), or NONE.
+    fn last_in(&self, v: u32, lo: i64, hi: i64) -> u32 {
+        let mut last = NONE;
+        for s in self.sessions_of(v) {
+            let mut i = self.sessions[s as usize].pv;
+            while i != NONE {
+                let pv = &self.pageviews[i as usize];
+                if pv.ts >= lo && pv.ts < hi && self.later(i, last) {
+                    last = i;
+                }
+                i = pv.prev;
             }
-        }))
+        }
+        last
+    }
+
+    /// Adds (`sign` 1) or takes away (-1) reached visitor `v` with last pageview `last`.
+    fn almost_count(&self, a: &mut Almost, v: u32, last: u32, sign: i64) {
+        let visitor = &self.visitors[v as usize];
+        let channel = match visitor.first_touch {
+            NONE => NONE,
+            s => self.sessions[s as usize].cols[CHANNEL],
+        };
+        let paid = self
+            .owned
+            .get(&visitor.id.key())
+            .is_some_and(|o| !o.is_empty());
+        let c = a.channels.entry(channel).or_default();
+        c.0 += sign;
+        c.1 += sign * paid as i64;
+        if !paid && last != NONE {
+            *a.pages
+                .entry(self.pageviews[last as usize].path)
+                .or_default() += sign;
+        }
+    }
+
+    /// Follows a new pageview `pv` (NONE for an exit) of visitor `v` at `ts` into kept almost-paid counts.
+    pub(super) fn kept_almost(&mut self, v: u32, ts: i64, pv: u32, reach: impl Fn(&Self) -> bool) {
+        let mut all = std::mem::take(&mut self.kept.get_mut().unwrap().almost);
+        for (&(lo, hi), a) in all.iter_mut().filter(|(r, _)| ts >= r.0 && ts < r.1) {
+            match a.last.get(&v).copied() {
+                Some(last) if pv != NONE && self.later(pv, last) => {
+                    self.almost_count(a, v, last, -1);
+                    a.last.insert(v, pv);
+                    self.almost_count(a, v, pv, 1);
+                }
+                None if reach(self) => {
+                    let last = self.last_in(v, lo, hi);
+                    a.last.insert(v, last);
+                    self.almost_count(a, v, last, 1);
+                }
+                _ => {}
+            }
+        }
+        self.kept.get_mut().unwrap().almost = all;
+    }
+
+    /// Adds (`sign` 1) or takes away (-1) visitor `v` in kept almost-paid counts, around a change of its first touch.
+    pub(super) fn almost_visitor(&mut self, v: u32, sign: i64) {
+        let mut all = std::mem::take(&mut self.kept.get_mut().unwrap().almost);
+        for a in all.values_mut() {
+            if let Some(&last) = a.last.get(&v) {
+                self.almost_count(a, v, last, sign);
+            }
+        }
+        self.kept.get_mut().unwrap().almost = all;
     }
 
     pub fn timeline(&self, visitor_id: &str) -> Option<Timeline> {

@@ -38,6 +38,11 @@ impl AlmostPaid {
                 *pages.entry(page).or_default() += 1;
             }
         }
+        Self::sorted(channels, pages)
+    }
+
+    /// Counts by channel and by page, most first.
+    pub fn sorted(channels: BTreeMap<String, (u64, u64)>, pages: BTreeMap<String, u64>) -> Self {
         let mut channels: Vec<_> = channels.into_iter().map(|(c, (n, p))| (c, n, p)).collect();
         channels.sort_by_key(|c| std::cmp::Reverse(c.1));
         let mut pages: Vec<_> = pages.into_iter().collect();

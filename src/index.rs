@@ -766,6 +766,11 @@ impl SiteIndex {
                         same: 0,
                     });
                     self.sessions[s as usize].pv = p;
+                    self.kept_almost(v, ts, p, |ix| {
+                        ix.strings
+                            .name(path)
+                            .is_some_and(|n| n.starts_with("/pricing"))
+                    });
                     let latest = self.relink_pages(v, path);
                     self.kept_page(latest);
                     self.page_viewed(v, s);
@@ -777,6 +782,7 @@ impl SiteIndex {
                             < (sess.touch, self.strings.name(sess.cols[PATH]).unwrap_or(""));
                     if earlier {
                         let had = sess.touch != i64::MAX;
+                        self.almost_visitor(v, -1);
                         if had {
                             let at = self.by_touch.iter().rposition(|&x| x == s).unwrap();
                             self.by_touch.remove(at);
@@ -816,6 +822,7 @@ impl SiteIndex {
                         }
                         let latest = self.relink_sessions(v, s);
                         self.kept_touch(s, latest && !had);
+                        self.almost_visitor(v, 1);
                     }
                 }
                 kind => {
@@ -836,6 +843,14 @@ impl SiteIndex {
                         prev: self.sessions[s as usize].mark,
                     });
                     self.sessions[s as usize].mark = m;
+                    if kind == EXIT {
+                        let name = self.marks[m as usize].name;
+                        self.kept_almost(v, ts, NONE, |ix| {
+                            ix.strings
+                                .name(name)
+                                .is_some_and(crate::visitors::checkout_link)
+                        });
+                    }
                     if kind == GOAL {
                         let marks = &self.marks;
                         insert_sorted(&mut self.goal_by_ts, m, |i| marks[i as usize].ts);
@@ -2998,7 +3013,19 @@ pub(crate) mod tests {
             begun.contains(e.session_id.as_str()) || key(&e.session_id).is_multiple_of(2)
         });
         later.reverse();
-        let mut order = later;
+        // Checkout clicks, some before their session's pageviews.
+        let mut order: Vec<Event> = later
+            .iter()
+            .filter(|e| e.kind == "pageview")
+            .step_by(7)
+            .map(|e| Event {
+                kind: "exit".into(),
+                name: Some("buy.stripe.com/tallybird".into()),
+                ts: e.ts + Duration::seconds(5),
+                ..e.clone()
+            })
+            .collect();
+        order.extend(later);
         order.extend(early);
         let today = now.date();
         let periods: Vec<Period> = ["UTC", "Asia/Kolkata"]
@@ -3030,6 +3057,7 @@ pub(crate) mod tests {
                 read::breakdown(&ix, &z, &conn, p, Dimension::Page, &f).unwrap();
                 read::overview(&ix, &z, &conn, p, &f).unwrap();
                 read::channel_sources(&ix, &z, &conn, p, &f).unwrap();
+                rows::read::almost_paid(&ix, &z, &conn, p).unwrap();
             }
         };
         warm(&store);
@@ -3067,6 +3095,11 @@ pub(crate) mod tests {
                     &format!("in order timeseries {p:?}"),
                     read::timeseries(&ix, &z, &conn, p, &f).unwrap(),
                     stats::timeseries(&conn, SITE, p, &f).unwrap(),
+                );
+                check(
+                    &format!("in order almost_paid {p:?}"),
+                    rows::read::almost_paid(&ix, &z, &conn, p).unwrap(),
+                    crate::almost::almost_paid(&conn, SITE, p).unwrap(),
                 );
             }
         }
@@ -3125,6 +3158,11 @@ pub(crate) mod tests {
                     &format!("overview {at}"),
                     read::overview(&ix, &z, &conn, &p, &f).unwrap(),
                     stats::overview(&conn, SITE, &p, &f).unwrap(),
+                );
+                check(
+                    &format!("almost_paid {at}"),
+                    rows::read::almost_paid(&ix, &z, &conn, &p).unwrap(),
+                    crate::almost::almost_paid(&conn, SITE, &p).unwrap(),
                 );
             }
         }

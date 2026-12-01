@@ -7,7 +7,7 @@ use super::*;
 /// Last page not computed yet.
 const UNKNOWN: u32 = u32::MAX - 1;
 /// Ranges whose counts are kept across appends.
-const RANGES_KEPT: usize = 32;
+pub(super) const RANGES_KEPT: usize = 32;
 
 /// Payment rows of a breakdown per column, keyed by (unattributed, value).
 pub(super) type ColumnPays = Vec<HashMap<(bool, u32), Agg>>;
@@ -26,6 +26,8 @@ pub(super) struct Kept {
     sources: HashMap<(i64, i64), HashMap<(u32, u32), u64>>,
     /// Per (lo, hi): visitors and sessions with an event in range, and which visitors.
     tracked: HashMap<(i64, i64), (u64, u64, Vec<bool>)>,
+    /// Per (lo, hi): visitors who almost paid, until the payments change.
+    pub(super) almost: HashMap<(i64, i64), super::rows::Almost>,
     /// Per (lo, hi): visit time sums over every session.
     pub(super) visits: HashMap<(i64, i64), VisitSums>,
     /// Per (lo, hi): payment rows of every column, until a credited session or the payments change.
@@ -243,6 +245,7 @@ impl SiteIndex {
 
     pub(super) fn index_payments(&mut self) {
         self.kept.get_mut().unwrap().tpay.clear();
+        self.kept.get_mut().unwrap().almost.clear();
         self.last_page_of = (0..self.payments.len())
             .map(|_| AtomicU32::new(UNKNOWN))
             .collect();
