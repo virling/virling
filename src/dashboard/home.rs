@@ -1105,21 +1105,21 @@ async fn page(
         ("New visitors", Some(("visit", "new"))),
         ("AI visitors", Some(("channel", "AI"))),
     ]
-        .into_iter()
-        .map(|(label, f)| {
-            let mut set = cleared.clone();
-            set.extend(f.map(|(k, v)| (k, v.to_string())));
-            Opt {
-                label: label.into(),
-                href: filter_href(&set),
-                on: match f {
-                    None => filters.is_empty(),
-                    Some((k, v)) => matches!(filters.as_slice(), [(a, b)] if *a == k && b == v),
-                },
-                count: String::new(),
-            }
-        })
-        .collect();
+    .into_iter()
+    .map(|(label, f)| {
+        let mut set = cleared.clone();
+        set.extend(f.map(|(k, v)| (k, v.to_string())));
+        Opt {
+            label: label.into(),
+            href: filter_href(&set),
+            on: match f {
+                None => filters.is_empty(),
+                Some((k, v)) => matches!(filters.as_slice(), [(a, b)] if *a == k && b == v),
+            },
+            count: String::new(),
+        }
+    })
+    .collect();
     let clear_href = if filters.is_empty() {
         String::new()
     } else {

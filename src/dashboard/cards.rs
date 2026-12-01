@@ -1241,7 +1241,10 @@ pub fn filter_fields(
         on: false,
         values: fixed(
             "visit",
-            &[("new", "First visit".into()), ("returning", "Returning".into())],
+            &[
+                ("new", "First visit".into()),
+                ("returning", "Returning".into()),
+            ],
         ),
     });
     out.push(FilterField {

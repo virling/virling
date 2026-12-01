@@ -111,7 +111,10 @@ impl Filter {
         for (col, vals) in &self.except {
             let set: Vec<String> = vals.iter().flatten().map(|v| lit(v)).collect();
             if !set.is_empty() {
-                conds.push(format!("({col} IS NULL OR {col} NOT IN ({}))", set.join(", ")));
+                conds.push(format!(
+                    "({col} IS NULL OR {col} NOT IN ({}))",
+                    set.join(", ")
+                ));
             }
             if vals.iter().any(Option::is_none) {
                 conds.push(format!("{col} IS NOT NULL"));
