@@ -280,6 +280,7 @@ struct ServeArgs {
 }
 
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
+#[allow(unsafe_code)]
 unsafe extern "C" {
     fn mallopt(param: i32, value: i32) -> i32;
 }
@@ -287,6 +288,7 @@ unsafe extern "C" {
 fn main() -> anyhow::Result<()> {
     // M_ARENA_MAX = 2: glibc's per-thread arenas otherwise keep freed memory, about doubling RSS under load.
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    #[allow(unsafe_code)]
     unsafe {
         mallopt(-8, 2);
     }

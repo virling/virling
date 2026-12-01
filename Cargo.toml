@@ -32,3 +32,9 @@ tower = { version = "0.5.3", features = ["util"] }
 
 [profile.dev.package.libduckdb-sys]
 opt-level = 2
+
+[profile.release]
+overflow-checks = true
+
+[lints.rust]
+unsafe_code = "deny"
