@@ -790,6 +790,11 @@ fn moved(path: &str) -> Option<&'static str> {
         .map(|(_, to)| *to)
 }
 
+/// Old demo pages that no longer exist go to the demo's front page.
+fn lost_demo(path: &str, status: u16) -> Option<&'static str> {
+    (status == 404 && path.starts_with("/demo/") && path != "/demo/").then_some("/demo/")
+}
+
 /// Markdown copy of a page, when the browser or agent asks for text/markdown.
 fn markdown_path(path: &str) -> Option<String> {
     let path = path.trim_end_matches('/');
@@ -837,6 +842,9 @@ async fn pages(req: Request, ctx: RouteContext<()>) -> Result<Response> {
         && let Some(to) = res.headers().get("Location")?
     {
         return Response::redirect_with_status(url.join(&to)?, 301);
+    }
+    if let Some(to) = lost_demo(url.path(), res.status_code()) {
+        return Response::redirect_with_status(url.join(to)?, 301);
     }
     Ok(res)
 }
@@ -937,5 +945,18 @@ mod tests {
             to
         );
         assert_eq!(moved("/blog/polar-utm-tracking"), None);
+    }
+
+    #[test]
+    fn lost_demo_pages_redirect() {
+        let to = Some("/demo/");
+        assert_eq!(lost_demo("/demo/7d-conversion/", 404), to);
+        assert_eq!(
+            lost_demo("/demo/payments/stripe/pi_e2bcd8a6942bb6a1/", 404),
+            to
+        );
+        assert_eq!(lost_demo("/demo/app.css", 200), None);
+        assert_eq!(lost_demo("/demo/", 404), None);
+        assert_eq!(lost_demo("/blog/missing/", 404), None);
     }
 }
