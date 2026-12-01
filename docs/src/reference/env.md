@@ -31,11 +31,13 @@ Every setting can be given as a flag or an environment variable. See [CLI](cli.m
 | `VIRLING_DODO_API_KEY` | unset | Dodo Payments API key that bills the hosted plans. Needs `VIRLING_HOSTED` and the Dodo variables below. Unset: no billing. |
 | `VIRLING_DODO_API_URL` | `https://live.dodopayments.com` | Dodo API to call. `https://test.dodopayments.com` for test mode. |
 | `VIRLING_DODO_WEBHOOK_SECRET` | unset | Signing secret of the Dodo webhook that points at `/api/webhooks/dodo`. |
-| `VIRLING_DODO_PERSONAL_PRODUCT` | unset | Dodo subscription product for Personal. |
-| `VIRLING_DODO_AGENCY_PRODUCT` | unset | Dodo subscription product for Agency. |
+| `VIRLING_DODO_PERSONAL_PRODUCT` | unset | Dodo subscription product for Personal, $9 a month. |
+| `VIRLING_DODO_AGENCY_PRODUCT` | unset | Dodo subscription product for Agency, $39 a month. |
+| `VIRLING_DODO_PERSONAL_OLD_PRODUCT` | unset | The old $19 Personal product. Its subscribers move to the $9 product at their next renewal and get an email. |
+| `VIRLING_DODO_AGENCY_OLD_PRODUCT` | unset | The old $79 Agency product. Its subscribers move to the $39 product at their next renewal and get an email. |
 | `VIRLING_DODO_SEAT_ADDON` | unset | Dodo add-on billed for each Agency user past the 3 included. |
-| `VIRLING_DODO_PERSONAL_FOUNDING_PRODUCT` | unset | Dodo product for Personal at the founding price, $11.40 a month. |
-| `VIRLING_DODO_AGENCY_FOUNDING_PRODUCT` | unset | Dodo product for Agency at the founding price, $29 a month. |
+| `VIRLING_DODO_PERSONAL_FOUNDING_PRODUCT` | unset | Dodo product for Personal at the founding price, $9 a month, kept by founders who bought a spot. |
+| `VIRLING_DODO_AGENCY_FOUNDING_PRODUCT` | unset | Dodo product for Agency at the founding price, $29 a month, kept by founders who bought a spot. |
 | `VIRLING_FOUNDERS_URL` | `https://virling.com/api/founders` | Where sign-up looks up founding pre-orders by email. |
 | `VIRLING_FOUNDERS_TOKEN` | unset | Bearer token for that lookup, the same as the virling.com worker's `FOUNDERS_TOKEN` secret. |
 | `RUST_LOG` | `info` | Log level and filter, such as `debug` or `virling=debug`. |

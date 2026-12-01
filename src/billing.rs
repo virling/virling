@@ -34,7 +34,10 @@ pub struct Dodo {
     pub agency: String,
     /// The add-on for each Agency user past the included ones.
     pub seat: String,
-    /// Products at the founding price, for the first 50 customers of each plan.
+    /// The $19 and $79 products of subscribers from before the price drop, moved off by `reprice`.
+    pub personal_old: Option<String>,
+    pub agency_old: Option<String>,
+    /// Products at the founding price, kept by founders who bought a spot.
     pub personal_founding: String,
     pub agency_founding: String,
     /// The virling.com lookup of founding pre-orders by email, and its bearer token.
@@ -42,27 +45,12 @@ pub struct Dodo {
     pub founders_token: String,
 }
 
-/// Customers per plan who get the founding price for life.
-pub const FOUNDING_SPOTS: i64 = 50;
-
-/// Whether a founding spot is still open on `plan`, counting pre-order founders and founding subscriptions.
-pub(crate) async fn founding_open(db: &sqlx::SqlitePool, plan: &str) -> sqlx::Result<bool> {
-    let taken: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM accounts WHERE founder = ?1
-           OR id IN (SELECT account_id FROM billing WHERE founding = 1 AND product = ?1)",
-    )
-    .bind(plan)
-    .fetch_one(db)
-    .await?;
-    Ok(taken < FOUNDING_SPOTS)
-}
-
 /// Monthly price in cents of a plan with `extra` paid seats.
 pub fn price(product: &str, extra: i64, founding: bool) -> i64 {
     match (product, founding) {
-        ("agency", false) => 7900 + 900 * extra,
+        ("agency", false) => 3900 + 900 * extra,
         ("agency", true) => 2900 + 900 * extra,
-        (_, false) => 1900,
+        (_, false) => 900,
         (_, true) => 900,
     }
 }
@@ -272,11 +260,13 @@ async fn subscription(
     sub: &Sub,
     at: i64,
 ) -> anyhow::Result<()> {
-    let (product, founding) = match sub.product_id.as_str() {
-        p if p == dodo.agency => ("agency", false),
-        p if p == dodo.personal => ("personal", false),
-        p if p == dodo.agency_founding => ("agency", true),
-        p if p == dodo.personal_founding => ("personal", true),
+    let (product, founding, old_price) = match sub.product_id.as_str() {
+        p if p == dodo.agency => ("agency", false, false),
+        p if p == dodo.personal => ("personal", false, false),
+        p if p == dodo.agency_founding => ("agency", true, false),
+        p if p == dodo.personal_founding => ("personal", true, false),
+        p if dodo.agency_old.as_deref() == Some(p) => ("agency", false, true),
+        p if dodo.personal_old.as_deref() == Some(p) => ("personal", false, true),
         _ => return Ok(()),
     };
     let account = match sub.metadata.get("account_id").and_then(Value::as_str) {
@@ -318,13 +308,13 @@ async fn subscription(
         .map(|a| a.quantity)
         .sum();
     sqlx::query(
-        "INSERT INTO billing (account_id, subscription_id, customer_id, status, product, trial_ends_at, renews_at, cancelling, extra_seats, event_at, founding)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        "INSERT INTO billing (account_id, subscription_id, customer_id, status, product, trial_ends_at, renews_at, cancelling, extra_seats, event_at, founding, old_price)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT (account_id) DO UPDATE SET subscription_id = excluded.subscription_id,
            customer_id = excluded.customer_id, status = excluded.status, product = excluded.product,
            trial_ends_at = excluded.trial_ends_at, renews_at = excluded.renews_at,
            cancelling = excluded.cancelling, extra_seats = excluded.extra_seats, event_at = excluded.event_at,
-           founding = excluded.founding",
+           founding = excluded.founding, old_price = excluded.old_price",
     )
     .bind(&account)
     .bind(&sub.subscription_id)
@@ -337,6 +327,7 @@ async fn subscription(
     .bind(extra)
     .bind(at)
     .bind(founding)
+    .bind(old_price)
     .execute(&mut *tx)
     .await?;
     let prepaid: Option<i64> =
@@ -683,8 +674,10 @@ pub async fn start(
             .as_ref()
             .expect("checked in owner_page");
         let extra = extra_seats(&state.db, &account.id).await?;
-        let founder = founder.as_deref() == Some(input.plan.as_str());
-        let founding = founder || founding_open(&state.db, &input.plan).await?;
+        let founder = founder.as_deref() == Some(input.plan.as_str())
+            || old
+                .as_ref()
+                .is_some_and(|b| b.founding && b.product == input.plan);
         // A founder's prepaid month runs as the trial, so the first charge comes when it ends.
         let days = match (founder, old.is_some()) {
             (true, _) => days_left(prepaid.unwrap_or(0), now()),
@@ -696,7 +689,7 @@ pub async fn start(
             metadata["virling_vid"] = vid.into();
         }
         let body = json!({
-            "product_cart": [cart(dodo, &input.plan, extra, founding)],
+            "product_cart": [cart(dodo, &input.plan, extra, founder)],
             "customer": { "email": email },
             "subscription_data": { "trial_period_days": days },
             "return_url": format!("{}{page}?billing=started#plan", state.config.base_url),
@@ -939,8 +932,94 @@ pub async fn remind(state: &AppState, now: i64) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Account, email, subscription, product, extra seats, next charge and the first site's domain.
+type OldRow = (String, String, String, String, i64, i64, Option<String>);
+
+/// Moves subscriptions on the $19 and $79 products to the new prices from their next charge, and tells the owner.
+pub async fn reprice(state: &AppState) -> anyhow::Result<()> {
+    let Some(dodo) = &state.config.billing else {
+        return Ok(());
+    };
+    let due: Vec<OldRow> = sqlx::query_as(
+        "SELECT b.account_id, a.email, b.subscription_id, b.product, b.extra_seats, b.renews_at,
+                (SELECT domain FROM sites WHERE account_id = a.id ORDER BY created_at LIMIT 1)
+         FROM billing b JOIN accounts a ON a.id = b.account_id
+         WHERE b.old_price AND b.status = 'active' AND NOT b.cancelling AND b.renews_at IS NOT NULL",
+    )
+    .fetch_all(&state.db)
+    .await?;
+    for (account, email, sub, product, extra, renews, domain) in due {
+        let old = match product.as_str() {
+            "agency" => &dodo.agency_old,
+            _ => &dodo.personal_old,
+        };
+        if old.is_none() {
+            continue;
+        }
+        let item = cart(dodo, &product, extra, false);
+        call(
+            state,
+            Method::POST,
+            &format!("/subscriptions/{sub}/change-plan"),
+            json!({
+                "product_id": item["product_id"],
+                "quantity": 1,
+                "proration_billing_mode": "do_not_bill",
+                "addons": item.get("addons").cloned().unwrap_or(json!([])),
+            }),
+        )
+        .await?;
+        sqlx::query("UPDATE billing SET old_price = 0 WHERE account_id = ?")
+            .bind(&account)
+            .execute(&state.db)
+            .await?;
+        let cents = price(&product, extra, false);
+        let was = cents + if product == "agency" { 4000 } else { 1000 };
+        let usd = |c: i64| crate::dashboard::money(c as f64 / 100.0);
+        let (name, amount, day) = (
+            crate::dashboard::plan_label(&product),
+            usd(cents),
+            date(renews),
+        );
+        let link = match domain {
+            Some(d) => format!("{}{}#plan", state.config.base_url, app_path(&d, "account")),
+            None => format!("{}/app", state.config.base_url),
+        };
+        let lines = [
+            format!(
+                "Virling {name} now costs {amount} a month instead of {}.",
+                usd(was)
+            ),
+            format!(
+                "Your next charge, on {day}, is {amount}, then {amount} each month. You don't need to do anything."
+            ),
+        ];
+        let html = Email {
+            heading: "Your Virling price is going down",
+            lines: &lines,
+            link: &link,
+            button: "Open billing",
+        }
+        .render()?;
+        let text = format!("{}\n\n{}\n\n{link}", lines[0], lines[1]);
+        state
+            .mailer
+            .send(
+                &email,
+                &format!("Virling {name} now costs {amount} a month"),
+                text,
+                html,
+            )
+            .await?;
+    }
+    Ok(())
+}
+
 pub async fn run(state: AppState) {
     loop {
+        if let Err(err) = reprice(&state).await {
+            tracing::error!(%err, "moving subscriptions to the new prices failed");
+        }
         if let Err(err) = remind(&state, now()).await {
             tracing::error!(%err, "sending trial reminders failed");
         }
@@ -1057,6 +1136,8 @@ mod tests {
                 personal: "pdt_personal".into(),
                 agency: "pdt_agency".into(),
                 seat: "adn_seat".into(),
+                personal_old: Some("pdt_personal_19".into()),
+                agency_old: Some("pdt_agency_79".into()),
                 personal_founding: "pdt_personal_founding".into(),
                 agency_founding: "pdt_agency_founding".into(),
                 founders_url,
@@ -1214,8 +1295,8 @@ mod tests {
         }
         assert_eq!(days_left(NOV_1 + 9 * DAY - 60, NOV_1), 9);
         assert_eq!(days_left(NOV_1 - 1, NOV_1), 0);
-        assert_eq!(price("agency", 2, false), 9700);
-        assert_eq!(price("personal", 0, false), 1900);
+        assert_eq!(price("agency", 2, false), 5700);
+        assert_eq!(price("personal", 0, false), 900);
         assert_eq!(price("agency", 1, true), 3800);
         assert_eq!(price("personal", 0, true), 900);
     }
@@ -1333,8 +1414,8 @@ mod tests {
         let (method, uri, body) = t.calls.lock().unwrap()[0].clone();
         assert_eq!((method.as_str(), uri.as_str()), ("POST", "/checkouts"));
         assert_eq!(
-            body["product_cart"][0]["product_id"], "pdt_agency_founding",
-            "the first 50 get the founding price"
+            body["product_cart"][0]["product_id"], "pdt_agency",
+            "founding spots are closed to new customers"
         );
         assert!(body["product_cart"][0].get("addons").is_none());
         assert_eq!(body["subscription_data"]["trial_period_days"], 14);
@@ -1357,7 +1438,7 @@ mod tests {
         assert_eq!(v.headline, "Agency trial, 9 days left");
         assert_eq!(
             v.detail,
-            "First charge $79 on November 15, 2026. Cancel anytime before then and nothing is charged."
+            "First charge $39 on November 15, 2026. Cancel anytime before then and nothing is charged."
         );
 
         let renewed = hook(&t, "subscription.renewed", NOV_1 + 14 * DAY, |d| {
@@ -1369,7 +1450,7 @@ mod tests {
         let v = view(&t.state.db, &t.account, NOV_1 + 15 * DAY)
             .await
             .unwrap();
-        assert_eq!(v.headline, "Agency, $79 a month");
+        assert_eq!(v.headline, "Agency, $39 a month");
         assert_eq!(v.detail, "Renews on December 15, 2026.");
 
         let again = post(&t, "/app/agency.com/account/billing", "plan=agency").await;
@@ -1382,25 +1463,61 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn founding_price_closes_after_50_customers() {
+    async fn old_prices_move_down_at_renewal_with_an_email() {
         let t = setup().await;
-        sqlx::query(
-            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 50)
-             INSERT INTO accounts (id, email, created_at, founder)
-             SELECT 'f' || i, 'f' || i || '@x.com', '2026-10-01', 'agency' FROM n",
-        )
-        .execute(&t.state.db)
-        .await
-        .unwrap();
-        post(&t, "/app/agency.com/account/billing", "plan=agency").await;
-        post(&t, "/app/agency.com/account/billing", "plan=personal").await;
-        let calls = t.calls.lock().unwrap().clone();
-        assert_eq!(calls[0].2["product_cart"][0]["product_id"], "pdt_agency");
-        assert_eq!(calls[0].2["subscription_data"]["trial_period_days"], 14);
+        let old = hook(&t, "subscription.renewed", NOV_1, |d| {
+            d["product_id"] = json!("pdt_agency_79");
+            d["addons"] = json!([{ "addon_id": "adn_seat", "quantity": 1 }]);
+            d["next_billing_date"] = json!("2026-12-01T10:00:00Z");
+        });
+        send(&t, "msg_1", old).await;
+        assert_eq!(plan_of(&t).await, ("paid".into(), "agency".into()));
+        let mut state = t.state.clone();
+        let mut config = (*state.config).clone();
+        config.billing.as_mut().unwrap().agency_old = None;
+        state.config = Arc::new(config);
+        reprice(&state).await.unwrap();
+        assert!(t.calls.lock().unwrap().is_empty(), "not set up yet");
+        reprice(&t.state).await.unwrap();
+        let (method, uri, body) = t.calls.lock().unwrap()[0].clone();
         assert_eq!(
-            calls[1].2["product_cart"][0]["product_id"], "pdt_personal_founding",
-            "spots are counted per plan"
+            (method.as_str(), uri.as_str()),
+            ("POST", "/subscriptions/sub_fixture/change-plan")
         );
+        assert_eq!(body["product_id"], "pdt_agency");
+        assert_eq!(
+            body["addons"],
+            json!([{ "addon_id": "adn_seat", "quantity": 1 }])
+        );
+        assert_eq!(body["proration_billing_mode"], "do_not_bill");
+        let sent = mails(&t);
+        assert_eq!(sent.len(), 1);
+        let (to, subject, text) = &sent[0];
+        assert_eq!(to, "owner@agency.com");
+        assert_eq!(subject, "Virling Agency now costs $48 a month");
+        assert!(text.contains("instead of $88."), "{text}");
+        assert!(text.contains("on December 1, 2026, is $48"), "{text}");
+        reprice(&t.state).await.unwrap();
+        assert_eq!(t.calls.lock().unwrap().len(), 1, "moved once");
+        assert_eq!(mails(&t).len(), 1);
+    }
+
+    #[tokio::test]
+    async fn founders_keep_their_price_after_cancelling() {
+        let t = setup().await;
+        let founding = hook(&t, "subscription.cancelled", NOV_1, |d| {
+            d["product_id"] = json!("pdt_personal_founding");
+            d["status"] = json!("cancelled");
+        });
+        send(&t, "msg_1", founding).await;
+        post(&t, "/app/agency.com/account/billing", "plan=personal").await;
+        post(&t, "/app/agency.com/account/billing", "plan=agency").await;
+        let calls = t.calls.lock().unwrap().clone();
+        assert_eq!(
+            calls[0].2["product_cart"][0]["product_id"],
+            "pdt_personal_founding"
+        );
+        assert_eq!(calls[1].2["product_cart"][0]["product_id"], "pdt_agency");
     }
 
     #[tokio::test]
@@ -1447,10 +1564,7 @@ mod tests {
             body["subscription_data"]["trial_period_days"], 0,
             "one trial per account"
         );
-        assert_eq!(
-            body["product_cart"][0]["product_id"],
-            "pdt_personal_founding"
-        );
+        assert_eq!(body["product_cart"][0]["product_id"], "pdt_personal");
     }
 
     #[tokio::test]
@@ -1466,7 +1580,7 @@ mod tests {
         let (to, subject, text) = &sent[0];
         assert_eq!(to, "owner@agency.com");
         assert_eq!(subject, "Your Virling trial ends on November 15, 2026");
-        assert!(text.contains("charged $79 for the first month"), "{text}");
+        assert!(text.contains("charged $39 for the first month"), "{text}");
         assert!(text.contains("https://app.virling.com/app/agency.com/account#plan"));
     }
 

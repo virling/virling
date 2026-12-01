@@ -49,6 +49,8 @@ virling serve [OPTIONS]
 | `--dodo-webhook-secret <SECRET>`<br>`VIRLING_DODO_WEBHOOK_SECRET` | unset | Signing secret of the Dodo webhook at `/api/webhooks/dodo`. |
 | `--dodo-personal-product <ID>`<br>`VIRLING_DODO_PERSONAL_PRODUCT` | unset | Dodo product for Personal. |
 | `--dodo-agency-product <ID>`<br>`VIRLING_DODO_AGENCY_PRODUCT` | unset | Dodo product for Agency. |
+| `--dodo-personal-old-product <ID>`<br>`VIRLING_DODO_PERSONAL_OLD_PRODUCT` | unset | The old $19 Personal product, whose subscribers move to the new price at their next renewal. |
+| `--dodo-agency-old-product <ID>`<br>`VIRLING_DODO_AGENCY_OLD_PRODUCT` | unset | The old $79 Agency product, whose subscribers move to the new price at their next renewal. |
 | `--dodo-seat-addon <ID>`<br>`VIRLING_DODO_SEAT_ADDON` | unset | Dodo add-on for each Agency user past the 3 included. |
 | `--dodo-personal-founding-product <ID>`<br>`VIRLING_DODO_PERSONAL_FOUNDING_PRODUCT` | unset | Dodo product for Personal at the founding price. |
 | `--dodo-agency-founding-product <ID>`<br>`VIRLING_DODO_AGENCY_FOUNDING_PRODUCT` | unset | Dodo product for Agency at the founding price. |
