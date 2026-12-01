@@ -20,6 +20,8 @@ pub(super) type VisitSums = FastMap<u32, (i64, u64)>;
 pub(super) struct Kept {
     /// Per (lo, hi): distinct visitors at `value * 16 + column` over first pageviews in range.
     counts: HashMap<(i64, i64), Vec<u32>>,
+    /// Per (lo, hi): each visitor's first pageview time in range.
+    pub(super) firsts: HashMap<(i64, i64), FastMap<u32, i64>>,
     /// Per (lo, hi): distinct visitors per path id.
     pages: HashMap<(i64, i64), Vec<i64>>,
     /// Per (lo, hi): distinct visitors per (channel, referrer) of first pageviews in range.

@@ -776,6 +776,7 @@ impl SiteIndex {
                     self.page_viewed(v, s);
                     let pageviews = &self.pageviews;
                     insert_sorted(&mut self.pv_by_ts, p, |i| pageviews[i as usize].ts);
+                    self.kept_first_view(v, ts);
                     let sess = &self.sessions[s as usize];
                     let earlier = sess.touch == i64::MAX
                         || (ts, &*e.path)
@@ -2743,7 +2744,7 @@ pub(crate) mod tests {
 
     use super::*;
     use crate::events::{DuckStore, EventStore};
-    use crate::stats::{self, Dimension, Period};
+    use crate::stats::{self, Dimension, Period, Step};
     use crate::visitors;
 
     pub(super) const SITE: &str = "site";
@@ -3074,6 +3075,11 @@ pub(crate) mod tests {
                 })
             })
             .collect();
+        let funnels = [
+            vec![Step::Visit, Step::Paid],
+            vec![Step::Visit, Step::Goal("signup".into()), Step::Paid],
+            vec![Step::Visit, Step::Page("/pricing".into()), Step::Visit],
+        ];
         // Reads before and between the appends, so kept results must follow them.
         let warm = |store: &DuckStore| {
             let ix = store.index_for_test(SITE);
@@ -3085,6 +3091,9 @@ pub(crate) mod tests {
                 read::money_pages(&ix, &z, &conn, p, &f).unwrap();
                 read::timeseries(&ix, &z, &conn, p, &f).unwrap();
                 read::breakdown(&ix, &z, &conn, p, Dimension::Channel, &f).unwrap();
+                for steps in &funnels {
+                    goals::read::funnel(&ix, &z, &conn, p, steps, &f).unwrap();
+                }
                 read::breakdown(&ix, &z, &conn, p, Dimension::Page, &f).unwrap();
                 read::overview(&ix, &z, &conn, p, &f).unwrap();
                 read::channel_sources(&ix, &z, &conn, p, &f).unwrap();
@@ -3149,6 +3158,16 @@ pub(crate) mod tests {
         let ix = ix.read().unwrap();
         let conn = store.conn_for_test();
         let z = Zones::default();
+        // Last warmed first, while their kept first views are still there.
+        for p in periods.iter().rev() {
+            for steps in &funnels {
+                check(
+                    &format!("funnel {steps:?} {p:?}"),
+                    goals::read::funnel(&ix, &z, &conn, p, steps, &Filter::default()).unwrap(),
+                    stats::funnel(&conn, SITE, p, steps, &Filter::default()).unwrap(),
+                );
+            }
+        }
         for p in &periods {
             {
                 let p = p.clone();
