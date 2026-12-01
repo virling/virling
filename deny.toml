@@ -1,0 +1,32 @@
+[advisories]
+ignore = [
+    # Needs a crafted database and -wal pair from a less trusted party; Virling only opens its own data dir. sqlx 0.9 pins libsqlite3-sys below the fix.
+    { id = "RUSTSEC-2026-0459", reason = "local only, own files; blocked on sqlx" },
+]
+
+[licenses]
+allow = [
+    "0BSD",
+    "AGPL-3.0-only",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

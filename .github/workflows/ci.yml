@@ -33,6 +33,16 @@ jobs:
           test "$(gzip -9c assets/v.js | wc -c)" -le 2150
       - run: node --test scripts/tracker.test.mjs
 
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+      - run: cargo deny --locked check
+      - run: cargo deny --locked --manifest-path worker/Cargo.toml check
+
   clippy:
     runs-on: ubuntu-latest
     steps:
