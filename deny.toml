@@ -1,5 +1,8 @@
 [advisories]
-ignore = []
+ignore = [
+    # Needs a crafted database and -wal pair from a less trusted party; Virling only opens its own data dir. sqlx 0.9 pins libsqlite3-sys below the fix.
+    { id = "RUSTSEC-2026-0459", reason = "local only, own files; blocked on sqlx" },
+]
 
 [licenses]
 allow = [
