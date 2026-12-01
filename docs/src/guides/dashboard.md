@@ -129,20 +129,20 @@ With **Public dashboard** on, Virling serves a small image of your top channels 
 Markdown, for a README:
 
 ```markdown
-[![Revenue by channel](https://stats.example.com/share/yourdomain.com/badge.svg)](https://stats.example.com/share/yourdomain.com)
+[![Revenue by channel for yourdomain.com](https://stats.example.com/share/yourdomain.com/badge.svg)](https://stats.example.com/share/yourdomain.com)
 ```
 
 HTML, for a site footer:
 
 ```html
-<a href="https://stats.example.com/share/yourdomain.com"><img src="https://stats.example.com/share/yourdomain.com/badge.svg" width="320" alt="Revenue by channel, last 30 days"></a>
+<a href="https://stats.example.com/share/yourdomain.com"><img src="https://stats.example.com/share/yourdomain.com/badge.svg" alt="Revenue by channel for yourdomain.com" width="320"></a>
 ```
 
 What the badge shows:
 
 - **Last 30 days:** today and the 29 days before it, in your site's timezone. The range does not follow the date picker.
 - **Top 3 channels** by revenue, largest first. Channels with no revenue are left out, and so is Unattributed revenue.
-- **Amounts or shares:** with **Hide revenue amounts** off, each channel shows its revenue in dollars. With it on, each shows only its share of the revenue of all attributed channels, never an amount. For example data, a site with Organic search at $500, Referral at $300 and AI at $200 shows 50%, 30% and 20%.
+- **Amounts or shares:** with **Hide revenue amounts** off, each channel shows its revenue in dollars. With it on, each shows only its share of the revenue of all attributed channels, never an amount. In example data, a site with Organic search at $500, Referral at $300 and AI at $200 shows 50%, 30% and 20%.
 - With no attributed revenue in the last 30 days, it says so instead of showing channels.
 
 The image is a 404 while the public dashboard is off, and it is never served for a site that holds sample data. Browsers and caches may keep a copy for up to an hour, so new revenue can take that long to show. Loading the badge image is not a visit: it is not tracked and does not count in your visitors.
