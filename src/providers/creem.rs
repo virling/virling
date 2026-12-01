@@ -132,6 +132,7 @@ impl Transaction {
             visitor_id: None,
             customer_id: self.customer,
             is_renewal: false,
+            plan: None,
             email: None,
         })
     }
@@ -211,6 +212,7 @@ struct Webhook {
 #[derive(Debug, Deserialize)]
 struct Checkout {
     order: Option<Order>,
+    product: Option<Value>,
     customer: Option<Value>,
     subscription: Option<Value>,
     #[serde(default)]
@@ -348,6 +350,10 @@ pub fn webhook_payment(body: &[u8]) -> anyhow::Result<Option<Fetched>> {
         visitor_id,
         customer_id: checkout.customer.as_ref().and_then(id_of),
         is_renewal: false,
+        plan: checkout
+            .product
+            .as_ref()
+            .and_then(|p| p.get("name")?.as_str().map(str::to_owned)),
         email: None,
     }))
 }
@@ -510,6 +516,7 @@ mod tests {
         assert_eq!(p.visitor_id.as_deref(), Some("vid_creem"));
         assert_eq!(p.customer_id.as_deref(), Some("cust_1"));
         assert_eq!((p.amount, p.status.as_str()), (2900, "paid"));
+        assert_eq!(p.plan.as_deref(), Some("Pro"));
         let mut v: Value = serde_json::from_str(CHECKOUT).unwrap();
         v["object"]["metadata"] = json!({ "datafast_visitor_id": "vid_compat" });
         let p = webhook_payment(v.to_string().as_bytes()).unwrap().unwrap();

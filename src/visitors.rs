@@ -708,6 +708,7 @@ mod tests {
             visitor_id: visitor.map(Into::into),
             customer_id: Some("cus_1".into()),
             is_renewal: renewal,
+            plan: None,
         }
     }
 

@@ -120,6 +120,18 @@ struct Transaction {
 #[derive(Debug, Deserialize)]
 struct Details {
     totals: Totals,
+    #[serde(default)]
+    line_items: Vec<LineItem>,
+}
+
+#[derive(Debug, Deserialize)]
+struct LineItem {
+    product: Option<Product>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Product {
+    name: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -141,6 +153,11 @@ impl Transaction {
         }
         let amount: i64 = self.details.totals.total.parse().ok()?;
         let visitor_id = self.custom_data.as_ref().and_then(vid);
+        let plan = self
+            .details
+            .line_items
+            .into_iter()
+            .find_map(|i| i.product.map(|p| p.name));
         if amount == 0 {
             // A free trial's first transaction starts the trial its later payments are credited to.
             if self.subscription_id.is_none() || self.origin != "web" {
@@ -156,6 +173,7 @@ impl Transaction {
                 visitor_id,
                 customer_id: self.customer_id,
                 is_renewal: false,
+                plan,
                 email: None,
             });
         }
@@ -186,6 +204,7 @@ impl Transaction {
                 self.origin.as_str(),
                 "subscription_recurring" | "subscription_update" | "subscription_charge"
             ),
+            plan,
             email: None,
         })
     }
@@ -440,6 +459,7 @@ mod tests {
         );
         let first = &page.payments[1];
         assert_eq!(first.visitor_id.as_deref(), Some("vid_paddle"));
+        assert_eq!(first.plan.as_deref(), Some("Pro"));
         assert_eq!(first.currency, "eur");
         assert_eq!(first.customer_id.as_deref(), Some("ctm_1"));
         assert_eq!(page.payments[0].ts, datetime!(2026-09-30 12:00:05 UTC));

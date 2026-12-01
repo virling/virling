@@ -749,6 +749,7 @@ pub(crate) mod tests {
                 visitor_id: Some("v1".into()),
                 customer_id: Some("cus_1".into()),
                 is_renewal: false,
+                plan: None,
             }])
             .unwrap();
         store

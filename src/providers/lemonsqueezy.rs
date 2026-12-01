@@ -318,6 +318,7 @@ fn to_fetched(r: Resource, invoice: bool) -> Option<Fetched> {
         visitor_id,
         customer_id: a.customer_id.map(|id| id.to_string()),
         is_renewal: invoice && matches!(a.billing_reason.as_deref(), Some("renewal" | "updated")),
+        plan: a.first_order_item.map(|i| i.product_name),
         email: None,
     })
 }
@@ -462,6 +463,13 @@ struct Attributes {
     billing_reason: Option<String>,
     #[serde(with = "time::serde::rfc3339")]
     created_at: OffsetDateTime,
+    /// Only on orders; subscription invoices name no product.
+    first_order_item: Option<OrderItem>,
+}
+
+#[derive(Deserialize)]
+struct OrderItem {
+    product_name: String,
 }
 
 #[cfg(test)]
@@ -494,6 +502,7 @@ mod tests {
         assert_eq!(f.provider_payment_id, "order_104");
         assert_eq!(f.visitor_id.as_deref(), Some("v_8c1f2e"));
         assert_eq!((f.amount, f.status.as_str()), (2460, "paid"));
+        assert_eq!(f.plan.as_deref(), Some("Tallybird Pro"));
         let other = br#"{"meta":{"event_name":"subscription_updated"},"data":{"type":"subscriptions","id":"9","attributes":{}}}"#;
         assert!(webhook_payment(other).unwrap().is_none());
     }
@@ -588,6 +597,7 @@ mod tests {
                     visitor_id: Some("v_8c1f2e".into()),
                     customer_id: Some("31".into()),
                     is_renewal: false,
+                    plan: None,
                     email: None,
                 },
                 Fetched {
@@ -600,6 +610,7 @@ mod tests {
                     visitor_id: None,
                     customer_id: Some("30".into()),
                     is_renewal: false,
+                    plan: None,
                     email: None,
                 },
                 Fetched {
@@ -612,6 +623,7 @@ mod tests {
                     visitor_id: None,
                     customer_id: Some("29".into()),
                     is_renewal: false,
+                    plan: None,
                     email: None,
                 },
             ]

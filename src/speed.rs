@@ -289,6 +289,7 @@ mod tests {
                 visitor_id: Some("v3".into()),
                 customer_id: None,
                 is_renewal: false,
+                plan: None,
             }])
             .unwrap();
         let p = Period {

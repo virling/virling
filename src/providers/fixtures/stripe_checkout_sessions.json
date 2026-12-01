@@ -18,6 +18,13 @@
       "billing_address_collection": null,
       "cancel_url": null,
       "client_reference_id": "v_4f2a9c1e",
+      "line_items": {
+        "object": "list",
+        "has_more": false,
+        "data": [
+          {"id": "li_1NcheckoutLink0000", "object": "item", "description": "Lifetime license", "quantity": 1}
+        ]
+      },
       "consent": null,
       "consent_collection": null,
       "created": 1690000250,

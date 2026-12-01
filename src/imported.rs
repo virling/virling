@@ -717,6 +717,7 @@ mod tests {
                 visitor_id: Some("v1".into()),
                 customer_id: None,
                 is_renewal: false,
+                plan: None,
             }])
             .unwrap();
         store

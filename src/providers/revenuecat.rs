@@ -84,6 +84,7 @@ struct Event {
     period_type: Option<String>,
     cancel_reason: Option<String>,
     environment: Option<String>,
+    product_id: Option<String>,
     #[serde(default)]
     subscriber_attributes: Map<String, Value>,
 }
@@ -204,6 +205,7 @@ fn map_purchase(p: Purchase, floor: i64, visitor_id: Option<String>) -> Option<F
         visitor_id,
         customer_id: Some(p.customer_id),
         is_renewal: false,
+        plan: None,
         email: None,
     })
 }
@@ -287,6 +289,7 @@ pub fn webhook_payment(body: &[u8]) -> anyhow::Result<Option<Fetched>> {
         visitor_id,
         customer_id: e.original_app_user_id.or(e.app_user_id),
         is_renewal: renewal,
+        plan: e.product_id,
         email: None,
     }))
 }
@@ -359,6 +362,7 @@ mod tests {
         assert_eq!((p.amount, p.currency.as_str()), (999, "eur"));
         assert_eq!(p.visitor_id.as_deref(), Some("vid_rc"));
         assert_eq!(p.customer_id.as_deref(), Some("$RCAnonymousID:abc"));
+        assert_eq!(p.plan.as_deref(), Some("pro_monthly"));
         assert_eq!((p.status.as_str(), p.is_renewal), ("paid", false));
         let alias = event(|e| {
             e["subscriber_attributes"] =

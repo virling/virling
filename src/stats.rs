@@ -49,6 +49,8 @@ pub struct Filter {
     pub returning: Option<bool>,
     /// Keeps sessions of paying visitors whose total net USD is above the first bound and below the second.
     pub spent: Option<(f64, Option<f64>)>,
+    /// Keeps sessions of visitors whose own payments include this plan.
+    pub plan: Option<String>,
 }
 
 /// `s` as a SQL string literal.
@@ -70,6 +72,7 @@ impl Filter {
             && self.viewed.is_none()
             && self.returning.is_none()
             && self.spent.is_none()
+            && self.plan.is_none()
     }
 
     /// A `scope` CTE of matching session IDs, led by a comma; empty without conditions.
@@ -114,6 +117,13 @@ impl Filter {
                 "visitor_id IN (SELECT p.visitor_id FROM payments p WHERE p.site_id = $site AND p.status <> 'failed'
                 AND p.visitor_id IS NOT NULL GROUP BY 1 HAVING coalesce(sum({NET_USD}), 0) > {over}{})",
                 under.map(|u| format!(" AND coalesce(sum({NET_USD}), 0) < {u}")).unwrap_or_default()
+            ));
+        }
+        if let Some(plan) = &self.plan {
+            conds.push(format!(
+                "visitor_id IN (SELECT p.visitor_id FROM payments p WHERE p.site_id = $site AND p.status <> 'failed'
+                AND p.visitor_id IS NOT NULL AND p.plan = {})",
+                lit(plan)
             ));
         }
         format!(
@@ -1879,6 +1889,17 @@ pub(crate) fn channel_sources(
     Ok(out)
 }
 
+/// Plans paying visitors bought, with the net USD of those payments, most first.
+pub(crate) fn plans(conn: &Connection, site_id: &str) -> anyhow::Result<Vec<(String, f64)>> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT p.plan, coalesce(sum({NET_USD}), 0) FROM payments p
+        WHERE p.site_id = ? AND p.status <> 'failed' AND p.plan IS NOT NULL AND p.visitor_id IS NOT NULL
+        GROUP BY 1 ORDER BY 2 DESC, 1"
+    ))?;
+    let rows = stmt.query_map([site_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
 /// Earliest payment credited to a visit.
 pub(crate) fn first_match(conn: &Connection, site_id: &str) -> anyhow::Result<Option<PaymentRow>> {
     let mut stmt = conn.prepare(&format!(
@@ -2007,6 +2028,7 @@ mod tests {
             visitor_id: visitor.map(Into::into),
             customer_id: customer.map(Into::into),
             is_renewal: false,
+            plan: None,
         }
     }
 

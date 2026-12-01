@@ -90,6 +90,15 @@ struct Order {
     custom_field_data: Option<Map<String, Value>>,
     #[serde(default)]
     customer: Option<OrderCustomer>,
+    #[serde(default)]
+    product: Option<OrderProduct>,
+    #[serde(default)]
+    description: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct OrderProduct {
+    name: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -136,7 +145,7 @@ impl PolarSubscription {
 }
 
 enum Mapped {
-    Payment(Fetched),
+    Payment(Box<Fetched>),
     Pending,
     Skip,
 }
@@ -268,7 +277,7 @@ impl Cursor {
             self.orders_seen = Some(self.orders_seen.map_or(created, |s| s.max(created)));
             let id = order.id.clone();
             match map_order(order) {
-                Mapped::Payment(f) => out.push(f),
+                Mapped::Payment(f) => out.push(*f),
                 Mapped::Pending => self.track_pending(&id, now),
                 Mapped::Skip => {}
             }
@@ -352,7 +361,7 @@ impl Cursor {
         for order in orders {
             let id = order.id.clone();
             match map_order(order) {
-                Mapped::Payment(f) => out.push(f),
+                Mapped::Payment(f) => out.push(*f),
                 Mapped::Pending => self.track_pending(&id, now),
                 Mapped::Skip => {}
             }
@@ -389,11 +398,12 @@ fn map_order(order: Order) -> Mapped {
         .or_else(|| order.custom_field_data.as_ref().and_then(vid))
         .or_else(|| order.customer.as_ref().and_then(|c| vid(&c.metadata)))
         .or_else(|| reference(&order.metadata));
+    let plan = order.product.map(|p| p.name).or(order.description);
     if order.net_amount == 0 {
         if status != "paid" || order.billing_reason != "subscription_create" {
             return Mapped::Skip;
         }
-        return Mapped::Payment(Fetched {
+        return Mapped::Payment(Box::new(Fetched {
             provider_payment_id: order.id,
             ts: order.created_at,
             amount: 0,
@@ -403,10 +413,11 @@ fn map_order(order: Order) -> Mapped {
             visitor_id,
             customer_id: Some(order.customer_id),
             is_renewal: false,
+            plan,
             email: None,
-        });
+        }));
     }
-    Mapped::Payment(Fetched {
+    Mapped::Payment(Box::new(Fetched {
         provider_payment_id: order.id,
         ts: order.created_at,
         amount: order.net_amount,
@@ -419,8 +430,9 @@ fn map_order(order: Order) -> Mapped {
             order.billing_reason.as_str(),
             "subscription_cycle" | "subscription_update"
         ),
+        plan,
         email: None,
-    })
+    }))
 }
 
 fn vid(map: &Map<String, Value>) -> Option<String> {
@@ -604,6 +616,7 @@ mod tests {
         assert_eq!(plain.currency, "usd");
         assert_eq!(plain.status, "paid");
         assert_eq!(plain.visitor_id, None);
+        assert_eq!(plain.plan.as_deref(), Some("Pro license"));
         assert_eq!(
             plain.customer_id.as_deref(),
             Some("c0000000-0000-4000-8000-000000000001")
@@ -702,7 +715,7 @@ mod tests {
             v["metadata"] = Value::Object(Map::new());
         }
         match map_order(serde_json::from_value(v).unwrap()) {
-            Mapped::Payment(f) => f,
+            Mapped::Payment(f) => *f,
             _ => panic!("{id} is not a payment"),
         }
     }
@@ -727,7 +740,7 @@ mod tests {
     fn free_trial_start_credits_the_later_orders() {
         let trial = match map_order(serde_json::from_value(orders_json_items()[5].clone()).unwrap())
         {
-            Mapped::Payment(f) => f,
+            Mapped::Payment(f) => *f,
             _ => panic!("the trial start is kept"),
         };
         let payments = vec![

@@ -54,6 +54,8 @@ struct Order {
     note_attributes: Vec<NoteAttribute>,
     #[serde(default)]
     refunds: Vec<Refund>,
+    #[serde(default)]
+    line_items: Vec<LineItem>,
     source_name: Option<String>,
     email: Option<String>,
 }
@@ -61,6 +63,11 @@ struct Order {
 #[derive(Debug, Deserialize)]
 struct Customer {
     id: i64,
+}
+
+#[derive(Debug, Deserialize)]
+struct LineItem {
+    title: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -128,6 +135,7 @@ impl Order {
             customer_id: self.customer.map(|c| c.id.to_string()),
             // Orders from Shopify Subscriptions renewals come from the subscription contract.
             is_renewal: self.source_name.as_deref() == Some("subscription_contract"),
+            plan: self.line_items.into_iter().next().map(|i| i.title),
             email: self.email.filter(|e| !e.trim().is_empty()),
         })
     }
@@ -340,6 +348,7 @@ mod tests {
         assert_eq!(got, want);
         let first = orders().remove(0).into_fetched().unwrap();
         assert_eq!(first.visitor_id.as_deref(), Some("vid_shop"));
+        assert_eq!(first.plan.as_deref(), Some("Pro license"));
         assert_eq!(first.customer_id.as_deref(), Some("207119551"));
         assert_eq!(first.ts, datetime!(2026-09-28 10:05:00 UTC));
         assert_eq!(first.currency, "eur");

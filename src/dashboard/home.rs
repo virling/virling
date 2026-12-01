@@ -38,7 +38,7 @@ pub struct DashboardQuery {
 }
 
 /// Filter params, and the first-pageview column each one matches; "viewed" matches any page of the visit.
-pub(super) const FILTERS: [(&str, &str); 16] = [
+pub(super) const FILTERS: [(&str, &str); 17] = [
     ("channel", "channel"),
     ("source", "referrer_host"),
     ("campaign", "utm_campaign"),
@@ -55,6 +55,7 @@ pub(super) const FILTERS: [(&str, &str); 16] = [
     ("visit", ""),
     ("spent_over", ""),
     ("spent_under", ""),
+    ("plan", ""),
 ];
 
 /// Params kept by every link besides the range, filters and card tabs.
@@ -383,6 +384,7 @@ pub(super) fn filter_of(
         match *k {
             "viewed" => f.viewed = Some(v.clone()),
             "visit" => f.returning = Some(v == "returning"),
+            "plan" => f.plan = Some(v.clone()),
             "spent_over" | "spent_under" => {
                 let Some(usd) = v.parse::<f64>().ok().filter(|x| x.is_finite() && *x >= 0.0) else {
                     continue;
@@ -438,6 +440,7 @@ fn field_name(key: &str) -> &'static str {
         "device" => "Device",
         "browser" => "Browser",
         "os" => "OS",
+        "plan" => "Plan",
         _ => "Direct",
     }
 }
@@ -493,6 +496,10 @@ pub(super) fn chip_view(key: &str, value: &str) -> (String, String) {
                     .map(money)
                     .unwrap_or_else(|_| value.to_string())
             ),
+        ),
+        "plan" => (
+            icons::glyph("paid", 16, "var(--ink-2)"),
+            format!("Bought {value}"),
         ),
         _ => (icons::ua(value), value.to_string()),
     }
@@ -1032,10 +1039,14 @@ async fn page(
             Some(_) => Some((store.retention(&id, &pq, now)?, store.mrr(&id, &pq, now)?)),
             None => None,
         };
-        Ok((split, overview, all, data, ret))
+        let plans = match public {
+            Some(_) => Vec::new(),
+            None => store.plans(&id)?,
+        };
+        Ok((split, overview, all, data, ret, plans))
     })
     .await?;
-    let (split, overview, all, data, ret) = data;
+    let (split, overview, all, data, ret, plans) = data;
     let hide = public == Some(true);
     let cur = &overview.current;
     let filter_label = filters
@@ -1605,6 +1616,12 @@ async fn page(
                 .collect();
             if public.is_none() {
                 page.fields = cards::filter_fields(&tabs, &filters, &filter_href);
+                if let Some(plan) = cards::plan_field(&plans, &filters, &filter_href) {
+                    if plan.on {
+                        page.fields.iter_mut().for_each(|f| f.on = false);
+                    }
+                    page.fields.push(plan);
+                }
             }
             let Some((links, bots, own)) = early else {
                 return Err(StatusCode::SERVICE_UNAVAILABLE);
