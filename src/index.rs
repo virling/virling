@@ -2523,65 +2523,11 @@ pub mod read {
                 }
             }
         }
+        if scope.all() {
+            return Ok(Arc::new(ix.kept_week(lo, hi, tz, segs)));
+        }
         Ok(ix.memo(format!("timing {lo} {hi} {tz} {}", scope.1), || {
-            // The weekday (0 Monday) and hour of a time in the site's zone.
-            let at = |ts: i64| {
-                let local = ts + segs[segs.partition_point(|s| s.0 <= ts).saturating_sub(1)].1;
-                (
-                    (local.div_euclid(DAY_US) + 3).rem_euclid(7) as usize,
-                    local.div_euclid(HOUR_US).rem_euclid(24) as usize,
-                )
-            };
-            let (mut days, mut cells) = ([0i64; 7], [0i64; 168]);
-            // Sessions come ordered by visitor, so a key's last visitor tells whether it counted already.
-            let (mut last_day, mut last_cell) = ([NONE; 7], [NONE; 168]);
-            for &s in ix.touched(lo, hi, scope).iter() {
-                let sess = &ix.sessions[s as usize];
-                let (d, h) = at(sess.touch);
-                if last_day[d] != sess.visitor {
-                    last_day[d] = sess.visitor;
-                    days[d] += 1;
-                }
-                if last_cell[d * 24 + h] != sess.visitor {
-                    last_cell[d * 24 + h] = sess.visitor;
-                    cells[d * 24 + h] += 1;
-                }
-            }
-            type Pays = HashMap<(bool, Option<usize>), Agg>;
-            let (mut by_day, mut by_cell): (Pays, Pays) = Default::default();
-            for p in ix.pays(lo, hi, scope) {
-                let touch = ix
-                    .pay_session(p)
-                    .map(|s| ix.sessions[s as usize].touch)
-                    .filter(|&t| t != i64::MAX)
-                    .map(at);
-                let keys = [
-                    (&mut by_day, touch.map(|(d, _)| d)),
-                    (&mut by_cell, touch.map(|(d, h)| d * 24 + h)),
-                ];
-                for (map, k) in keys {
-                    let e = map.entry((!p.credited, k)).or_default();
-                    e.0 += 1;
-                    e.1 += p.net.unwrap_or(0.0);
-                    e.2.insert(p.customer);
-                    e.3 += i64::from(p.row.refunded > 0);
-                }
-            }
-            let day = |k: usize| Some((k + 1).to_string());
-            let cell = |k: usize| Some(format!("{}|{:02}", k / 24 + 1, k % 24));
-            let rows = |seen: &[i64], pays: Pays, name: &dyn Fn(usize) -> Option<String>| {
-                let mut rows: Vec<RawRow> = seen
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, n)| **n > 0)
-                    .map(|(k, &n)| (false, name(k), n, 0, 0.0, 0, 0))
-                    .collect();
-                rows.extend(pays.into_iter().map(|((u, k), (n, r, c, f))| {
-                    (u, k.and_then(name), 0, n, r, c.len() as i64, f)
-                }));
-                rows
-            };
-            (rows(&days, by_day, &day), rows(&cells, by_cell, &cell))
+            ix.count_week(lo, hi, scope, segs).rows()
         }))
     }
 
@@ -3073,6 +3019,7 @@ pub(crate) mod tests {
             let z = Zones::default();
             for p in &periods {
                 let f = Filter::default();
+                read::breakdown(&ix, &z, &conn, p, Dimension::Weekday, &f).unwrap();
                 read::timeseries(&ix, &z, &conn, p, &f).unwrap();
                 read::breakdown(&ix, &z, &conn, p, Dimension::Channel, &f).unwrap();
                 read::breakdown(&ix, &z, &conn, p, Dimension::Page, &f).unwrap();
@@ -3095,7 +3042,12 @@ pub(crate) mod tests {
             let z = Zones::default();
             let f = Filter::default();
             for p in &periods {
-                for d in [Dimension::Channel, Dimension::Page, Dimension::Country] {
+                for d in [
+                    Dimension::Channel,
+                    Dimension::Page,
+                    Dimension::Country,
+                    Dimension::WeekdayHour,
+                ] {
                     check(
                         &format!("in order {d:?} {p:?}"),
                         read::breakdown(&ix, &z, &conn, p, d, &f).unwrap(),
@@ -3153,6 +3105,8 @@ pub(crate) mod tests {
                     Dimension::Page,
                     Dimension::PageSource,
                     Dimension::DeviceOs,
+                    Dimension::Weekday,
+                    Dimension::WeekdayHour,
                 ] {
                     check(
                         &format!("breakdown {d:?} {at}"),
