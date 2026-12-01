@@ -111,7 +111,7 @@ In **Site settings > Telegram alerts**, paste a bot token from @BotFather and yo
 
 ## Webhooks
 
-In **Site settings > Webhooks**, paste a URL to get each attributed payment, goal completion and traffic spike as a signed JSON request, or as a Slack message when the URL is a Slack incoming webhook. See [Webhooks](../reference/webhooks.md).
+In **Site settings > Webhooks**, paste a URL to get each attributed payment, goal completion and traffic spike as a signed JSON request, or as a chat message when the URL is a Slack or Discord incoming webhook. See [Webhooks](../reference/webhooks.md).
 
 ## Share a site
 

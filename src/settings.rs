@@ -114,8 +114,8 @@ struct SettingsPage {
     /// The chat that gets payment alerts and the last send error, when set up.
     telegram: Option<(String, String)>,
     telegram_note: &'static str,
-    /// Host, signing secret, whether it is Slack, and the last send error, when a webhook is set.
-    webhook: Option<(String, String, bool, String)>,
+    /// Host, signing secret, chat app if any, and the last send error, when a webhook is set.
+    webhook: Option<(String, String, &'static str, String)>,
     /// The note after saving, and whether it reports an error.
     webhook_note: (&'static str, bool),
     alerts: crate::alerts::Settings,
@@ -283,9 +283,9 @@ async fn show(
     let webhook =
         crate::webhooks::view(&state, &ctx.site.id)
             .await
-            .map(|(host, secret, slack, error)| {
+            .map(|(host, secret, chat, error)| {
                 let secret = if account.owner { secret } else { String::new() };
-                (host, secret, slack, error)
+                (host, secret, chat, error)
             });
     let webhook_note = match (q.saved.as_deref(), q.error.as_deref()) {
         (Some("webhook"), _) => ("Saved. A test event was sent to the URL.", false),

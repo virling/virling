@@ -157,7 +157,7 @@
       <label class="switch"><input type="checkbox" role="switch" name="digest"{% if alerts.digest %} checked{% endif %}><span></span><span class="sr">Daily digest email</span></label>
     </div>
     <div class="setting">
-      <div><b>Unusual changes</b><span class="muted">When revenue or a channel moves sharply, a new source sends its first buyer, or tracking stops. Only on days something changed. Also posted to your webhook or Slack when one is set.</span></div>
+      <div><b>Unusual changes</b><span class="muted">When revenue or a channel moves sharply, a new source sends its first buyer, or tracking stops. Only on days something changed. Also posted to your webhook, Slack or Discord when one is set.</span></div>
       <label class="switch"><input type="checkbox" role="switch" name="changes"{% if alerts.changes %} checked{% endif %}><span></span><span class="sr">Email for unusual changes</span></label>
     </div>
     <div class="field"><span id="hour-label">Send these at</span>
@@ -192,17 +192,17 @@
 </div>
 </section>
 <section class="set-sec" id="webhooks">
-<div class="set-intro"><h2>Webhooks</h2><p class="muted">Post each attributed payment, each goal completion and traffic spikes on {{ shell.domain }} to a URL of yours, within a minute. Other URLs get signed JSON, to forward into a warehouse or your own app; a Slack incoming webhook URL gets short messages. <a href="https://docs.virling.com/reference/webhooks">Payloads and signatures</a></p></div>
+<div class="set-intro"><h2>Webhooks</h2><p class="muted">Post each attributed payment, each goal completion and traffic spikes on {{ shell.domain }} to a URL of yours, within a minute. Other URLs get signed JSON, to forward into a warehouse or your own app; a Slack or Discord incoming webhook URL gets short messages. <a href="https://docs.virling.com/reference/webhooks">Payloads and signatures</a></p></div>
 <div class="card">
   {% if webhook_note.1 %}<div class="alert" role="alert">{{ webhook_note.0 }}</div>{% else if !webhook_note.0.is_empty() %}<div class="notice ok-note" role="status">{{ webhook_note.0 }}</div>{% endif %}
-  {% if let Some((host, secret, slack, error)) = webhook %}
+  {% if let Some((host, secret, chat, error)) = webhook %}
   <div class="conn">
-    <div class="grow"><b>{% if *slack %}Slack{% else %}<span class="mono">{{ host }}</span>{% endif %}</b> <span class="badge {% if error.is_empty() %}ok{% else %}bad{% endif %}">{% if error.is_empty() %}On{% else %}Error{% endif %}</span>{% if !error.is_empty() %}<span class="err small">{{ error }}</span>{% endif %}</div>
+    <div class="grow"><b>{% if !chat.is_empty() %}{{ chat }}{% else %}<span class="mono">{{ host }}</span>{% endif %}</b> <span class="badge {% if error.is_empty() %}ok{% else %}bad{% endif %}">{% if error.is_empty() %}On{% else %}Error{% endif %}</span>{% if !error.is_empty() %}<span class="err small">{{ error }}</span>{% endif %}</div>
     <form method="post" action="/app/{{ shell.domain }}/settings/webhook/remove" data-confirm="Turn off the webhook?">
       <button class="btn ghost" type="submit">Turn off</button>
     </form>
   </div>
-  {% if !slack && !secret.is_empty() %}<div class="code" data-tabs>
+  {% if chat.is_empty() && !secret.is_empty() %}<div class="code" data-tabs>
     <div class="code-head"><span class="code-title">Signing secret</span><button class="copy" type="button" data-copy>Copy</button></div>
     <pre class="wrap">{{ secret }}</pre>
   </div>{% endif %}

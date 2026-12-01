@@ -1,4 +1,4 @@
-//! Signed webhooks for attributed payments, goal completions and traffic spikes; a Slack URL gets plain messages instead.
+//! Signed webhooks for attributed payments, goal completions and traffic spikes; a Slack or Discord URL gets plain messages instead.
 
 use axum::Form;
 use axum::extract::{Path, State};
@@ -32,7 +32,32 @@ pub fn signature(secret: &str, ts: i64, body: &str) -> String {
     format!("t={ts},v1={hex}")
 }
 
-/// Sends one event: signed JSON, or `text` when the URL is a Slack incoming webhook.
+/// A Discord incoming webhook address.
+pub fn valid_discord(url: &str) -> bool {
+    [
+        "discord.com",
+        "discordapp.com",
+        "ptb.discord.com",
+        "canary.discord.com",
+    ]
+    .iter()
+    .any(|h| url.starts_with(&format!("https://{h}/api/webhooks/")))
+        && url.len() <= 300
+        && !url.contains(char::is_whitespace)
+}
+
+/// The chat app a webhook URL posts to, or "" for signed JSON.
+pub fn chat(url: &str) -> &'static str {
+    if valid_slack(url) {
+        "Slack"
+    } else if valid_discord(url) {
+        "Discord"
+    } else {
+        ""
+    }
+}
+
+/// Sends one event: signed JSON, or `text` when the URL is a Slack or Discord incoming webhook.
 async fn deliver(
     state: &AppState,
     url: &str,
@@ -45,6 +70,12 @@ async fn deliver(
     let now = OffsetDateTime::now_utc();
     let req = if valid_slack(url) {
         state.favicons.post(url).json(&json!({ "text": text }))
+    } else if valid_discord(url) {
+        let content: String = text.chars().take(2000).collect();
+        state
+            .favicons
+            .post(url)
+            .json(&json!({ "content": content, "allowed_mentions": { "parse": [] } }))
     } else {
         let body = json!({
             "type": kind,
@@ -141,7 +172,7 @@ async fn mark(
 
 type Keys = (Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>);
 
-/// Posts one event to the site's webhook or Slack URL, if it has one.
+/// Posts one event to the site's webhook, Slack or Discord URL, if it has one.
 pub async fn notify(
     state: &AppState,
     site: &str,
@@ -419,8 +450,11 @@ pub async fn remove(
     .into_response()
 }
 
-/// The webhook's host, signing secret, whether it posts to Slack, and its last error.
-pub async fn view(state: &AppState, site_id: &str) -> Option<(String, String, bool, String)> {
+/// The webhook's host, signing secret, chat app if any, and its last error.
+pub async fn view(
+    state: &AppState,
+    site_id: &str,
+) -> Option<(String, String, &'static str, String)> {
     type Saved = (String, Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>, Option<String>);
     let row: Option<Saved> =
         sqlx::query_as(
@@ -434,7 +468,7 @@ pub async fn view(state: &AppState, site_id: &str) -> Option<(String, String, bo
     let (host, uc, un, sc, sn, error) = row?;
     let url = state.vault.decrypt(&uc, &un).ok()?;
     let secret = state.vault.decrypt(&sc, &sn).ok()?;
-    Some((host, secret, valid_slack(&url), error.unwrap_or_default()))
+    Some((host, secret, chat(&url), error.unwrap_or_default()))
 }
 
 #[cfg(test)]
@@ -447,5 +481,17 @@ mod tests {
             signature("whsec_test", 1_760_000_000, r#"{"type":"ping"}"#),
             "t=1760000000,v1=5aa19891e0607e571335e9a7a00b5dfa2d6fb7d302b46f94ce8ea85f8d26d7b3"
         );
+    }
+
+    #[test]
+    fn spots_chat_urls() {
+        assert_eq!(chat("https://hooks.slack.com/services/T1/B2/x"), "Slack");
+        assert_eq!(chat("https://discord.com/api/webhooks/1/x"), "Discord");
+        assert_eq!(
+            chat("https://canary.discord.com/api/webhooks/1/x"),
+            "Discord"
+        );
+        assert_eq!(chat("https://discord.com.evil.io/api/webhooks/1/x"), "");
+        assert_eq!(chat("https://example.com/hooks/virling"), "");
     }
 }

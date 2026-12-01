@@ -11,9 +11,9 @@ Virling can post four kinds of events to a URL of yours, within a minute of them
 
 Set it up in **Site settings > Webhooks**: paste a public `https://` URL and click **Send a test and turn on**. Virling sends a `ping` event first and only saves the URL when it answers with a 2xx status. Only the account owner can set it, and the URL and secret are stored encrypted. Webhooks stay off while a site holds sample data.
 
-## Slack
+## Slack and Discord
 
-Paste a Slack incoming webhook URL (`https://hooks.slack.com/...`) to get each event as a short message in a channel instead of JSON, such as "New payment on example.com: $49 from ChatGPT".
+Paste a Slack incoming webhook URL (`https://hooks.slack.com/...`) or a Discord one (`https://discord.com/api/webhooks/...`, from the channel's **Integrations > Webhooks**) to get each event as a short message in a channel instead of JSON, such as "New payment on example.com: $49 from ChatGPT".
 
 ## Payload
 
@@ -164,7 +164,7 @@ The script skips a payment ID that is already in the sheet, so an event sent twi
 
 ### Post to a chat room
 
-For Slack, paste its URL in Site settings as [above](#slack). For Discord, create a webhook in the channel's settings and run this with `CHAT_URL` set to its URL:
+For Slack and Discord, paste the URL in Site settings as [above](#slack-and-discord). For another chat app, or to word the messages yourself, run this with `CHAT_URL` set to the room's webhook URL:
 
 ```js,file:chat.mjs
 import { receive } from "./receive.mjs";
