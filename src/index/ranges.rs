@@ -32,7 +32,12 @@ pub(super) struct Kept {
     pub(super) visits: HashMap<(i64, i64), VisitSums>,
     /// Per (lo, hi): payment rows of every column, until a credited session or the payments change.
     pub(super) tpay: HashMap<(i64, i64), Arc<ColumnPays>>,
+    /// Per (lo, hi): payment rows of money pages, until a payer's pageview or the payments change.
+    money: HashMap<(i64, i64), Arc<MoneyRows>>,
 }
+
+/// Per path: payments, revenue and customers who viewed it before paying.
+pub(super) type MoneyRows = HashMap<u32, (u64, f64, u64)>;
 
 /// Whole seconds plus one, so 0 means none; `same <= lo / 1e6` holds exactly when the earlier one is before `lo`.
 fn secs(us: i64) -> u32 {
@@ -193,6 +198,18 @@ impl SiteIndex {
         t
     }
 
+    /// `money_rows` over every payment, kept across appends.
+    pub(super) fn kept_money(&self, lo: i64, hi: i64) -> Arc<MoneyRows> {
+        let mut kept = self.kept.lock().unwrap();
+        if kept.money.len() >= RANGES_KEPT && !kept.money.contains_key(&(lo, hi)) {
+            kept.money.clear();
+        }
+        kept.money
+            .entry((lo, hi))
+            .or_insert_with(|| Arc::new(self.money_rows(lo, hi, &Scope(None, String::new()))))
+            .clone()
+    }
+
     /// Moves a session's visit from `old` to `new` in kept visit sums.
     pub(super) fn kept_visit(
         &mut self,
@@ -240,6 +257,7 @@ impl SiteIndex {
         ];
         for i in keys.into_iter().flatten().flatten() {
             self.last_page_of[*i as usize].store(UNKNOWN, Ordering::Relaxed);
+            self.kept.get_mut().unwrap().money.clear();
         }
     }
 
@@ -259,6 +277,7 @@ impl SiteIndex {
                 self.pays_by_session.entry(s).or_default().push(i as u32);
             }
         }
+        self.kept.get_mut().unwrap().money.clear();
     }
 
     /// `last_page` of payment `i`, kept until a pageview may change it.

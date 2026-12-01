@@ -1771,7 +1771,29 @@ impl SiteIndex {
         scope: &Scope,
     ) -> Vec<(String, u64, u64, f64, u64)> {
         let seen = self.page_visitors(lo, hi, scope);
-        let mut rows: HashMap<u32, (u64, f64, u64)> = HashMap::new();
+        let mut rows = match scope.all() {
+            true => (*self.kept_money(lo, hi)).clone(),
+            false => self.money_rows(lo, hi, scope),
+        };
+        for &path in seen.keys() {
+            rows.entry(path).or_default();
+        }
+        rows.into_iter()
+            .map(|(path, (n, r, c))| {
+                (
+                    self.path_name(path),
+                    seen.get(&path).copied().unwrap_or(0) as u64,
+                    n,
+                    r,
+                    c,
+                )
+            })
+            .collect()
+    }
+
+    /// Per path viewed at any point before paying: payments, revenue and customers.
+    fn money_rows(&self, lo: i64, hi: i64, scope: &Scope) -> ranges::MoneyRows {
+        let mut rows = ranges::MoneyRows::new();
         let mut paid: Vec<(u32, u32)> = Vec::new();
         let mut paths: Vec<u32> = Vec::new();
         let from = self.payments.partition_point(|p| p.ts < lo);
@@ -1818,20 +1840,7 @@ impl SiteIndex {
         for (path, _) in paid {
             rows.get_mut(&path).unwrap().2 += 1;
         }
-        for &path in seen.keys() {
-            rows.entry(path).or_default();
-        }
-        rows.into_iter()
-            .map(|(path, (n, r, c))| {
-                (
-                    self.path_name(path),
-                    seen.get(&path).copied().unwrap_or(0) as u64,
-                    n,
-                    r,
-                    c,
-                )
-            })
-            .collect()
+        rows
     }
 
     /// (channel, referrer host) of each session's first pageview in [lo, hi), by distinct visitors.
@@ -3073,6 +3082,7 @@ pub(crate) mod tests {
             let z = Zones::default();
             for p in &periods {
                 let f = Filter::default();
+                read::money_pages(&ix, &z, &conn, p, &f).unwrap();
                 read::timeseries(&ix, &z, &conn, p, &f).unwrap();
                 read::breakdown(&ix, &z, &conn, p, Dimension::Channel, &f).unwrap();
                 read::breakdown(&ix, &z, &conn, p, Dimension::Page, &f).unwrap();
@@ -3102,6 +3112,11 @@ pub(crate) mod tests {
                         stats::breakdown(&conn, SITE, p, d, &f).unwrap(),
                     );
                 }
+                check(
+                    &format!("in order money_pages {p:?}"),
+                    read::money_pages(&ix, &z, &conn, p, &f).unwrap(),
+                    stats::money_pages(&conn, SITE, p, &f).unwrap(),
+                );
                 check(
                     &format!("in order overview {p:?}"),
                     read::overview(&ix, &z, &conn, p, &f).unwrap(),
