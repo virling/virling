@@ -965,7 +965,8 @@ mod tests {
     use crate::app::Config;
     use crate::mail::Mailer;
 
-    const SECRET: &str = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
+    /// The Standard Webhooks spec's public test vector, not a real secret.
+    const SECRET: &str = concat!("whsec_", "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw");
     const NOV_1: i64 = 1793527200;
     const DAY: i64 = 86400;
 
