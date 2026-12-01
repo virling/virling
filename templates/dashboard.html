@@ -70,16 +70,16 @@
     <p class="muted">Pick the people you care about. The whole dashboard follows this view when you choose it.</p>
     <label class="d3-field">Name<input name="name" maxlength="60" placeholder="AI visitors in the US" required></label>
     <div class="rules" data-rules>{% for (k, f, v, l) in rules %}
-      <div class="rule" data-k="{{ k }}" data-v="{{ v }}"><span class="join"></span>
+      <div class="rule" data-k="{{ k }}" data-v="{{ v.trim_start_matches('!') }}"{% if v.starts_with('!') %} data-not="1"{% endif %}><span class="join"></span>
         <div class="nv-sel" data-nvsel="field"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false">{{ f }}</button><div class="nv-menu" role="listbox" hidden>{% for x in fields %}<button type="button" role="option" data-v="{{ x.param }}">{{ x.label }}</button>{% endfor %}</div></div>
-        <span class="sel op">is</span>
-        <div class="nv-sel" data-nvsel="value"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false">{{ l }}</button><div class="nv-menu" role="listbox" hidden></div></div>
+        <button type="button" class="sel op" data-op>{% if v.starts_with('!') %}is not{% else %}is{% endif %}</button>
+        <div class="nv-sel" data-nvsel="value"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false">{{ l.trim_start_matches("not ") }}</button><div class="nv-menu" role="listbox" hidden></div></div>
         <button type="button" class="x" aria-label="Remove rule">×</button>
       </div>{% endfor %}</div>
     <template data-rule>
       <div class="rule" data-k="" data-v=""><span class="join"></span>
         <div class="nv-sel" data-nvsel="field"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false">Pick a field</button><div class="nv-menu" role="listbox" hidden>{% for x in fields %}<button type="button" role="option" data-v="{{ x.param }}">{{ x.label }}</button>{% endfor %}</div></div>
-        <span class="sel op">is</span>
+        <button type="button" class="sel op" data-op>is</button>
         <div class="nv-sel" data-nvsel="value"><button type="button" class="sel" aria-haspopup="listbox" aria-expanded="false">Pick a value</button><div class="nv-menu" role="listbox" hidden></div></div>
         <button type="button" class="x" aria-label="Remove rule">×</button>
       </div>

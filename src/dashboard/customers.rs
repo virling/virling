@@ -7,7 +7,7 @@ use crate::stats::{Journey, PaymentRow};
 use crate::visitor_pages::visitor_href;
 
 /// Customers listed.
-const SHOWN: usize = 10;
+const SHOWN: usize = 5;
 
 /// First payments that went through, newest first.
 fn firsts(rows: &[PaymentRow]) -> impl Iterator<Item = &PaymentRow> {

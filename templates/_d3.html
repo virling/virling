@@ -1,5 +1,5 @@
 {% macro row(r, timed) %}
-<div class="d3-row{% if r.kid %} kid{% endif %}{% if !r.refund.is_empty() %} hasrf{% endif %}">
+<div class="d3-row{% if r.kid %} kid{% endif %}{% if r.more %} more{% endif %}{% if !r.refund.is_empty() %} hasrf{% endif %}">
   <div class="nmw">
     {% if r.href.is_empty() %}<span class="nm">{% else %}<a class="nm" href="{{ r.href }}" title="Show only {{ r.name }}">{% endif %}
       {% if !r.icon.is_empty() %}<span class="ic">{{ r.icon|safe }}</span>{% endif %}

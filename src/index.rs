@@ -1186,6 +1186,19 @@ impl SiteIndex {
                 *k &= v;
             }
         }
+        for (c, vals) in &f.except {
+            let Some(i) = col(c) else { continue };
+            let ids: Vec<u32> = vals
+                .iter()
+                .filter_map(|v| match v {
+                    Some(v) => self.strings.get(v),
+                    None => Some(NULL),
+                })
+                .collect();
+            for (k, s) in keep.iter_mut().zip(&self.sessions) {
+                *k &= !ids.contains(&s.cols[i]);
+            }
+        }
         if let Some(back) = f.returning {
             for (k, s) in keep.iter_mut().zip(&self.sessions) {
                 *k &= (s.prev != NONE) == back;
@@ -2837,6 +2850,14 @@ pub(crate) mod tests {
             Filter {
                 spent: Some((0.0, None)),
                 ..Default::default()
+            },
+            Filter {
+                except: vec![("channel", vec![Some("Organic search".into())])],
+                ..Default::default()
+            },
+            Filter {
+                except: vec![("referrer_host", vec![None])],
+                ..one("device", Some("Desktop"))
             },
             Filter {
                 spent: Some((10.0, Some(60.0))),
