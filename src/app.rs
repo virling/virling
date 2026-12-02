@@ -726,7 +726,10 @@ async fn tracker(State(state): State<AppState>, headers: HeaderMap) -> Response 
     (
         [
             (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
-            (header::CACHE_CONTROL, "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400"),
+            (
+                header::CACHE_CONTROL,
+                "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
+            ),
             (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*"),
         ],
         include_str!("../assets/v.js"),
