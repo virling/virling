@@ -72,7 +72,7 @@ impl Refused {
     fn message(&self) -> &'static str {
         match self {
             Refused::Unavailable => "The checker is unavailable right now.",
-            Refused::Invalid(m) => *m,
+            Refused::Invalid(m) => m,
             Refused::NotHuman => "Confirm you are human and try again.",
             Refused::IpUsed => "You have run today's free check. Try again tomorrow.",
             Refused::DailyCap => "Daily limit reached, try tomorrow.",
