@@ -1669,12 +1669,11 @@ body.r2-page { min-height: 100vh; background: var(--ground); line-height: normal
 .d3-head .fbar .views { margin-right: 0; }
 .d3-head .fbar .views a { padding: 5px 9px; }
 .d3-head .fbar { gap: 6px; }
-.d3-head .d3-btn, .d3-head .d3-range.menu-wrap > button { height: 34px; font-size: 13px; }
 .d3-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .d3-head .d3-pill { border-color: transparent; background: none; padding: 0 4px; color: var(--ink-3); }
 .d3-ptabs { max-width: 1200px; width: 100%; margin: 0 auto; padding: 0 24px; }
 .d3-body { max-width: 1200px; width: 100%; margin: 0 auto; padding: 20px 24px 96px; gap: 40px; }
-.d3-setup-bar { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 8px 6px 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); font-size: 14px; }
+.d3-setup-bar { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 8px 6px 16px; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper); font-size: 14px; }
 .d3-setup-bar > b { font-weight: 600; white-space: nowrap; }
 .d3-setup-bar .warn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--rev-deep); }
 .d3-setup-bar form { display: contents; }
