@@ -205,6 +205,8 @@ impl Assistant {
             _ if router => http
                 .post(format!("{base}/v1/chat/completions"))
                 .bearer_auth(key)
+                .header("HTTP-Referer", "https://virling.com")
+                .header("X-Title", "Virling")
                 .json(&self.router_body(question)),
             Assistant::ChatGpt => http
                 .post(format!("{base}/v1/responses"))
