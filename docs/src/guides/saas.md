@@ -96,3 +96,29 @@ More checks are in [Troubleshooting](../troubleshooting.md).
 3. Wait a minute for the next sync, then open `/app/yourproduct.com/payments`. The payment should show the `test` source instead of Unattributed. Open it to see its journey, with the `signup` goal in it.
 
 Refund the test payment in your provider afterwards.
+
+## Questions SaaS founders ask
+
+### My marketing site and app are on different subdomains. Does that work?
+
+Yes. Add the site once, for the bare domain, and put the same tag on both. With `data-site="yourproduct.com"`, pages on `www.yourproduct.com` and `app.yourproduct.com` count as that site, and the `virling_vid` cookie set on `yourproduct.com` is shared, so a visit to the marketing site and a checkout in the app keep the same visitor ID. See [Add the script](../track/script.md#visitor-id).
+
+### My marketing site and app are on two separate domains. Does that work?
+
+Not fully. Events are kept only from the site's domain and its subdomains, and the cookie is not shared between two domains, so a visit to `yourproduct.com` is not linked to a checkout on `yourproduct-app.com`. Where you can, move the app to a subdomain, such as `app.yourproduct.com`. If people sign up on the marketing site, send an [identify event](../attribution/unattributed.md#recover-payments-by-email) with their email there, so a later Stripe payment with the same email is credited to that visitor. Also add the app domain under **Same-visit domains** so clicks to it are not counted as exits. See [Checkout on another domain](ecommerce.md#checkout-on-another-domain).
+
+### What about a free trial with no card?
+
+Nothing is charged at the start, so there is nothing for checkout to carry the ID on. Send the `trial` [goal](../track/goals.md) when it starts, and send an [identify event](../attribution/unattributed.md#recover-payments-by-email) with the email at signup, so the first Stripe payment after the trial can be matched by email if it has no visitor ID of its own. Trials that the provider reports are covered in [Free trials](../attribution/renewals.md#free-trials).
+
+### What about customers who paid before I installed Virling?
+
+Their payments count as revenue: the first sync imports the last 90 days. They have no visit to match, so they are usually Unattributed, and so are their later renewals, since a renewal takes the channel of the customer's first payment. Payments from new customers after you add the script and [pass the visitor ID into checkout](../payments/checkout.md) are credited to their channel. See [Which payment is the first](../attribution/renewals.md#which-payment-is-the-first).
+
+### How are annual plans and upgrades counted?
+
+An annual payment counts in full on the day it is paid, and the next one a year later is a renewal with the channel of the customer's first payment. On the Retention page a customer counts as still paying while their subscription is live, read from the provider once an hour. Upgrades and other plan changes also keep the first channel. MRR counts each subscription's price per month. See [Renewals](../attribution/renewals.md#how-is-a-plan-change-credited) and [Retention by channel](../attribution/retention.md).
+
+### Does Virling change my checkout or my Stripe account?
+
+No. Stripe is connected with a restricted key that only reads, and secret keys are refused. Virling never creates, changes or refunds anything. On your pages, the script adds the visitor ID to hosted checkout links, such as `buy.stripe.com`, and for checkout you create on your server you add one field yourself. LemonSqueezy, Creem and RevenueCat keys also add one webhook. See [Stripe](../payments/stripe.md) and [Which key to create](../payments/index.md#which-key-to-create).
