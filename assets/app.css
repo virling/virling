@@ -1932,3 +1932,25 @@ body.r2-page { min-height: 100vh; background: var(--ground); line-height: normal
 .consent-warn { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-size: 14px; line-height: 1.45; }
 .consent-warn b { color: inherit; }
 .d3-panel:not(.all) .d3-row.more, .d3-panel:not(.all) .d3-row.more + .d3-kids { display: none; }
+
+.d3-box, .d3-card.d3-box { min-width: 0; padding: 24px; background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; }
+.d3-box-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 0 16px; }
+.d3-box-head h2, .d3 .d3-box-head h2 { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.d3-box-acts { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.d3-info { position: relative; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-4); cursor: help; }
+.d3-info:hover, .d3-info:focus-visible { color: var(--ink-2); }
+.d3-info::after { content: attr(data-tip); position: absolute; left: 50%; top: calc(100% + 8px); z-index: 30; width: max-content; max-width: 280px; padding: 8px 10px; border-radius: 8px; background: var(--tip); color: #fff; font-size: 12px; font-weight: 400; line-height: 1.4; letter-spacing: 0; text-align: left; white-space: normal; transform: translateX(-50%); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s; }
+.d3-info:hover::after, .d3-info:focus-visible::after { opacity: 1; visibility: visible; }
+.d3-dots > button { width: 32px; height: 32px; padding: 0; justify-content: center; border: 0; border-radius: 8px; background: none; color: var(--ink-3); }
+.d3-dots > button:hover, .d3-dots > button[aria-expanded=true] { background: var(--hover); color: var(--ink); }
+.d3-dots .menu { min-width: 180px; }
+.d3-dots .menu button { width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14px; color: var(--ink); text-align: left; cursor: pointer; }
+.d3-dots .menu button:hover, .d3-dots .menu button:focus { background: var(--hover); outline: none; }
+.d3-seg, .d3 .d3-box .d3-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 8px; background: var(--rule-3); }
+.d3-seg a, .d3-seg button, .d3 .d3-box .d3-seg a { height: 28px; padding: 0 10px; display: inline-flex; align-items: center; border: 0; border-radius: 6px; background: none; box-shadow: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--ink-3); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.d3-seg a:hover, .d3-seg button:hover, .d3 .d3-box .d3-seg a:hover { color: var(--ink); }
+.d3-seg a.on, .d3-seg a[aria-current], .d3-seg button[aria-pressed=true], .d3 .d3-box .d3-seg a.on { background: var(--paper); color: var(--ink); font-weight: 500; box-shadow: 0 1px 2px rgba(14,17,22,.1), 0 0 0 1px var(--rule); }
+@media (max-width: 720px) {
+  .d3-box, .d3-card.d3-box { padding: 16px; }
+  .d3-box-head { padding-bottom: 12px; }
+}
