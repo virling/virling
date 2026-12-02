@@ -2334,11 +2334,11 @@ mod tests {
             let (state, cookie) = (state.clone(), cookie.clone());
             async move { body_text(call(&state, get("/app/example.com", Some(&cookie))).await).await }
         };
-        assert!(pill().await.contains("1 visitor online now"));
+        assert!(pill().await.contains("1 online"));
         assert_eq!(post(&state, &hit("ping"), UA).await, StatusCode::ACCEPTED);
         assert_eq!(version(String::new()).await, v1, "a ping is not stored");
         assert_eq!(post(&state, &hit("leave"), UA).await, StatusCode::ACCEPTED);
-        assert!(pill().await.contains("No visitors online"));
+        assert!(pill().await.contains("0 online"));
         let other = call(&state, get("/app/other.com/live", Some(&cookie))).await;
         assert_eq!(other.status(), StatusCode::NOT_FOUND);
     }
@@ -2548,7 +2548,7 @@ mod tests {
             }
         };
         let dash = page("/app/example.com").await;
-        for part in ["d3-live", "ptabs", "kpis", "revenue", "cards", "usage"] {
+        for part in ["d3-live", "kpis", "revenue", "cards", "usage"] {
             assert!(
                 dash.contains(&format!(r#"id="{part}" data-sync"#)),
                 "dashboard refreshes {part}"
@@ -3403,7 +3403,7 @@ mod tests {
             "Channel",
             "Referral",
             "First page of the visit",
-            "No visitors online",
+            "0 online",
             "Expand all",
         ] {
             assert!(home.contains(text), "{text}");

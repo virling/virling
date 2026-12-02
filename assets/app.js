@@ -206,11 +206,21 @@ for (const pick of document.querySelectorAll("[data-pick]")) {
   });
 }
 
-document.querySelector("[data-burger]")?.addEventListener("click", (e) => {
+{
+  const burger = document.querySelector("[data-burger]");
   const side = document.getElementById("side");
-  side.classList.toggle("open");
-  e.currentTarget.setAttribute("aria-expanded", String(side.classList.contains("open")));
-});
+  const scrim = document.querySelector("[data-burger-close]");
+  const drawer = (state) => {
+    side.classList.toggle("open", state);
+    scrim.hidden = !state;
+    burger.setAttribute("aria-expanded", String(state));
+    if (state) side.querySelector("[aria-current], a")?.focus();
+  };
+  burger?.addEventListener("click", () => drawer(!side.classList.contains("open")));
+  scrim?.addEventListener("click", () => { drawer(false); burger.focus(); });
+  side?.addEventListener("click", (e) => { if (e.target.closest(".nav a") && side.classList.contains("open")) drawer(false); });
+  side?.addEventListener("keydown", (e) => { if (e.key === "Escape" && side.classList.contains("open") && !e.target.closest(".menu")) { drawer(false); burger.focus(); } });
+}
 
 for (const form of document.querySelectorAll("[data-providers]")) {
   form.addEventListener("change", (e) => {
