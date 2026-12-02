@@ -32,7 +32,7 @@ for f in sorted(book.rglob("*.html")):
         if m:
             text = ""
             for para in re.findall(r"<p>(.*?)</p>", m.group(1), re.S)[:4]:
-                text = (text + " " + " ".join(html.unescape(re.sub(r"<[^>]+>", "", re.sub(r'<span class="na">.*?</span>', "", para))).split())).strip()
+                text = (text + " " + " ".join(html.unescape(re.sub(r"<[^>]+>", "", re.sub(r'\s*<span class="na">.*?</span>', "", para))).split())).strip()
                 if len(text) >= 120:
                     break
             if len(text) > 160:
