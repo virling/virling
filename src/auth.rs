@@ -127,14 +127,26 @@ async fn human(state: &AppState, token: Option<&str>, ip: &str) -> bool {
     let Some(t) = &state.config.turnstile else {
         return true;
     };
-    let Some(token) = token.filter(|t| !t.is_empty()) else {
-        return false;
-    };
     let Some(host) = url::Url::parse(&state.config.base_url)
         .ok()
         .and_then(|u| u.host_str().map(str::to_owned))
     else {
         tracing::warn!("turnstile cannot check the hostname: base url has no host");
+        return false;
+    };
+    turnstile_ok(state, t, token, ip, "login", &host).await
+}
+
+/// True when Cloudflare confirms the token for `action` solved on `host`; any failure counts as a bot.
+pub async fn turnstile_ok(
+    state: &AppState,
+    t: &crate::app::Turnstile,
+    token: Option<&str>,
+    ip: &str,
+    action: &str,
+    host: &str,
+) -> bool {
+    let Some(token) = token.filter(|t| !t.is_empty()) else {
         return false;
     };
     let sent = state
@@ -147,9 +159,8 @@ async fn human(state: &AppState, token: Option<&str>, ip: &str) -> bool {
         Ok(res) => res.json::<serde_json::Value>().await.ok(),
         Err(_) => None,
     };
-    let ok = verdict.is_some_and(|v| {
-        v["success"] == true && v["action"] == "login" && v["hostname"] == host.as_str()
-    });
+    let ok = verdict
+        .is_some_and(|v| v["success"] == true && v["action"] == action && v["hostname"] == host);
     if !ok {
         tracing::warn!(%ip, "turnstile check failed");
     }

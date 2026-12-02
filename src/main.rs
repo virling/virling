@@ -1,4 +1,5 @@
 mod admin;
+mod ai_check;
 mod alerts;
 mod alias;
 mod almost;
@@ -182,7 +183,7 @@ struct ServeArgs {
     /// SMTP URL for sign-in emails, e.g. smtps://api_token:TOKEN@smtp.mx.cloudflare.net:465. Unset: links are logged.
     #[arg(long, env = "VIRLING_SMTP_URL", hide_env_values = true)]
     smtp_url: Option<String>,
-    /// Cloudflare Turnstile site key for the sign-in form; needs the secret too
+    /// Cloudflare Turnstile site key for the sign-in form and the free AI checker; needs the secret too
     #[arg(long, env = "VIRLING_TURNSTILE_SITE_KEY")]
     turnstile_site_key: Option<String>,
     /// Cloudflare Turnstile secret key; needs the site key too

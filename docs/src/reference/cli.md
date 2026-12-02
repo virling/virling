@@ -40,7 +40,7 @@ virling serve [OPTIONS]
 | `--applications-url <URL>`<br>`VIRLING_APPLICATIONS_URL` | unset | Applications feed listed in the admin panel. |
 | `--applications-token <TOKEN>`<br>`VIRLING_APPLICATIONS_TOKEN` | unset | Bearer token for the applications feed. |
 | `--ai-answers-budget-usd <USD>`<br>`VIRLING_AI_ANSWERS_BUDGET_USD` | unset | Estimated monthly spend after which AI answer runs pause. |
-| `--turnstile-site-key <KEY>`<br>`VIRLING_TURNSTILE_SITE_KEY` | unset | Cloudflare Turnstile site key for the sign-in form. Used only with the secret. |
+| `--turnstile-site-key <KEY>`<br>`VIRLING_TURNSTILE_SITE_KEY` | unset | Cloudflare Turnstile site key for the sign-in form and the free AI checker. Used only with the secret. |
 | `--turnstile-secret <KEY>`<br>`VIRLING_TURNSTILE_SECRET` | unset | Cloudflare Turnstile secret key. Used only with the site key. |
 | `--marketing`<br>`VIRLING_MARKETING` | off | Serve the virling.com landing pages and waitlist. Not needed when self-hosting. |
 | `--waitlist-from <ADDR>`<br>`VIRLING_WAITLIST_FROM` | `Rahul at Virling <hello@virling.com>` | Sender for waitlist emails. Only used with `--marketing`. |
