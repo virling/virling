@@ -113,7 +113,7 @@ Nothing is charged at the start, so there is nothing for checkout to carry the I
 
 ### What about customers who paid before I installed Virling?
 
-Their payments count as revenue: the first sync imports the last 90 days. They have no visit to match, so they are usually Unattributed, and so are their later renewals, since a renewal takes the channel of the customer's first payment. Payments from new customers after you add the script and [pass the visitor ID into checkout](../payments/checkout.md) are credited to their channel. See [Which payment is the first](../attribution/renewals.md#which-payment-is-the-first).
+Their payments from the last 90 days, 60 on Shopify, count as revenue, since the first sync imports that far back. They have no visit to match, so they are usually Unattributed, and so are their later renewals, since a renewal takes the channel of the customer's first payment. Payments from new customers after you add the script and [pass the visitor ID into checkout](../payments/checkout.md) are credited to their channel. See [Which payment is the first](../attribution/renewals.md#which-payment-is-the-first).
 
 ### How are annual plans and upgrades counted?
 
@@ -121,4 +121,4 @@ An annual payment counts in full on the day it is paid, and the next one a year 
 
 ### Does Virling change my checkout or my Stripe account?
 
-No. Stripe is connected with a restricted key that only reads, and secret keys are refused. Virling never creates, changes or refunds anything. On your pages, the script adds the visitor ID to hosted checkout links, such as `buy.stripe.com`, and for checkout you create on your server you add one field yourself. LemonSqueezy, Creem and RevenueCat keys also add one webhook. See [Stripe](../payments/stripe.md) and [Which key to create](../payments/index.md#which-key-to-create).
+No. Stripe is connected with a restricted key that only reads, and secret keys are refused. Virling never creates, changes or refunds anything. On your pages, the script adds the visitor ID to hosted checkout links, such as `buy.stripe.com`, and for checkout you create on your server you add one field yourself. LemonSqueezy, Creem and RevenueCat keys also add a webhook, one per store on LemonSqueezy. See [Stripe](../payments/stripe.md) and [Which key to create](../payments/index.md#which-key-to-create).
