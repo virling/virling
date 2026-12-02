@@ -321,7 +321,7 @@ async fn run(
                 *router,
                 *a,
             );
-            set.spawn(async move { (i, j, a.ask(&http, &url, &key, &q, router).await) });
+            set.spawn(async move { (i, j, a.ask(&http, url, &key, &q, router).await) });
         }
     }
     let mut rows: Vec<Row> = keys
