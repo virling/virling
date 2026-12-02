@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+{% include "_head.html" %}
+{% if let Some(r) = result %}
+<title>Which AI names {{ r.domain }}? · Virling</title>
+<meta property="og:title" content="Which AI names {{ r.domain }}?">
+<meta property="og:url" content="{{ r.url }}">
+{% if r.rows.is_some() %}<meta name="description" content="{{ r.summary() }}"><meta property="og:description" content="{{ r.summary() }}">{% else if !r.stale %}<meta http-equiv="refresh" content="5">{% endif %}
+{% else %}
+<title>Which AI names you? Free check · Virling</title>
+{% endif %}
+</head>
+<body class="auth">
+<header class="auth-top">
+  <a class="brand" href="/">{% include "_logo.html" %}<b>virling</b></a>
+</header>
+<main class="auth-main">
+  <div class="auth-box">
+  {% if let Some(r) = result %}
+    <div class="auth-copy">
+      <h1>Which AI names {{ r.domain }}?</h1>
+      {% if let Some(rows) = r.rows %}
+      <ul class="stack" style="list-style:none;padding:0;margin:0">
+        {% for row in rows %}<li><b>{{ row.line() }}</b></li>{% endfor %}
+      </ul>
+      {% else if r.stale %}
+      <p>This check did not finish. Run a new one tomorrow.</p>
+      {% else %}
+      <p>Asking ChatGPT, Claude, Perplexity and Gemini. This takes up to two minutes and the page updates by itself.</p>
+      {% endif %}
+    </div>
+    <div>
+      <p class="muted">Questions asked, each with web search on:</p>
+      <ol>{% for q in r.questions %}<li>{{ q }}</li>{% endfor %}</ol>
+      <p class="muted">An answer counts when it names {{ r.domain }} or its brand. Answers change from day to day.</p>
+    </div>
+    {% if r.rows.is_some() %}
+    <label class="field">Share this scorecard
+      <input type="text" value="{{ r.url }}" readonly onclick="this.select()">
+    </label>
+    {% endif %}
+    <div class="auth-copy">
+      <p>Virling asks these questions every week and shows which AI assistants send visitors who pay.</p>
+    </div>
+    <a class="btn lg block" href="/login">Start free trial</a>
+    <a class="link-quiet" href="/tools/ai-check">Check another domain</a>
+  {% else %}
+    <div class="auth-copy">
+      <h1>Which AI names you?</h1>
+      <p>Enter your domain and three questions a buyer might ask. We ask ChatGPT, Claude, Perplexity and Gemini, and show how often each one names you. Free, no sign-up, one check a day.</p>
+    </div>
+    {% if let Some(error) = error %}
+    <div class="alert" role="alert">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--error)" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+      <span>{{ error }}</span>
+    </div>
+    {% endif %}
+    <form class="stack" method="post" action="/tools/ai-check">
+      <label class="field">Your domain
+        <input type="text" name="domain" value="{{ domain }}" placeholder="example.com" maxlength="200" autocomplete="url" required>
+      </label>
+      {% for q in questions %}
+      <label class="field">Question {{ loop.index }}
+        <input type="text" name="q{{ loop.index }}" value="{{ q }}" placeholder="{% if loop.index == 1 %}What is the best invoicing app for freelancers?{% else if loop.index == 2 %}Which tool should a small agency use to send invoices?{% else %}What are good alternatives to spreadsheets for invoicing?{% endif %}" minlength="8" maxlength="200" required>
+      </label>
+      {% endfor %}
+      <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+      <div class="cf-turnstile" data-sitekey="{{ turnstile }}" data-action="ai_check" data-appearance="interaction-only" data-size="flexible" data-callback="vReady"></div>
+      <script>function vReady(){document.querySelectorAll("button[data-wait]").forEach(function(b){b.disabled=false})}setTimeout(vReady,10000)</script>
+      <button class="btn lg block" type="submit" disabled data-wait>Run the free check</button>
+    </form>
+  {% endif %}
+  </div>
+</main>
+</body>
+</html>

@@ -122,8 +122,17 @@ fn site_key(state: &AppState) -> Option<String> {
     state.config.turnstile.as_ref().map(|t| t.site_key.clone())
 }
 
-/// True when Turnstile is off, or Cloudflare confirms the token for the login action and base URL host; any failure counts as a bot.
 async fn human(state: &AppState, token: Option<&str>, ip: &str) -> bool {
+    human_for(state, token, ip, "login").await
+}
+
+/// True when Turnstile is off, or Cloudflare confirms the token for `action` and the base URL host; any failure counts as a bot.
+pub(crate) async fn human_for(
+    state: &AppState,
+    token: Option<&str>,
+    ip: &str,
+    action: &str,
+) -> bool {
     let Some(t) = &state.config.turnstile else {
         return true;
     };
@@ -148,7 +157,7 @@ async fn human(state: &AppState, token: Option<&str>, ip: &str) -> bool {
         Err(_) => None,
     };
     let ok = verdict.is_some_and(|v| {
-        v["success"] == true && v["action"] == "login" && v["hostname"] == host.as_str()
+        v["success"] == true && v["action"] == action && v["hostname"] == host.as_str()
     });
     if !ok {
         tracing::warn!(%ip, "turnstile check failed");

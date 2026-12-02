@@ -21,6 +21,7 @@ Every page on virling.com also has a Markdown copy at its address plus .md, such
 - [Revenue per visitor and ROI calculator](https://virling.com/tools/revenue-per-visitor): revenue per visitor, return on ad spend and break-even per channel
 - [Stripe fee calculator](https://virling.com/tools/payment-fee-calculator): what Stripe charges per sale, compared with Paddle, Lemon Squeezy, Polar, Dodo Payments and Creem on your own price
 - [AI crawler checker](https://virling.com/tools/ai-crawler-checker): see which AI crawlers a robots.txt allows or blocks
+- [Which AI names you?](https://virling.com/tools/which-ai-names-you): ask ChatGPT, Claude, Perplexity and Gemini three buyer questions and get a shareable scorecard of how often each names a domain
 - [CAC payback calculator](https://virling.com/tools/cac-payback-calculator): months to earn back acquisition cost from monthly revenue per customer and gross margin
 - [Checkout snippet generator](https://virling.com/tools/checkout-snippet-generator): pick a payment provider and copy the code that passes the visitor ID into checkout
 - [LTV to CAC ratio calculator](https://virling.com/tools/ltv-cac-calculator): lifetime value, acquisition cost, LTV to CAC ratio and payback months per channel

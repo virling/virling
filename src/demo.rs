@@ -1034,6 +1034,7 @@ async fn seeded(dir: &Path, email: &str) -> anyhow::Result<(AppState, String)> {
         hosted: false,
         ai_keys: Default::default(),
         ai_budget_usd: None,
+        ai_check_budget_usd: None,
         turnstile: None,
         billing: None,
         self_track_site: None,

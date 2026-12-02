@@ -1758,6 +1758,7 @@ mod tests {
                 hosted: true,
                 ai_keys: ServerKeys([Some("sk-test-openai".into()), None, None, None], None),
                 ai_budget_usd: Some(spent_once + 0.025),
+                ai_check_budget_usd: None,
                 billing: None,
                 self_track_site: None,
                 appsumo: None,

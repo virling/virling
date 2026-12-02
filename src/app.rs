@@ -41,6 +41,8 @@ pub struct Config {
     pub ai_keys: crate::answers::ServerKeys,
     /// Monthly USD after which AI answer runs pause, server-wide.
     pub ai_budget_usd: Option<f64>,
+    /// Monthly USD for the free public AI check; off unless set with Turnstile and a server key.
+    pub ai_check_budget_usd: Option<f64>,
     /// Cloudflare Turnstile on the sign-in form; off unless both keys are set.
     pub turnstile: Option<Turnstile>,
     /// Dodo billing for the hosted plans; None on self-hosted servers.
@@ -471,6 +473,17 @@ pub fn router(state: AppState) -> Router {
                 post(crate::webhooks::remove),
             );
         app = app.merge(crate::admin::routes());
+        if crate::ai_check::enabled(&state.config) {
+            app = app
+                .route(
+                    crate::ai_check::PATH,
+                    get(crate::ai_check::form).post(crate::ai_check::start),
+                )
+                .route(
+                    &format!("{}/{{id}}", crate::ai_check::PATH),
+                    get(crate::ai_check::result),
+                );
+        }
         if state.config.appsumo.is_some() {
             app = app
                 .route(crate::appsumo::PATH, get(crate::appsumo::redeem_page))

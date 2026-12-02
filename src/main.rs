@@ -1,4 +1,5 @@
 mod admin;
+mod ai_check;
 mod alerts;
 mod alias;
 mod almost;
@@ -228,6 +229,9 @@ struct ServeArgs {
     /// Estimated USD a month after which AI answer runs pause
     #[arg(long, env = "VIRLING_AI_ANSWERS_BUDGET_USD")]
     ai_answers_budget_usd: Option<f64>,
+    /// Estimated USD a month for the free public AI check; unset keeps the check off
+    #[arg(long, env = "VIRLING_AI_CHECK_BUDGET_USD")]
+    ai_check_budget_usd: Option<f64>,
     /// Dodo Payments API key for the hosted plans; needs --hosted and the product IDs below
     #[arg(long, env = "VIRLING_DODO_API_KEY", hide_env_values = true)]
     dodo_api_key: Option<String>,
@@ -409,6 +413,7 @@ async fn start() -> anyhow::Result<()> {
                     args.openrouter_key,
                 ),
                 ai_budget_usd: args.ai_answers_budget_usd,
+                ai_check_budget_usd: args.ai_check_budget_usd,
                 turnstile: args.turnstile_site_key.zip(args.turnstile_secret).map(
                     |(site_key, secret)| app::Turnstile {
                         site_key,
@@ -576,6 +581,7 @@ mod tests {
             hosted: false,
             ai_keys: Default::default(),
             ai_budget_usd: None,
+            ai_check_budget_usd: None,
             turnstile: None,
             billing: None,
             self_track_site: None,

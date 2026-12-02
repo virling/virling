@@ -1049,6 +1049,7 @@ mod tests {
             hosted: true,
             ai_keys: Default::default(),
             ai_budget_usd: None,
+            ai_check_budget_usd: None,
             mcp_url: None,
             turnstile: None,
             billing: Some(Dodo {

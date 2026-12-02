@@ -218,6 +218,7 @@ pub async fn run(dir: &Path, args: BenchArgs) -> anyhow::Result<()> {
         hosted: false,
         ai_keys: Default::default(),
         ai_budget_usd: None,
+        ai_check_budget_usd: None,
         turnstile: None,
         billing: None,
         self_track_site: None,

@@ -28,6 +28,7 @@ Every setting can be given as a flag or an environment variable. See [CLI](cli.m
 | `VIRLING_APPLICATIONS_URL` | unset | URL of the website's applications feed, listed in the admin panel. |
 | `VIRLING_APPLICATIONS_TOKEN` | unset | Bearer token for the applications feed. |
 | `VIRLING_AI_ANSWERS_BUDGET_USD` | unset | Estimated USD a month after which AI answer runs pause until the next month. Unset: no cap. |
+| `VIRLING_AI_CHECK_BUDGET_USD` | unset | Turns on the free public check at `/tools/ai-check` with an estimated monthly USD cap. Needs Turnstile and a server-wide assistant or OpenRouter key. Unset: off. |
 | `VIRLING_DODO_API_KEY` | unset | Dodo Payments API key that bills the hosted plans. Needs `VIRLING_HOSTED` and the Dodo variables below. Unset: no billing. |
 | `VIRLING_DODO_API_URL` | `https://live.dodopayments.com` | Dodo API to call. `https://test.dodopayments.com` for test mode. |
 | `VIRLING_DODO_WEBHOOK_SECRET` | unset | Signing secret of the Dodo webhook that points at `/api/webhooks/dodo`. |
