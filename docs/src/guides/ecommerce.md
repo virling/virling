@@ -96,7 +96,7 @@ No. The script is about 3.7 KB, or 2 KB gzipped, and loads with `defer`: it down
 
 ### What about orders placed in the admin or by phone?
 
-They are imported and count toward revenue like any other order. They have no visit behind them, so they carry no `virling_vid` and are Unattributed, unless the order's email matches an `identify` event your site sent, or the customer has ordered before, in which case the order keeps the channel of that customer's first order. See [Why is a Shopify order Unattributed?](../payments/shopify.md#why-is-a-shopify-order-unattributed) and [Recover payments by email](../attribution/unattributed.md#recover-payments-by-email).
+They are imported and count toward revenue like any other order. They have no visit behind them, so they carry no `virling_vid` and are Unattributed, unless the order's email matches an `identify` event your site sent, or the customer's first order was attributed, in which case the order keeps that channel. See [Why is a Shopify order Unattributed?](../payments/shopify.md#why-is-a-shopify-order-unattributed) and [Recover payments by email](../attribution/unattributed.md#recover-payments-by-email).
 
 ### How are subscription orders counted?
 
@@ -108,7 +108,7 @@ Yes. Virling reads orders through the Admin API either way. On a Hydrogen or oth
 
 ### What about orders from before I installed Virling?
 
-The first sync imports the last 60 days of Shopify orders, or the last 90 days of WooCommerce orders. They count as revenue but have no visit to match, so they are Unattributed unless their email matches, and later orders by the same customers keep that first order's channel. New customers after you add the script and the step 3 snippet are credited to their channel. See [Shopify history](../payments/shopify.md#how-far-back-does-shopify-history-go) and [WooCommerce history](../payments/woocommerce.md#how-far-back-does-woocommerce-history-go).
+The first sync imports the last 60 days of Shopify orders, or the last 90 days of WooCommerce orders. They count as revenue but have no visit to match, so they are Unattributed unless their email matches. A later order by one of those customers keeps the first order's channel if it was attributed, and otherwise is credited through its own visitor ID. New customers after you add the script and the step 3 snippet are credited to their channel. See [Shopify history](../payments/shopify.md#how-far-back-does-shopify-history-go) and [WooCommerce history](../payments/woocommerce.md#how-far-back-does-woocommerce-history-go).
 
 ### Does the customer see anything at checkout?
 
