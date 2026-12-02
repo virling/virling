@@ -1709,6 +1709,31 @@ body.r2-page { min-height: 100vh; background: var(--ground); line-height: normal
 .d3-kpi:nth-child(2) { padding-left: 0; border-left: 0; }
 .d3-kpi > b { font-size: 22px; font-weight: 600; }
 .d3-kpi .n { font-size: 12px; color: var(--ink-4); }
+.d3-kpis.ov { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(5, minmax(0, 1fr)); gap: 16px; }
+.d3-kpis.ov .d3-kpi, .d3-kpis.ov .d3-kpi:first-child, .d3-kpis.ov .d3-kpi:nth-child(2) { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 20px 20px 0; overflow: hidden; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); color: inherit; text-decoration: none; transition: transform .15s, border-color .15s, box-shadow .15s; }
+.d3-kpis.ov a.d3-kpi:hover { transform: translateY(-1px); border-color: var(--field); box-shadow: 0 4px 12px -6px rgba(14,17,22,.12); }
+.d3-kpis.ov .d3-kpi[aria-current] { border-color: var(--ink-4); box-shadow: inset 0 0 0 1px var(--ink-4); }
+.d3-kpis.ov .d3-kpi:first-child { background: color-mix(in srgb, var(--revenue) 4%, var(--paper)); border-color: color-mix(in srgb, var(--revenue) 18%, var(--rule)); }
+.d3-kpis.ov .d3-kpi:first-child[aria-current] { border-color: color-mix(in srgb, var(--revenue) 55%, var(--rule)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--revenue) 55%, var(--rule)); }
+.d3-kpis.ov .k { font-size: 13px; font-weight: 500; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d3-kpis.ov .v { display: block; margin-top: 8px; }
+.d3-kpis.ov .v b, .d3-kpis.ov .d3-kpi:first-child .v b { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap; }
+.d3-kpis.ov .d3-kpi:first-child .v b { font-size: 32px; }
+.d3-kpis.ov .pill { flex: none; display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--chip); font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.d3-kpis.ov .pill.up { background: var(--up-wash); color: var(--up-deep); }
+.d3-kpis.ov .pill.down { background: var(--rev-wash-2); color: var(--rev-deep); }
+.d3-kpis.ov .n, .d3-kpis.ov .d3-kpi .n { display: flex; align-items: center; gap: 8px; min-height: 20px; margin-top: 8px; font-size: 12px; color: var(--ink-4); white-space: nowrap; }
+.d3-kpis.ov .n > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.d3-kpis.ov .spk { display: block; width: calc(100% + 40px); height: 40px; margin: auto -20px 0; padding-top: 16px; box-sizing: content-box; color: var(--ink-4); }
+.d3-kpis.ov .d3-kpi:not(:has(.spk)) { padding-bottom: 20px; }
+.d3-kpis.ov .d3-kpi:first-child .spk, .d3-kpis.ov [data-metric=rpv] .spk { color: var(--revenue); }
+.d3-kpis.ov [data-metric=visitors] .spk { color: var(--visitors); }
+.d3-body:has(> .d3-kpis.ov) { gap: 24px; }
+.d3-chart .d3-ch-head { border-bottom: 0; }
+.d3-notes:empty { display: none; }
+.d3-notes { display: flex; flex-direction: column; gap: 4px; margin-top: -8px; }
+.d3-notes .d3-earlier { margin: 0; }
+.chart.trend .plot rect { shape-rendering: crispEdges; }
 .d3-insight { padding: 4px 0 4px 18px; border-left: 2px solid var(--revenue); }
 .d3-insight .bulb { display: none; }
 .d3-insight b { font-size: 15px; }
@@ -1723,7 +1748,18 @@ body.r2-page { min-height: 100vh; background: var(--ground); line-height: normal
   .d3-kpi { flex: 1 1 50%; padding: 14px 0 14px 16px; }
   .d3-kpi:nth-child(2n) { padding-left: 0; border-left: 0; }
   .d3-kpi:first-child > b { font-size: 48px; }
+  .d3-kpis.ov { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .d3-kpis.ov .d3-kpi:first-child, .d3-kpis.ov .d3-kpi:last-child:nth-child(even) { grid-column: 1 / -1; }
+  .d3-kpis.ov .d3-kpi, .d3-kpis.ov .d3-kpi:first-child, .d3-kpis.ov .d3-kpi:nth-child(2) { padding: 16px 16px 0; }
+  .d3-kpis.ov .d3-kpi:not(:has(.spk)) { padding-bottom: 16px; }
+  .d3-kpis.ov .v b { font-size: 22px; }
+  .d3-kpis.ov .spk { width: calc(100% + 32px); height: 32px; margin: auto -16px 0; padding-top: 12px; }
 }
+}
+@media (min-width: 721px) and (max-width: 1180px) {
+  .d3-kpis.ov { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 .d3-trend { flex: none; padding: 12px 4px 4px; }
 .d3-trend svg { flex: none; height: 48px; min-height: 0; }
 .d3-body > .d3-earlier { margin-top: -28px; }

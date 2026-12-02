@@ -248,10 +248,6 @@ fn top_channel(p: &DayPoint) -> String {
 /// How the dashboard's revenue chart draws a range.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
-    /// Revenue bars with a visitors dot each.
-    Bars,
-    /// Revenue line against the previous period.
-    Line,
     /// Revenue bars stacked by credited channel.
     Channel,
     /// Running total against the previous period.
@@ -315,15 +311,13 @@ pub fn revenue(
     } else {
         pts.iter().map(|p| p.revenue_usd).collect()
     };
-    let prev_vals: Option<Vec<f64>> = prev
-        .filter(|_| matches!(kind, Kind::Line | Kind::Total))
-        .map(|s| {
-            if total {
-                running(&s.points)
-            } else {
-                s.points.iter().map(|p| p.revenue_usd).collect()
-            }
-        });
+    let prev_vals: Option<Vec<f64>> = prev.filter(|_| total).map(|s| {
+        if total {
+            running(&s.points)
+        } else {
+            s.points.iter().map(|p| p.revenue_usd).collect()
+        }
+    });
     // A chosen comparison period, rather than the one just before, is labelled by its dates.
     let gap = if cur.weekly { 7 } else { 1 };
     let chosen = prev
@@ -338,55 +332,11 @@ pub fn revenue(
         .copied()
         .fold(0.0, f64::max);
     let (step, top) = nice_ticks(top_val * 1.05, true);
-    let vmax = pts.iter().map(|p| p.visitors).max().unwrap_or(0);
-    let dual = kind == Kind::Bars && vmax > 0;
-    let (vstep, vtop) = nice_ticks(vmax as f64 * 1.05, true);
-    let best = vals
-        .iter()
-        .enumerate()
-        .filter(|(_, v)| **v > 0.0)
-        .max_by(|a, b| a.1.total_cmp(b.1))
-        .map(|(i, _)| i);
     let y = |v: f64| 1000.0 - v / top * 1000.0;
     let mut svg = grid(top, step);
     let bw = w * 0.62;
     let x0 = |i: usize| w * i as f64 + (w - bw) / 2.0;
     match kind {
-        Kind::Bars => {
-            for (i, v) in vals.iter().enumerate() {
-                let h = v / top * 1000.0;
-                let fill = if Some(i) == best {
-                    ORANGE
-                } else {
-                    "var(--revenue-tint)"
-                };
-                let _ = write!(
-                    svg,
-                    r#"<rect x="{:.1}" y="{:.1}" width="{bw:.1}" height="{h:.1}" style="fill:{fill}"/>"#,
-                    x0(i),
-                    1000.0 - h
-                );
-            }
-            if pts.iter().any(|p| p.visitors > 0) {
-                let d: Vec<String> = pts
-                    .iter()
-                    .enumerate()
-                    .map(|(i, p)| {
-                        format!(
-                            "{}{:.1},{:.1}",
-                            if i == 0 { "M" } else { "L" },
-                            w * (i as f64 + 0.5),
-                            1000.0 - p.visitors as f64 / vtop * 1000.0
-                        )
-                    })
-                    .collect();
-                let _ = write!(
-                    svg,
-                    r#"<path d="{}" fill="none" style="stroke:{BLUE}" stroke-width="1.5" stroke-opacity="0.5" stroke-linejoin="round"{NS}/>"#,
-                    d.join(" ")
-                );
-            }
-        }
         Kind::Channel => {
             for (i, p) in pts.iter().enumerate() {
                 let mut base = 1000.0;
@@ -406,7 +356,7 @@ pub fn revenue(
                 }
             }
         }
-        Kind::Line | Kind::Total => {
+        Kind::Total => {
             let path = |v: &[f64]| {
                 v.iter()
                     .enumerate()
@@ -516,14 +466,6 @@ pub fn revenue(
                 );
             }
         }
-        if kind == Kind::Bars {
-            row(
-                &mut cols,
-                r#"<i class="sw vd"></i>"#,
-                "Visitors",
-                &group(p.visitors),
-            );
-        }
         let next = pts.get(i + 1).map(|q| q.date);
         let notes: Vec<&str> = cur
             .notes
@@ -542,22 +484,12 @@ pub fn revenue(
         if !notes.is_empty() {
             cols.push_str(r#"<i class="nt"></i>"#);
         }
-        match kind {
-            Kind::Bars if p.visitors > 0 => {
-                let _ = write!(
-                    cols,
-                    r#"<span class="vd" style="bottom:{:.1}%"></span>"#,
-                    p.visitors as f64 / vtop * 100.0
-                );
-            }
-            Kind::Line | Kind::Total => {
-                cols.push_str(&marker(vals[i] / top, ORANGE));
-            }
-            _ => {}
+        if total {
+            cols.push_str(&marker(vals[i] / top, ORANGE));
         }
         let _ = write!(cols, "</{tag}>");
     }
-    if matches!(kind, Kind::Line | Kind::Total) && top_val > 0.0 {
+    if total && top_val > 0.0 {
         let last = *vals.last().unwrap_or(&0.0);
         let _ = write!(
             cols,
@@ -575,10 +507,6 @@ pub fn revenue(
         }
     }
     let mut legend: Vec<String> = match kind {
-        Kind::Bars => vec![
-            format!("{}Revenue", swatch(ORANGE, "")),
-            r#"<i class="sw vd"></i>Visitors"#.to_string(),
-        ],
         Kind::Channel => match only {
             Some(name) => vec![format!("{}{}", swatch(ORANGE, ""), esc(name))],
             None => {
@@ -601,7 +529,7 @@ pub fn revenue(
                     .collect()
             }
         },
-        Kind::Line | Kind::Total => vec![format!("{}This period", swatch(ORANGE, "ln"))],
+        Kind::Total => vec![format!("{}This period", swatch(ORANGE, "ln"))],
     };
     if let Some((a, b)) = chosen.filter(|_| prev_vals.is_some()) {
         legend.push(format!(
@@ -620,19 +548,359 @@ pub fn revenue(
         ));
     }
     let chart = frame(
-        &format!(
-            "rev {}{}",
-            if kind == Kind::Bars { "bars" } else { "" },
-            if dual { " dual" } else { "" }
-        ),
+        "rev",
         &format!("Revenue per {unit}"),
         &axis(top, step, |t| {
             if hidden { String::new() } else { tick(t, step) }
         }),
-        &if dual {
-            axis(vtop, vstep, |t| group(t as u64))
+        "",
+        &svg,
+        &cols,
+        &x_axis(pts, true),
+    );
+    format!(
+        r#"<div class="legend">{}</div>{chart}"#,
+        legend
+            .iter()
+            .map(|l| format!("<span>{l}</span>"))
+            .collect::<String>()
+    )
+}
+
+/// A KPI the trend chart draws as its line over the visitor bars.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Metric {
+    Revenue,
+    PerVisitor,
+    Customers,
+    Visitors,
+    Conversion,
+}
+
+impl Metric {
+    pub const ALL: [Metric; 5] = [
+        Metric::Revenue,
+        Metric::PerVisitor,
+        Metric::Customers,
+        Metric::Visitors,
+        Metric::Conversion,
+    ];
+
+    /// The `metric` query value.
+    pub fn key(self) -> &'static str {
+        match self {
+            Metric::Revenue => "revenue",
+            Metric::PerVisitor => "rpv",
+            Metric::Customers => "customers",
+            Metric::Visitors => "visitors",
+            Metric::Conversion => "conversion",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Option<Metric> {
+        Metric::ALL.into_iter().find(|m| m.key() == key)
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Metric::Revenue => "Revenue",
+            Metric::PerVisitor => "Revenue per visitor",
+            Metric::Customers => "Customers",
+            Metric::Visitors => "Visitors",
+            Metric::Conversion => "Conversion",
+        }
+    }
+
+    /// The point's value; None where it needs visitors the point does not have.
+    pub fn value(self, p: &DayPoint) -> Option<f64> {
+        match self {
+            Metric::Revenue => Some(p.revenue_usd),
+            Metric::PerVisitor => p.revenue_per_visitor,
+            Metric::Customers => Some(p.customers as f64),
+            Metric::Visitors => Some(p.visitors as f64),
+            Metric::Conversion => p.conversion.map(|c| c * 100.0),
+        }
+    }
+
+    fn money(self) -> bool {
+        matches!(self, Metric::Revenue | Metric::PerVisitor)
+    }
+
+    fn text(self, v: f64) -> String {
+        match self {
+            Metric::Revenue => money(v),
+            Metric::PerVisitor => crate::dashboard::usd(v),
+            Metric::Customers | Metric::Visitors => group(v.round() as u64),
+            Metric::Conversion => format!("{v:.1}%"),
+        }
+    }
+
+    fn tick(self, t: f64, step: f64) -> String {
+        match self {
+            Metric::Revenue | Metric::PerVisitor => tick(t, step),
+            Metric::Customers | Metric::Visitors => group(t.round() as u64),
+            Metric::Conversion if step >= 1.0 => format!("{t:.0}%"),
+            Metric::Conversion => format!("{t:.1}%"),
+        }
+    }
+}
+
+/// SVG path for a 100x24 sparkline; gaps where a value is missing.
+pub fn spark(vals: &[Option<f64>]) -> String {
+    let top = vals.iter().flatten().copied().fold(0.0, f64::max);
+    let n = vals.len();
+    if n < 2 || top <= 0.0 {
+        return String::new();
+    }
+    let mut d = String::new();
+    let mut pen = false;
+    for (i, v) in vals.iter().enumerate() {
+        match v {
+            Some(v) => {
+                let _ = write!(
+                    d,
+                    "{}{:.1},{:.1}",
+                    if pen { "L" } else { "M" },
+                    i as f64 / (n - 1) as f64 * 100.0,
+                    22.0 - v.max(0.0) / top * 20.0
+                );
+                pen = true;
+            }
+            None => pen = false,
+        }
+    }
+    d
+}
+
+/// Visitor bars with `metric` as a line, the previous period dashed, and notes as markers.
+/// Visitors as the metric drops the line and keeps the bars on the left axis.
+pub fn trend(
+    cur: &Series,
+    prev: Option<&Series>,
+    metric: Metric,
+    pre: Option<(f64, &str)>,
+    hidden: bool,
+    day: Option<&(dyn Fn(Date) -> String + Sync)>,
+) -> String {
+    let pts = &cur.points;
+    let n = pts.len().max(1);
+    let w = 1000.0 / n as f64;
+    let bars_only = metric == Metric::Visitors;
+    let vals: Vec<Option<f64>> = pts.iter().map(|p| metric.value(p)).collect();
+    let prev_vals: Option<Vec<Option<f64>>> =
+        prev.map(|s| s.points.iter().take(n).map(|p| metric.value(p)).collect());
+    let sum: f64 = vals.iter().flatten().sum();
+    let hide = hidden && metric.money();
+    let amount = |v: f64| {
+        if !hide {
+            metric.text(v)
+        } else if metric == Metric::Revenue && sum > 0.0 {
+            format!("{:.0}%", v / sum * 100.0)
+        } else {
+            "–".into()
+        }
+    };
+    let top_val = vals
+        .iter()
+        .chain(prev_vals.iter().flatten())
+        .flatten()
+        .copied()
+        .fold(0.0, f64::max);
+    let integer = matches!(metric, Metric::Customers | Metric::Visitors);
+    let (step, top) = nice_ticks(top_val * 1.05, integer || metric == Metric::Revenue);
+    let vmax = pts.iter().map(|p| p.visitors).max().unwrap_or(0);
+    let (vstep, vtop) = if bars_only {
+        (step, top)
+    } else {
+        nice_ticks(vmax as f64 * 1.05, true)
+    };
+    let y = |v: f64| 1000.0 - v / top * 1000.0;
+    let mut svg = grid(top, step);
+    let bw = w * 0.56;
+    for (i, p) in pts.iter().enumerate() {
+        let h = p.visitors as f64 / vtop * 1000.0;
+        let _ = write!(
+            svg,
+            r#"<rect x="{:.1}" y="{:.1}" width="{bw:.1}" height="{h:.1}" rx="2" style="fill:var(--visitors-tint)"/>"#,
+            w * i as f64 + (w - bw) / 2.0,
+            1000.0 - h
+        );
+    }
+    let path = |v: &[Option<f64>]| {
+        let mut d = String::new();
+        let mut pen = false;
+        for (i, v) in v.iter().enumerate() {
+            match v {
+                Some(v) => {
+                    let _ = write!(
+                        d,
+                        "{}{:.1},{:.1}",
+                        if pen { "L" } else { "M" },
+                        w * (i as f64 + 0.5),
+                        y(*v)
+                    );
+                    pen = true;
+                }
+                None => pen = false,
+            }
+        }
+        d
+    };
+    if let Some(pv) = prev_vals.as_ref().filter(|_| top_val > 0.0) {
+        let _ = write!(
+            svg,
+            r#"<path d="{}" fill="none" style="stroke:var(--ink-4)" stroke-width="1.5" stroke-dasharray="5 5"{NS}/>"#,
+            path(pv)
+        );
+    }
+    if !bars_only && top_val > 0.0 {
+        let _ = write!(
+            svg,
+            r#"<path d="{}" fill="none" style="stroke:{ORANGE}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"{NS}/>"#,
+            path(&vals)
+        );
+    }
+    let unit = if pts.first().is_some_and(|p| p.hour.is_some()) {
+        "hour"
+    } else if cur.weekly {
+        "week"
+    } else {
+        "day"
+    };
+    let gap = if cur.weekly { 7 } else { 1 };
+    let chosen = prev
+        .and_then(|s| Some((s.points.first()?.date, s.points.last()?.date)))
+        .filter(|(_, last)| {
+            pts.first()
+                .is_some_and(|f| (f.date - *last).whole_days() != gap)
+        });
+    let mut cols = String::with_capacity(pts.len() * 600);
+    if let Some((f, label)) = pre {
+        let _ = write!(
+            cols,
+            r#"<div class="pre" style="width:{:.2}%"><span>{}</span></div>"#,
+            f * 100.0,
+            esc(label)
+        );
+    }
+    let row = |s: &mut String, swatch: &str, name: &str, value: &str| {
+        let _ = write!(
+            s,
+            r#"<div class="row"><span>{swatch}{name}</span><b>{}</b></div>"#,
+            esc(value)
+        );
+    };
+    for (i, p) in pts.iter().enumerate() {
+        let xf = (i as f64 + 0.5) / n as f64;
+        let link = day.filter(|_| p.hour.is_none()).map(|f| f(p.date));
+        let (tag, attr) = match &link {
+            Some(h) => (
+                "a",
+                format!(
+                    r#" href="{}" aria-label="Show {}""#,
+                    esc(h),
+                    esc(&tip_date(p, cur.weekly))
+                ),
+            ),
+            None => ("div", String::new()),
+        };
+        let _ = write!(
+            cols,
+            r#"<{tag} class="hov bar"{attr} style="left:{:.3}%;width:{:.3}%"><div class="tip{}"><span class="d">{}</span>"#,
+            i as f64 / n as f64 * 100.0,
+            1.0 / n as f64 * 100.0,
+            if xf < 0.6 { "" } else { " l" },
+            esc(&tip_date(p, cur.weekly))
+        );
+        if !bars_only {
+            row(
+                &mut cols,
+                &swatch(ORANGE, "ln"),
+                metric.label(),
+                &vals[i].map_or_else(|| "–".into(), amount),
+            );
+        }
+        row(
+            &mut cols,
+            &swatch("var(--visitors-tint)", ""),
+            "Visitors",
+            &group(p.visitors),
+        );
+        if let Some(pv) = prev_vals.as_ref().and_then(|v| v.get(i)) {
+            let name = match (chosen, prev.and_then(|s| s.points.get(i))) {
+                (Some(_), Some(q)) => short(q.date),
+                _ => "Previous period".into(),
+            };
+            row(
+                &mut cols,
+                &swatch("var(--ink-4)", "ln"),
+                &name,
+                &pv.map_or_else(|| "–".into(), amount),
+            );
+        }
+        let next = pts.get(i + 1).map(|q| q.date);
+        let notes: Vec<&str> = cur
+            .notes
+            .iter()
+            .filter(|(d, _)| p.hour.is_none() && *d >= p.date && next.is_none_or(|n| *d < n))
+            .map(|(_, name)| name.as_str())
+            .collect();
+        for name in &notes {
+            let _ = write!(cols, r#"<div class="nt">{}</div>"#, esc(name));
+        }
+        let foot = if metric == Metric::Revenue {
+            top_channel(p)
         } else {
             String::new()
+        };
+        if !foot.is_empty() {
+            let _ = write!(cols, r#"<div class="foot">{}</div>"#, esc(&foot));
+        }
+        cols.push_str("</div>");
+        if !notes.is_empty() {
+            cols.push_str(r#"<i class="nt"></i>"#);
+        }
+        if let Some(v) = vals[i].filter(|_| !bars_only && top_val > 0.0) {
+            cols.push_str(&marker(v / top, ORANGE));
+        }
+        let _ = write!(cols, "</{tag}>");
+    }
+    let mut legend = Vec::new();
+    if !bars_only {
+        legend.push(format!("{}{}", swatch(ORANGE, "ln"), metric.label()));
+    }
+    legend.push(format!("{}Visitors", swatch("var(--visitors-tint)", "")));
+    if let Some((a, b)) = chosen.filter(|_| prev_vals.is_some()) {
+        legend.push(format!(
+            r#"<i class="sw ln dash"></i>{} to {}"#,
+            short(a),
+            short(b)
+        ));
+    } else if prev_vals.is_some() {
+        legend.push(format!(
+            r#"<i class="sw ln dash"></i>Previous {}"#,
+            if pts.len() == 1 {
+                unit.to_string()
+            } else {
+                format!("{} {unit}s", pts.len())
+            }
+        ));
+    }
+    let dual = !bars_only && vmax > 0;
+    let chart = frame(
+        if dual { "rev trend dual" } else { "rev trend" },
+        &format!("{} per {unit}", metric.label()),
+        &axis(top, step, |t| {
+            if hide {
+                String::new()
+            } else {
+                metric.tick(t, step)
+            }
+        }),
+        &if !dual {
+            String::new()
+        } else {
+            axis(vtop, vstep, |t| group(t as u64))
         },
         &svg,
         &cols,
@@ -732,41 +1000,53 @@ mod tests {
             weekly: false,
             notes: Vec::new(),
         };
-        let bars = revenue(&s, None, Kind::Bars, None, None, false, None);
-        assert!(bars.contains(r#"class="chart rev bars dual""#));
-        assert!(bars.contains(r#"<div class="ya r">"#));
+        let t = trend(&s, None, Metric::Revenue, None, false, None);
+        assert!(t.contains(r#"class="chart rev trend dual""#));
+        assert!(t.contains(r#"<div class="ya r">"#));
         // Three visitors on a 0..4 count axis, not on the dollar axis.
-        assert!(bars.contains(r#"<span class="vd" style="bottom:75.0%">"#));
-        assert!(bars.contains(r#"<span style="top:25.00%">3</span>"#));
-        assert_eq!(count(&bars, r#"<i class="sw vd"></i>Visitors"#), 3 + 1);
-        let line = revenue(&s, None, Kind::Line, None, None, false, None);
-        assert!(!line.contains("ya r") && !line.contains("dual"));
+        assert!(t.contains(r#"<span style="top:25.00%">3</span>"#));
+        assert_eq!(count(&t, "<rect "), 3);
+        let v = trend(&s, None, Metric::Visitors, None, false, None);
+        assert!(!v.contains("ya r") && !v.contains("dual"));
         let empty = Series {
             points: vec![day(0, 0, 0.0)],
             weekly: false,
             notes: Vec::new(),
         };
-        assert!(!revenue(&empty, None, Kind::Bars, None, None, false, None).contains("dual"));
+        assert!(!trend(&empty, None, Metric::Revenue, None, false, None).contains("dual"));
+    }
+
+    #[test]
+    fn trend_metrics_and_previous_period() {
+        let d = days(7);
+        let s = series(&d);
+        let t = trend(&s, None, Metric::Revenue, None, false, None);
+        assert_eq!(count(&t, r#"class="mk""#), 7);
+        assert!(!t.contains("stroke-dasharray"));
+        let before = series(&(-7..0).map(|i| day(i, 1, 1.0)).collect::<Vec<_>>());
+        let t = trend(&s, Some(&before), Metric::Revenue, None, false, None);
+        assert!(t.contains("stroke-dasharray") && t.contains("Previous 7 days"));
+        assert!(t.contains("Previous period"));
+        let other = series(&(-40..-33).map(|i| day(i, 1, 1.0)).collect::<Vec<_>>());
+        let t = trend(&s, Some(&other), Metric::Revenue, None, false, None);
+        assert!(t.contains("Aug 6 to Aug 12") && !t.contains("Previous"));
+        let c = trend(&s, None, Metric::Conversion, None, false, None);
+        assert!(c.contains("Conversion per day") && c.contains('%'));
+        let v = trend(&s, Some(&before), Metric::Visitors, None, false, None);
+        assert_eq!(count(&v, r#"class="mk""#), 0, "bars only");
+        let hidden = trend(&s, None, Metric::Revenue, None, true, None);
+        assert!(!hidden.contains('$') && hidden.contains("29%"));
+        let link = |d: Date| format!("?from={d}");
+        let linked = trend(&s, None, Metric::Revenue, None, false, Some(&link));
+        assert_eq!(count(&linked, r#"<a class="hov bar" href="?from="#), 7);
+        assert_eq!(Metric::from_key("rpv"), Some(Metric::PerVisitor));
+        assert_eq!(Metric::from_key("nope"), None);
     }
 
     #[test]
     fn revenue_kinds() {
         let d = days(7);
         let s = series(&d);
-        let bars = revenue(&s, None, Kind::Bars, None, None, false, None);
-        assert_eq!(count(&bars, r#"class="vd""#), 7);
-        assert_eq!(
-            count(&bars, ORANGE),
-            1 + 7 + 1,
-            "best bar, tooltips, legend"
-        );
-        let before = series(&(-7..0).map(|i| day(i, 1, 1.0)).collect::<Vec<_>>());
-        let line = revenue(&s, Some(&before), Kind::Line, None, None, false, None);
-        assert!(line.contains("stroke-dasharray") && line.contains("Previous 7 days"));
-        assert!(line.contains("Previous period"));
-        let other = series(&(-40..-33).map(|i| day(i, 1, 1.0)).collect::<Vec<_>>());
-        let line = revenue(&s, Some(&other), Kind::Line, None, None, false, None);
-        assert!(line.contains("Aug 6 to Aug 12") && !line.contains("Previous"));
         let total = revenue(
             &s,
             None,
@@ -777,14 +1057,21 @@ mod tests {
             None,
         );
         assert!(total.contains("$210 so far") && total.contains(r#"class="pre""#));
+        let before = series(&(-7..0).map(|i| day(i, 1, 1.0)).collect::<Vec<_>>());
+        let total = revenue(&s, Some(&before), Kind::Total, None, None, false, None);
+        assert!(total.contains("stroke-dasharray"));
         let split = revenue(&s, None, Kind::Channel, None, None, false, None);
         assert!(split.contains("Referral") && split.contains("Unmatched"));
         let hidden = revenue(&s, None, Kind::Total, None, None, true, None);
         assert!(hidden.contains("100% so far") && !hidden.contains('$'));
-        let link = |d: Date| format!("?from={d}");
-        let linked = revenue(&s, None, Kind::Bars, None, None, false, Some(&link));
-        assert_eq!(count(&linked, r#"<a class="hov bar" href="?from="#), 7);
-        assert_eq!(count(&bars, "<a "), 0);
+        assert_eq!(count(&split, "<a "), 0);
+    }
+
+    #[test]
+    fn sparks_skip_gaps() {
+        assert_eq!(spark(&[Some(1.0)]), "");
+        assert_eq!(spark(&[Some(0.0), Some(0.0)]), "");
+        assert_eq!(spark(&[Some(0.0), None, Some(2.0)]), "M0.0,22.0M100.0,2.0");
     }
 
     #[test]
@@ -792,13 +1079,13 @@ mod tests {
         let d = days(7);
         let mut s = series(&d);
         s.notes = vec![(d[2].date, "Show HN <post>".into())];
-        let bars = revenue(&s, None, Kind::Bars, None, None, false, None);
+        let bars = trend(&s, None, Metric::Revenue, None, false, None);
         assert_eq!(count(&bars, r#"<i class="nt">"#), 1);
         assert!(bars.contains(r#"<div class="nt">Show HN &lt;post&gt;</div>"#));
         let long = days(200);
         let mut w = series(&long);
         w.notes = vec![(long[9].date, "Price change".into())];
-        let bars = revenue(&w, None, Kind::Bars, None, None, false, None);
+        let bars = trend(&w, None, Metric::Revenue, None, false, None);
         let at = bars.find(r#"<div class="nt">"#).unwrap();
         assert_eq!(
             bars[..at].matches(r#"class="hov bar""#).count(),

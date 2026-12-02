@@ -5,27 +5,38 @@
   <div><b>{{ lead }}</b>{% if !fix.is_empty() %}<span>{{ fix }}</span>{% endif %}</div>
 </section>
 {% endif %}
-<section class="d3-kpis" id="kpis" data-sync>
+<section class="d3-kpis ov" id="kpis" data-sync>
   {% for k in kpis %}
-  <div class="d3-card d3-kpi">
+  {% if k.key.is_empty() %}<div class="d3-kpi">{% else %}<a class="d3-kpi" href="{{ k.href }}" data-metric="{{ k.key }}"{% if k.on %} aria-current="true"{% endif %}>{% endif %}
     <span class="k">{{ k.label }}</span>
-    <b>{{ k.value }}</b>
-    <span class="n">{% if !k.delta.is_empty() %}<b class="{{ k.tone }}">{{ k.delta }}</b> {% endif %}<span>{{ k.note }}</span></span>
-  </div>
+    <span class="v"><b>{{ k.value }}</b></span>
+    <span class="n">{% if !k.delta.is_empty() %}<span class="pill {{ k.tone }}">{% if k.tone == "up" %}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>{% else if k.tone == "down" %}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>{% endif %}{{ k.delta.trim_start_matches('+').trim_start_matches('-') }}</span>{% endif %}<span>{{ k.note }}</span></span>
+    {% if !k.spark.is_empty() %}<svg class="spk" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="spk-{{ k.key }}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".16"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>{% if !k.area.is_empty() %}<path d="{{ k.area }}" fill="url(#spk-{{ k.key }})"/>{% endif %}<path d="{{ k.spark }}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>{% endif %}
+  {% if k.key.is_empty() %}</div>{% else %}</a>{% endif %}
   {% endfor %}
 </section>
-{% if let Some(w) = why %}<p class="d3-earlier" id="why" data-sync>{{ w }}</p>{% endif %}
-{% if !earlier.is_empty() %}<p class="d3-earlier" id="earlier" data-sync>{{ earlier }}</p>{% endif %}
-{% if !unmatched.is_empty() %}<p class="d3-earlier" id="unmatched" data-sync>{{ unmatched }} <a href="https://docs.virling.com/payments/checkout">Pass the visitor ID</a></p>{% endif %}
-<section class="d3-card d3-chart" id="revenue" data-sync>
-  <div class="d3-ch-head" data-key="chart"><h2>{% for c in charts %}{% if c.on %}{{ c.title }}{% endif %}{% endfor %}</h2><nav class="d3-tabs" aria-label="Chart type">{% for t in chart_tabs %}<a href="{{ t.href }}" data-tab="chart-p{{ loop.index0 }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}</nav></div>
+<section class="d3-card d3-chart d3-box" id="revenue" data-sync>
+  <div class="d3-ch-head d3-box-head" data-key="chart"><h2>{% if trend_on %}{% for m in trend %}{% if m.on %}{{ m.title }}{% endif %}{% endfor %}{% else %}{% for c in charts %}{% if c.on %}{{ c.title }}{% endif %}{% endfor %}{% endif %}</h2><nav class="d3-tabs d3-seg d3-box-acts" aria-label="Chart type">{% for t in chart_tabs %}<a href="{{ t.href }}" data-tab="chart-p{{ loop.index0 }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}</nav></div>
+  <div id="chart-p0" data-title="{% for m in trend %}{% if m.on %}{{ m.title }}{% endif %}{% endfor %}"{% if !trend_on %} hidden{% endif %}>
+  {% for m in trend %}
+  <div data-metric-panel="{{ m.key }}" data-title="{{ m.title }}"{% if !m.on %} hidden{% endif %}>
+  {{ m.svg|safe }}
+  <p class="d3-note">{{ m.note }}</p>
+  </div>
+  {% endfor %}
+  </div>
   {% for c in charts %}
-  <div id="chart-p{{ loop.index0 }}" data-title="{{ c.title }}"{% if !c.on %} hidden{% endif %}>
+  <div id="chart-p{{ loop.index }}" data-title="{{ c.title }}"{% if !c.on %} hidden{% endif %}>
   {{ c.svg|safe }}
   <p class="d3-note">{{ c.note }}</p>
   </div>
   {% endfor %}
 </section>
+<div class="d3-notes">
+{% if let Some(w) = why %}<p class="d3-earlier" id="why" data-sync>{{ w }}</p>{% endif %}
+{% if !earlier.is_empty() %}<p class="d3-earlier" id="earlier" data-sync>{{ earlier }}</p>{% endif %}
+{% if !unmatched.is_empty() %}<p class="d3-earlier" id="unmatched" data-sync>{{ unmatched }} <a href="https://docs.virling.com/payments/checkout">Pass the visitor ID</a></p>{% endif %}
+</div>
 {% macro trend(a) %}{% if !a.spark.is_empty() %}<div class="d3-trend"><span>AI share of revenue</span><svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="{{ a.spark }}" fill="none" stroke="currentColor" style="color:var(--revenue)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg></div>{% endif %}{% endmacro %}
 {% macro tabcard(c) %}
   <div class="d3-card d3-bc" id="{{ c.key }}">
