@@ -84,7 +84,19 @@ pub struct Kpi {
     /// Sparkline path over the range, in a 100x24 box, and its filled area.
     spark: String,
     area: String,
+    /// Hover targets along the sparkline, and its first and last dates.
+    tips: Vec<Tip>,
+    dates: (String, String),
     on: bool,
+}
+
+/// One day under a sparkline: its hover column and point, in percent of the box.
+pub struct Tip {
+    left: f64,
+    width: f64,
+    x: f64,
+    bottom: f64,
+    label: String,
 }
 
 /// A fix for unmatched payments; `code` empty for ones the site cannot fix.
@@ -552,6 +564,8 @@ fn kpi(label: &'static str, value: String, delta: String, tone: &'static str, no
         href: String::new(),
         spark: String::new(),
         area: String::new(),
+        tips: Vec::new(),
+        dates: (String::new(), String::new()),
         on: false,
     }
 }
@@ -735,7 +749,7 @@ fn kpis(
     };
     let from = |text: String| {
         if compare {
-            format!("from {text}")
+            format!("vs {text} last period")
         } else {
             String::new()
         }
@@ -1543,6 +1557,18 @@ async fn page(
             if let Some(n) = notes {
                 s.notes = joined(n.await)?;
             }
+            // Today is still filling up: an empty today ends the chart a day early, else its bar is marked.
+            let mut partial =
+                hours.is_none() && !s.weekly && s.points.last().is_some_and(|d| d.date == today);
+            if partial
+                && s.points.len() > 2
+                && s.points
+                    .last()
+                    .is_some_and(|d| d.visitors == 0 && d.payments == 0)
+            {
+                s.points.pop();
+                partial = false;
+            }
             let show_prev = compare && !young && filters.is_empty();
             let hatch = pre(&p, since, &report.days);
             let unit = if hours.is_some() {
@@ -1586,7 +1612,7 @@ async fn page(
                 .get("metric")
                 .and_then(|k| Metric::from_key(k))
                 .filter(|m| metrics.contains(m))
-                .unwrap_or(Metric::Revenue);
+                .unwrap_or(Metric::Visitors);
             page.trend_on = picked == 0;
             for m in metrics {
                 let svg = chart::trend(
@@ -1594,6 +1620,7 @@ async fn page(
                     show_prev.then_some(&prev),
                     m,
                     hatch.as_ref().map(|(f, l)| (*f, l.as_str())),
+                    partial,
                     hide,
                     day_link,
                 );
@@ -1729,9 +1756,40 @@ async fn page(
                 }
                 let vals: Vec<Option<f64>> = s.points.iter().map(|p| m.value(p)).collect();
                 k.key = m.key();
-                k.spark = chart::spark(&vals);
-                if !k.spark.is_empty() && vals.iter().all(Option::is_some) {
-                    k.area = format!("{}L100,24L0,24Z", k.spark);
+                match chart::spark_points(&vals) {
+                    Some(pts) => {
+                        k.spark = chart::smooth(&pts);
+                        k.area = format!("{}L100,24L0,24Z", k.spark);
+                        let n = pts.len() as f64 - 1.0;
+                        let at = |p: &DayPoint| match p.hour {
+                            Some(h) => format!("{h:02}:00"),
+                            None => day(p.date),
+                        };
+                        k.tips = pts
+                            .iter()
+                            .zip(&s.points)
+                            .zip(&vals)
+                            .map(|((&(x, y), p), v)| {
+                                let left = (x - 50.0 / n).max(0.0);
+                                let width = (x + 50.0 / n).min(100.0) - left;
+                                Tip {
+                                    left,
+                                    width,
+                                    x: (x - left) / width * 100.0,
+                                    bottom: (24.0 - y) / 24.0 * 100.0,
+                                    label: format!(
+                                        "{}: {}",
+                                        at(p),
+                                        v.map_or_else(|| "–".into(), |v| m.text(v))
+                                    ),
+                                }
+                            })
+                            .collect();
+                        if let (Some(a), Some(b)) = (s.points.first(), s.points.last()) {
+                            k.dates = (at(a), at(b));
+                        }
+                    }
+                    None => k.spark = chart::spark(&vals),
                 }
                 k.href = format!("{}#revenue", href(&[("metric", m.key())]));
                 k.on = m == chosen;

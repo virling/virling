@@ -626,7 +626,7 @@ impl Metric {
         matches!(self, Metric::Revenue | Metric::PerVisitor)
     }
 
-    fn text(self, v: f64) -> String {
+    pub fn text(self, v: f64) -> String {
         match self {
             Metric::Revenue => money(v),
             Metric::PerVisitor => crate::dashboard::usd(v),
@@ -672,6 +672,75 @@ pub fn spark(vals: &[Option<f64>]) -> String {
     d
 }
 
+/// Points of a 100x24 sparkline, or None when a value is missing or all are zero.
+pub fn spark_points(vals: &[Option<f64>]) -> Option<Vec<(f64, f64)>> {
+    let top = vals.iter().flatten().copied().fold(0.0, f64::max);
+    let n = vals.len();
+    if n < 2 || top <= 0.0 {
+        return None;
+    }
+    vals.iter()
+        .enumerate()
+        .map(|(i, v)| {
+            Some((
+                i as f64 / (n - 1) as f64 * 100.0,
+                22.0 - v.as_ref()?.max(0.0) / top * 20.0,
+            ))
+        })
+        .collect()
+}
+
+/// A monotone cubic path through `p`, so the curve never overshoots a day's value.
+pub fn smooth(p: &[(f64, f64)]) -> String {
+    let n = p.len();
+    if n < 2 {
+        return String::new();
+    }
+    let m: Vec<f64> = p
+        .windows(2)
+        .map(|w| (w[1].1 - w[0].1) / (w[1].0 - w[0].0))
+        .collect();
+    let mut t = vec![0.0; n];
+    t[0] = m[0];
+    t[n - 1] = m[n - 2];
+    for i in 1..n - 1 {
+        t[i] = if m[i - 1] * m[i] <= 0.0 {
+            0.0
+        } else {
+            (m[i - 1] + m[i]) / 2.0
+        };
+    }
+    for i in 0..n - 1 {
+        if m[i] == 0.0 {
+            t[i] = 0.0;
+            t[i + 1] = 0.0;
+            continue;
+        }
+        let (a, b) = (t[i] / m[i], t[i + 1] / m[i]);
+        let s = a * a + b * b;
+        if s > 9.0 {
+            let tau = 3.0 / s.sqrt();
+            t[i] = tau * a * m[i];
+            t[i + 1] = tau * b * m[i];
+        }
+    }
+    let mut d = format!("M{:.1},{:.1}", p[0].0, p[0].1);
+    for i in 0..n - 1 {
+        let dx = (p[i + 1].0 - p[i].0) / 3.0;
+        let _ = write!(
+            d,
+            "C{:.1},{:.1} {:.1},{:.1} {:.1},{:.1}",
+            p[i].0 + dx,
+            p[i].1 + t[i] * dx,
+            p[i + 1].0 - dx,
+            p[i + 1].1 - t[i + 1] * dx,
+            p[i + 1].0,
+            p[i + 1].1
+        );
+    }
+    d
+}
+
 /// Visitor bars with `metric` as a line, the previous period dashed, and notes as markers.
 /// Visitors as the metric drops the line and keeps the bars on the left axis.
 pub fn trend(
@@ -679,6 +748,7 @@ pub fn trend(
     prev: Option<&Series>,
     metric: Metric,
     pre: Option<(f64, &str)>,
+    partial: bool,
     hidden: bool,
     day: Option<&(dyn Fn(Date) -> String + Sync)>,
 ) -> String {
@@ -721,9 +791,14 @@ pub fn trend(
         let h = p.visitors as f64 / vtop * 1000.0;
         let _ = write!(
             svg,
-            r#"<rect x="{:.1}" y="{:.1}" width="{bw:.1}" height="{h:.1}" rx="2" style="fill:var(--visitors-tint)"/>"#,
+            r#"<rect x="{:.1}" y="{:.1}" width="{bw:.1}" height="{h:.1}" rx="2" style="fill:var(--visitors-tint)"{}/>"#,
             w * i as f64 + (w - bw) / 2.0,
-            1000.0 - h
+            1000.0 - h,
+            if partial && i + 1 == pts.len() {
+                r#" fill-opacity="0.45""#
+            } else {
+                ""
+            }
         );
     }
     let path = |v: &[Option<f64>]| {
@@ -812,6 +887,9 @@ pub fn trend(
             if xf < 0.6 { "" } else { " l" },
             esc(&tip_date(p, cur.weekly))
         );
+        if partial && i + 1 == pts.len() {
+            cols.push_str(r#"<span class="d">So far today</span>"#);
+        }
         if !bars_only {
             row(
                 &mut cols,
@@ -1000,44 +1078,52 @@ mod tests {
             weekly: false,
             notes: Vec::new(),
         };
-        let t = trend(&s, None, Metric::Revenue, None, false, None);
+        let t = trend(&s, None, Metric::Revenue, None, false, false, None);
         assert!(t.contains(r#"class="chart rev trend dual""#));
         assert!(t.contains(r#"<div class="ya r">"#));
         // Three visitors on a 0..4 count axis, not on the dollar axis.
         assert!(t.contains(r#"<span style="top:25.00%">3</span>"#));
         assert_eq!(count(&t, "<rect "), 3);
-        let v = trend(&s, None, Metric::Visitors, None, false, None);
+        let v = trend(&s, None, Metric::Visitors, None, false, false, None);
         assert!(!v.contains("ya r") && !v.contains("dual"));
         let empty = Series {
             points: vec![day(0, 0, 0.0)],
             weekly: false,
             notes: Vec::new(),
         };
-        assert!(!trend(&empty, None, Metric::Revenue, None, false, None).contains("dual"));
+        assert!(!trend(&empty, None, Metric::Revenue, None, false, false, None).contains("dual"));
     }
 
     #[test]
     fn trend_metrics_and_previous_period() {
         let d = days(7);
         let s = series(&d);
-        let t = trend(&s, None, Metric::Revenue, None, false, None);
+        let t = trend(&s, None, Metric::Revenue, None, false, false, None);
         assert_eq!(count(&t, r#"class="mk""#), 7);
         assert!(!t.contains("stroke-dasharray"));
         let before = series(&(-7..0).map(|i| day(i, 1, 1.0)).collect::<Vec<_>>());
-        let t = trend(&s, Some(&before), Metric::Revenue, None, false, None);
+        let t = trend(&s, Some(&before), Metric::Revenue, None, false, false, None);
         assert!(t.contains("stroke-dasharray") && t.contains("Previous 7 days"));
         assert!(t.contains("Previous period"));
         let other = series(&(-40..-33).map(|i| day(i, 1, 1.0)).collect::<Vec<_>>());
-        let t = trend(&s, Some(&other), Metric::Revenue, None, false, None);
+        let t = trend(&s, Some(&other), Metric::Revenue, None, false, false, None);
         assert!(t.contains("Aug 6 to Aug 12") && !t.contains("Previous"));
-        let c = trend(&s, None, Metric::Conversion, None, false, None);
+        let c = trend(&s, None, Metric::Conversion, None, false, false, None);
         assert!(c.contains("Conversion per day") && c.contains('%'));
-        let v = trend(&s, Some(&before), Metric::Visitors, None, false, None);
+        let v = trend(
+            &s,
+            Some(&before),
+            Metric::Visitors,
+            None,
+            false,
+            false,
+            None,
+        );
         assert_eq!(count(&v, r#"class="mk""#), 0, "bars only");
-        let hidden = trend(&s, None, Metric::Revenue, None, true, None);
+        let hidden = trend(&s, None, Metric::Revenue, None, false, true, None);
         assert!(!hidden.contains('$') && hidden.contains("29%"));
         let link = |d: Date| format!("?from={d}");
-        let linked = trend(&s, None, Metric::Revenue, None, false, Some(&link));
+        let linked = trend(&s, None, Metric::Revenue, None, false, false, Some(&link));
         assert_eq!(count(&linked, r#"<a class="hov bar" href="?from="#), 7);
         assert_eq!(Metric::from_key("rpv"), Some(Metric::PerVisitor));
         assert_eq!(Metric::from_key("nope"), None);
@@ -1068,6 +1154,20 @@ mod tests {
     }
 
     #[test]
+    fn smooth_curves_pass_through_every_point() {
+        assert_eq!(spark_points(&[Some(1.0), None]), None);
+        let p = spark_points(&[Some(0.0), Some(2.0), Some(2.0)]).unwrap();
+        assert_eq!(p, vec![(0.0, 22.0), (50.0, 2.0), (100.0, 2.0)]);
+        let d = smooth(&p);
+        assert!(
+            d.starts_with("M0.0,22.0C") && d.ends_with("100.0,2.0"),
+            "{d}"
+        );
+        assert_eq!(d.matches('C').count(), 2);
+        assert!(!d.contains("1.9") && !d.contains(",-"), "no overshoot: {d}");
+    }
+
+    #[test]
     fn sparks_skip_gaps() {
         assert_eq!(spark(&[Some(1.0)]), "");
         assert_eq!(spark(&[Some(0.0), Some(0.0)]), "");
@@ -1079,13 +1179,13 @@ mod tests {
         let d = days(7);
         let mut s = series(&d);
         s.notes = vec![(d[2].date, "Show HN <post>".into())];
-        let bars = trend(&s, None, Metric::Revenue, None, false, None);
+        let bars = trend(&s, None, Metric::Revenue, None, false, false, None);
         assert_eq!(count(&bars, r#"<i class="nt">"#), 1);
         assert!(bars.contains(r#"<div class="nt">Show HN &lt;post&gt;</div>"#));
         let long = days(200);
         let mut w = series(&long);
         w.notes = vec![(long[9].date, "Price change".into())];
-        let bars = trend(&w, None, Metric::Revenue, None, false, None);
+        let bars = trend(&w, None, Metric::Revenue, None, false, false, None);
         let at = bars.find(r#"<div class="nt">"#).unwrap();
         assert_eq!(
             bars[..at].matches(r#"class="hov bar""#).count(),
