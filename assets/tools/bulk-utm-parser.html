@@ -110,7 +110,7 @@ https://example.com/blog/launch?ref=partner-site</pre><button class="btn sm copy
 <tr><th scope="row">Tags after the <code>#</code></th><td>Does not read them. They stay in the clean URL.</td></tr>
 <tr><th scope="row"><code>&amp;amp;</code> between tags, copied from HTML</th><td>Does not read the tag after it, and leaves that tag in the clean URL. Replace <code>&amp;amp;</code> with <code>&amp;</code>.</td></tr>
 <tr><th scope="row">A second <code>?</code> where <code>&amp;</code> should be</th><td>Treats the rest as part of the value before it, so those tags are not read as tags.</td></tr>
-<tr><th scope="row"><code>utm_id</code> and other <code>utm_</code> names</th><td>Has no column for them, and removes them from the clean URL.</td></tr>
+<tr><th scope="row"><code>utm_id</code> and other <code>utm_</code> names</th><td>Has no column for them, and removes them from the clean URL. See <a href="/blog/utm-id-and-newer-utm-parameters">what utm_id and the newer UTM tags are for</a>.</td></tr>
 <tr><th scope="row">The same link twice</th><td>Keeps both rows.</td></tr>
 <tr><th scope="row">More than 2,000 links</th><td>Reads the first 2,000 and says how many are left out.</td></tr>
 </tbody></table>
