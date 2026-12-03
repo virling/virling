@@ -1924,7 +1924,7 @@ mod tests {
     async fn setup_copy_has_no_issue_references() {
         let (_dir, state, _store) = setup().await;
         let cookie = sign_in(&state, "me%40example.com").await;
-        for step in ["script", "payments", "checkout"] {
+        for step in ["script", "revenue", "payments", "checkout"] {
             let uri = format!("/app/example.com/setup/{step}");
             let body = body_text(call(&state, get(&uri, Some(&cookie))).await).await;
             assert!(!body.to_lowercase().contains("issue #"), "{step}");
@@ -1937,8 +1937,8 @@ mod tests {
         let cookie = sign_in(&state, "me%40example.com").await;
         let site =
             body_text(call(&state, get("/app/example.com/settings", Some(&cookie))).await).await;
-        assert_eq!(site.matches(r#"type="checkbox" role="switch""#).count(), 5);
-        assert_eq!(site.matches(r#"type="checkbox""#).count(), 5);
+        assert_eq!(site.matches(r#"type="checkbox" role="switch""#).count(), 6);
+        assert_eq!(site.matches(r#"type="checkbox""#).count(), 6);
         for label in ["model-label", "cookie-label"] {
             assert!(site.contains(&format!(
                 r#"<div class="seg" role="radiogroup" aria-labelledby="{label}">"#
@@ -2194,6 +2194,96 @@ mod tests {
         assert!(
             payments
                 .contains(r#"<li class="on" aria-current="step"><span>&#10003;</span>Payments"#)
+        );
+    }
+
+    #[tokio::test]
+    async fn revenue_off_hides_revenue_cards_tabs_and_steps() {
+        let (_dir, state, _store) = setup().await;
+        let cookie = sign_in(&state, "me%40example.com").await;
+        let batch = r#"[{"n":"pageview","u":"https://example.com/","s":"example.com","v":"vrevoff1","w":1440}]"#;
+        assert_eq!(post(&state, batch, UA).await, StatusCode::ACCEPTED);
+        let page = |uri: &'static str| {
+            let (state, cookie) = (state.clone(), cookie.clone());
+            async move { body_text(call(&state, get(uri, Some(&cookie))).await).await }
+        };
+        let send = |uri: &'static str, body: &'static str| {
+            let (state, cookie) = (state.clone(), cookie.clone());
+            async move { call(&state, form(uri, body.into(), Some(&cookie))).await }
+        };
+        let shown = |dash: &str| {
+            [
+                r#"<span class="k">Revenue</span>"#,
+                ">Paying customers</a>",
+                r#"<a href="/app/example.com/payments""#,
+            ]
+            .map(|s| dash.contains(s))
+        };
+        assert_eq!(shown(&page("/app/example.com").await), [true; 3]);
+        send("/app/example.com/setup/revenue", "track=no").await;
+        let dash = page("/app/example.com").await;
+        assert_eq!(shown(&dash), [false; 3], "revenue off");
+        assert!(dash.contains(r#"<span class="k">Visitors</span>"#));
+        let script = page("/app/example.com/setup/script").await;
+        assert!(!script.contains("Payments</li>") && !script.contains("Checkout</li>"));
+        send("/app/example.com/settings/revenue", "track_revenue=on").await;
+        assert_eq!(shown(&page("/app/example.com").await), [true; 3]);
+        assert!(
+            page("/app/example.com/setup/script")
+                .await
+                .contains("Checkout</li>")
+        );
+    }
+
+    #[tokio::test]
+    async fn revenue_choice_hides_and_brings_back_payment_prompts() {
+        let (_dir, state, _store) = setup().await;
+        let cookie = sign_in(&state, "me%40example.com").await;
+        let page = |uri: &'static str| {
+            let (state, cookie) = (state.clone(), cookie.clone());
+            async move { body_text(call(&state, get(uri, Some(&cookie))).await).await }
+        };
+        let send = |uri: &'static str, body: &'static str| {
+            let (state, cookie) = (state.clone(), cookie.clone());
+            async move {
+                let res = call(&state, form(uri, body.into(), Some(&cookie))).await;
+                res.headers()["location"].to_str().unwrap().to_string()
+            }
+        };
+        let connect = r#"href="/app/example.com/setup/payments">Connect</a>"#;
+        assert!(
+            page("/app/example.com/setup/script")
+                .await
+                .contains(r#"href="/app/example.com/setup/revenue" data-stack-next>Continue</a>"#)
+        );
+        assert!(page("/app/example.com").await.contains(connect));
+        let ask = page("/app/example.com/setup/revenue").await;
+        assert!(ask.contains("Track revenue?"));
+        assert!(
+            ask.contains(r#"value="yes" checked"#),
+            "existing sites default to yes"
+        );
+        assert_eq!(
+            send("/app/example.com/setup/revenue", "track=no").await,
+            "/app/example.com"
+        );
+        let dash = page("/app/example.com").await;
+        assert!(!dash.contains(connect) && !dash.contains("Payments not connected"));
+        assert!(!dash.contains("Link checkout"));
+        let settings = page("/app/example.com/settings").await;
+        assert!(settings.contains(r#"id="track_revenue" name="track_revenue"><span>"#));
+        assert_eq!(
+            send("/app/example.com/settings/revenue", "track_revenue=on").await,
+            "/app/example.com/setup/payments"
+        );
+        assert!(page("/app/example.com").await.contains(connect));
+        assert_eq!(
+            send(
+                "/app/example.com/setup/revenue",
+                "track=yes&provider=paddle"
+            )
+            .await,
+            "/app/example.com/setup/payments?provider=paddle"
         );
     }
 
@@ -4277,6 +4367,14 @@ mod tests {
         assert_eq!(tick().await.unwrap(), 0, "never twice");
         let batch = r#"[{"n":"pageview","u":"https://example.com/","s":"example.com","v":"vsetup01","w":1440}]"#;
         assert_eq!(post(&state, batch, UA).await, StatusCode::ACCEPTED);
+        let revenue = |on: bool| {
+            sqlx::query("UPDATE sites SET track_revenue = ?")
+                .bind(on)
+                .execute(&state.db)
+        };
+        revenue(false).await.unwrap();
+        assert_eq!(tick().await.unwrap(), 0, "no payments reminder when off");
+        revenue(true).await.unwrap();
         assert_eq!(
             tick().await.unwrap(),
             1,
@@ -4748,7 +4846,7 @@ mod tests {
         let monday = seed_last_week(&store, &site);
         crate::sync::rebuild_attribution(&state, Some(&site)).await;
         let s: crate::sites::Site = sqlx::query_as(
-            "SELECT id, domain, timezone, cookieless, same_visit, return_minutes, sample_data, ignore_ips FROM sites WHERE id = ?",
+            "SELECT id, domain, timezone, cookieless, same_visit, return_minutes, sample_data, ignore_ips, track_revenue FROM sites WHERE id = ?",
         )
         .bind(&site)
         .fetch_one(&state.db)

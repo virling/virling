@@ -3,7 +3,9 @@
   <ol class="stepper" aria-label="Setup progress">
     {% let steps = [(1, "Site", step > 1, "settings"), (2, "Script", done.script, "setup/script"), (3, "Payments", done.payments, "setup/payments"), (4, "Checkout", false, "setup/checkout")] %}
     {% for (n, name, finished, path) in steps %}
+    {% if *n < 3 || !done.skip || step == *n %}
     <li class="{% if step == *n %}on{% else if *finished %}done{% endif %}"{% if step == *n %} aria-current="step"{% endif %}>{% if *finished && step != *n && !domain.is_empty() %}<a href="/app/{{ domain }}/{{ path }}"><span>&#10003;</span>{{ name }}<span class="sr"> (done)</span></a>{% else %}<span>{% if *finished %}&#10003;{% else %}{{ n }}{% endif %}</span>{{ name }}{% endif %}</li>
+    {% endif %}
     {% endfor %}
   </ol>
   <form method="post" action="/logout"><button class="btn ghost" type="submit">Sign out</button></form>

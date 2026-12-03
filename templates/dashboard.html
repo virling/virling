@@ -5,7 +5,7 @@
 <header class="d3-head">
   <h1>{{ title }}</h1>
   <a class="d3-pill" href="{{ live_href }}" title="Visitors with the site open now" id="d3-live" data-sync><i class="d3-dot{% if shell.live == 0 %} idle{% endif %}"></i>{{ shell.live }} online</a>
-  <button type="button" class="d3-pill d3-match{% if !matching.connected %} off{% endif %}" title="Payments credited to the visit that brought them" data-toggle="match" aria-controls="match" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>{% if !matching.bold.is_empty() %}<b>{{ matching.bold }}</b>{% endif %}{{ matching.label }}</button>
+  {% if matching.connected || shell.revenue %}<button type="button" class="d3-pill d3-match{% if !matching.connected %} off{% endif %}" title="Payments credited to the visit that brought them" data-toggle="match" aria-controls="match" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>{% if !matching.bold.is_empty() %}<b>{{ matching.bold }}</b>{% endif %}{{ matching.label }}</button>{% endif %}
   {% if view == "" || !chips.is_empty() || !segments.is_empty() %}
 <div class="d3-filter fbar">
   <nav class="views" aria-label="Views">{% for t in quick %}<a href="{{ t.href }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}{% for t in segments %}<a class="mine{% if t.on %} on{% endif %}" href="{{ t.href }}"{% if t.on %} aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}</nav>
@@ -221,7 +221,7 @@
 <section class="d3-card d3-pay" id="pay" data-sync data-rows data-total="{{ pv.rows.len() }}" data-offset="0">
   <div class="d3-sec-head pad"><h2>Latest payments</h2>{% if pv.total > 0 %}<a class="d3-link" href="{{ pv.all_href }}">All {{ crate::dashboard::plural(*pv.total, "payment") }}</a>{% endif %}</div>
   {% if pv.rows.is_empty() %}
-  {% if !matching.connected %}<div class="d3-empty line"><b>No payments yet</b><span>Connect a payment provider and Virling backfills the last 90 days, then matches every new payment to the visit that led to it.</span><a class="d3-btn" href="{{ pv.connect_href }}">Connect payments</a></div>
+  {% if !matching.connected && shell.revenue %}<div class="d3-empty line"><b>No payments yet</b><span>Connect a payment provider and Virling backfills the last 90 days, then matches every new payment to the visit that led to it.</span><a class="d3-btn" href="{{ pv.connect_href }}">Connect payments</a></div>
   {% else if matching.syncing %}<div class="d3-empty line"><b>Syncing payments…</b><span>Importing the last 90 days. Payments show up here with the visits that led to them.</span></div>
   {% else %}<div class="d3-empty line"><b>$0, no payments in this range</b><span>New payments show up here with the visits that led to them.</span></div>{% endif %}
   {% else %}

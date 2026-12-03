@@ -189,6 +189,8 @@ pub async fn create_site(
 pub struct Done {
     script: bool,
     payments: bool,
+    /// The owner chose not to track revenue and nothing is connected, which hides the payment steps.
+    skip: bool,
 }
 
 async fn done(state: &AppState, site: &Site) -> Done {
@@ -204,7 +206,11 @@ async fn done(state: &AppState, site: &Site) -> Done {
             .fetch_one(&state.db)
             .await
             .is_ok_and(|n| n > 0);
-    Done { script, payments }
+    Done {
+        script,
+        payments,
+        skip: !site.track_revenue && !payments,
+    }
 }
 
 async fn owned_site(state: &AppState, account: &Account, domain: &str) -> Option<Site> {
@@ -325,6 +331,78 @@ pub async fn latest_event(
             StatusCode::SERVICE_UNAVAILABLE.into_response()
         }
     }
+}
+
+#[derive(Template)]
+#[template(path = "setup_revenue.html")]
+struct RevenueStep {
+    step: u8,
+    done: Done,
+    domain: String,
+    track: bool,
+    /// The provider read from the live site, passed on to the payments step.
+    provider: &'static str,
+}
+
+pub async fn revenue_step(
+    State(state): State<AppState>,
+    account: Account,
+    Path(domain): Path<String>,
+    Query(q): Query<ProviderQuery>,
+) -> Response {
+    let Some(site) = owned_site(&state, &account, &domain).await else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    render(RevenueStep {
+        step: 3,
+        done: done(&state, &site).await,
+        track: site.track_revenue,
+        provider: q
+            .provider
+            .as_deref()
+            .and_then(Provider::parse)
+            .map_or("", |p| p.as_str()),
+        domain: site.domain,
+    })
+}
+
+#[derive(Deserialize)]
+pub struct RevenueInput {
+    track: Option<String>,
+    provider: Option<String>,
+}
+
+/// Saves whether the site tracks revenue; no goes straight to the dashboard.
+pub async fn save_revenue(
+    State(state): State<AppState>,
+    account: Account,
+    Path(domain): Path<String>,
+    Form(input): Form<RevenueInput>,
+) -> Response {
+    let Some(site) = owned_site(&state, &account, &domain).await else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let track = input.track.as_deref() != Some("no");
+    if let Err(err) = sqlx::query("UPDATE sites SET track_revenue = ? WHERE id = ?")
+        .bind(track)
+        .bind(&site.id)
+        .execute(&state.db)
+        .await
+    {
+        tracing::error!(%err, "saving revenue tracking failed");
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    }
+    state.sites.invalidate(&site.domain);
+    if !track {
+        return Redirect::to(&sites::app_path(&site.domain, "dashboard")).into_response();
+    }
+    let provider = input.provider.as_deref().and_then(Provider::parse);
+    let page = sites::app_path(&site.domain, "setup/payments");
+    Redirect::to(&match provider {
+        Some(p) => format!("{page}?provider={}", p.as_str()),
+        None => page,
+    })
+    .into_response()
 }
 
 pub struct ProviderCard {

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+{% include "_head.html" %}
+<title>Track revenue · Virling</title>
+</head>
+<body>
+{% include "_steps.html" %}
+<main class="step-main">
+  <div class="step-box">
+    <div>
+      <h1>Track revenue?</h1>
+      <p class="lead">Connect your payment provider and Virling credits each payment to the visit that brought it. Without it, <b>{{ domain }}</b> still gets the full traffic dashboard.</p>
+    </div>
+    <div class="step-body">
+    <form method="post" action="/app/{{ domain }}/setup/revenue" class="stack" style="gap:20px" id="revenue">
+      <input type="hidden" name="provider" value="{{ provider }}">
+      <fieldset class="cards">
+        <legend class="sr">Track revenue</legend>
+        <label class="card">
+          <input type="radio" name="track" value="yes"{% if track %} checked{% endif %}>
+          <b>Yes, track revenue</b>
+          <span>Connect payments, then link checkout to visits</span>
+        </label>
+        <label class="card">
+          <input type="radio" name="track" value="no"{% if !track %} checked{% endif %}>
+          <b>No, only traffic</b>
+          <span>Go straight to the dashboard. Turn it on later in Settings.</span>
+        </label>
+      </fieldset>
+    </form>
+    <div class="actions">
+      <a class="btn ghost" href="/app/{{ domain }}/setup/script">Back</a>
+      <button class="btn lg" type="submit" form="revenue">Continue</button>
+    </div>
+    </div>
+  </div>
+</main>
+<script src="/assets/app.js?v={{ crate::assets::asset_v() }}"></script>
+</body>
+</html>

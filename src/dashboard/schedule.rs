@@ -224,6 +224,7 @@ pub async fn tick(state: &AppState, now: OffsetDateTime) -> anyhow::Result<usize
             return_minutes: 5,
             sample_data: false,
             ignore_ips: String::new(),
+            track_revenue: true,
         };
         let s = Schedule {
             on: true,

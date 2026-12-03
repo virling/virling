@@ -107,6 +107,14 @@
 </section>
 <section class="set-sec" id="payments">
 <div class="set-intro"><h2>Payment connections</h2><p class="muted">Providers Virling syncs payments from with a read-only key.</p></div>
+<form class="card" method="post" action="/app/{{ shell.domain }}/settings/revenue">
+  <div class="setting">
+    <div><b><label for="track_revenue">Track revenue</label></b><span class="muted">Connect a payment provider and each payment is credited to the visit that brought it. Off hides the Connect payments prompts and setup steps. The traffic dashboard stays the same.</span></div>
+    <label class="switch"><input type="checkbox" role="switch" id="track_revenue" name="track_revenue"{% if shell.revenue %} checked{% endif %}><span></span><span class="sr">Track revenue</span></label>
+  </div>
+  <div class="actions end"><button class="btn" type="submit">Save</button></div>
+</form>
+{% if shell.revenue || !connections.is_empty() %}
 <div class="card">
   <div class="card-head"><span class="muted">{% if connections.is_empty() %}Nothing connected{% else %}{{ connections.len() }} connected{% endif %}</span><a class="btn secondary" href="/app/{{ shell.domain }}/setup/payments">Connect a provider</a></div>
   {% for c in connections %}
@@ -133,6 +141,7 @@
   {% endfor %}
   {% if connections.is_empty() %}<p class="empty">No payment provider connected yet.</p>{% endif %}
 </div>
+{% endif %}
 </section>
 <section class="set-sec" id="alerts">
 <div class="set-intro"><h2>Email alerts</h2><p class="muted">Emails go to {{ shell.email }}. Get one for each new sale with where the visitor came from, and a summary of yesterday each day at the hour you pick, in the time zone of {{ shell.domain }}.</p></div>
