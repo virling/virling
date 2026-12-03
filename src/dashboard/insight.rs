@@ -184,6 +184,10 @@ pub fn summary(
 /// One Worth knowing card: a short title, a sentence, and the filter that shows the visitors behind it.
 #[derive(Debug, PartialEq)]
 pub struct Card {
+    /// The number the card is about, shown large: "41%", "4.7x", "$359".
+    pub(super) key: String,
+    /// "good" for good news, "warn" for something to fix.
+    pub(super) tone: &'static str,
     pub(super) title: String,
     pub(super) text: String,
     pub(super) link: String,
@@ -209,6 +213,8 @@ pub fn cards(
     if let Some(c) = ai_channel.or_else(|| top_channel(channels)) {
         let ai = ai_channel.is_some();
         out.push(Card {
+            key: pct(c.revenue_usd, t.revenue_usd),
+            tone: "good",
             title: format!(
                 "{} brings {} of revenue",
                 if ai { "AI" } else { c.label.as_str() },
@@ -230,6 +236,8 @@ pub fn cards(
     }
     if let Some(b) = best_ai(ai, avg).filter(|_| ai_channel.is_some()) {
         out.push(Card {
+            key: times(b.per_visitor() / avg),
+            tone: "good",
             title: format!(
                 "{} visitors are worth {}",
                 b.name,
@@ -246,6 +254,8 @@ pub fn cards(
         });
     } else if let Some((r, pv)) = best_channel(channels, avg) {
         out.push(Card {
+            key: times(pv / avg),
+            tone: "good",
             title: format!("{} visitors are worth {}", r.label, times(pv / avg)),
             text: format!(
                 "A visitor from {} brings {}, against your average of {}.",
@@ -260,6 +270,8 @@ pub fn cards(
     let fix = cheapest_fix(t, landing, avg);
     if let Some((r, x)) = fix {
         out.push(Card {
+            key: format!("{x:.1}x"),
+            tone: "warn",
             title: format!("{} is your cheapest fix", page_name(r)),
             text: format!(
                 "It gets {} visitors but earns {x:.1}x the average per visitor.",
@@ -276,6 +288,8 @@ pub fn cards(
         .filter(|r| fix.is_none_or(|(f, _)| f.key != r.key));
     if let Some(r) = top {
         out.push(Card {
+            key: money(r.revenue_usd),
+            tone: "good",
             title: format!("{} earns the most", page_name(r)),
             text: format!(
                 "Visits that start there brought {}, {} of your revenue.",

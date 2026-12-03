@@ -162,6 +162,10 @@ pub struct ChartPanel {
 
 /// A plain-language finding with a link to the visitors behind it.
 pub struct WorthCard {
+    key: String,
+    tone: &'static str,
+    /// A page path the title starts with, shown apart so it can be cut short.
+    subject: String,
     title: String,
     text: String,
     link: String,
@@ -1468,11 +1472,22 @@ async fn page(
                     &report.landing_pages,
                 )
                 .into_iter()
-                .map(|c| WorthCard {
-                    href: filter_href(&[(c.filter.0, c.filter.1)]),
-                    title: c.title,
-                    text: c.text,
-                    link: c.link,
+                .map(|c| {
+                    let (subject, title) = match c.title.split_once(' ') {
+                        Some((path, rest)) if path.starts_with('/') => {
+                            (path.to_string(), rest.to_string())
+                        }
+                        _ => (String::new(), c.title),
+                    };
+                    WorthCard {
+                        href: filter_href(&[(c.filter.0, c.filter.1)]),
+                        key: c.key,
+                        tone: c.tone,
+                        subject,
+                        title,
+                        text: c.text,
+                        link: c.link,
+                    }
                 })
                 .collect();
             }
