@@ -19,7 +19,7 @@ pub const SELFHOST: Copy = Copy {
         "Early access to the self-host binary and hosted Virling.",
         "You pick: run it yourself for free, or let us host it.",
     ],
-    offer: "Self-hosting is free forever. Hosted is $19/month; the first 50 customers pay $9/month for life.",
+    offer: "Self-hosting is free forever. Hosted is $9/month.",
     question: "What do you use for analytics today, and how do you figure out which channel made you money?",
 };
 
@@ -32,7 +32,7 @@ pub const AGENCY: Copy = Copy {
         "We set up your first client together, about ten minutes.",
         "Your first branded report goes out the next Monday.",
     ],
-    offer: "Founding price: $29 a month instead of $79, for life, for the first 50 agencies.",
+    offer: "The Agency plan is $39 a month, with a team of 3 included.",
     question: "How many clients do you report to, and what do those reports show today?",
 };
 
