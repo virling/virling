@@ -189,6 +189,8 @@ pub async fn create_site(
 pub struct Done {
     script: bool,
     payments: bool,
+    /// The owner chose not to track revenue and nothing is connected, which hides the payment steps.
+    skip: bool,
 }
 
 async fn done(state: &AppState, site: &Site) -> Done {
@@ -204,7 +206,11 @@ async fn done(state: &AppState, site: &Site) -> Done {
             .fetch_one(&state.db)
             .await
             .is_ok_and(|n| n > 0);
-    Done { script, payments }
+    Done {
+        script,
+        payments,
+        skip: !site.track_revenue && !payments,
+    }
 }
 
 async fn owned_site(state: &AppState, account: &Account, domain: &str) -> Option<Site> {

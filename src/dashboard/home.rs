@@ -1290,6 +1290,9 @@ async fn page(
         retention: None,
         shell,
     };
+    if !ctx.site.track_revenue && !page.matching.connected {
+        page.quick.retain(|o| o.label != "Paying customers");
+    }
     match data {
         Data::Overview(report, tabs, hours, avg, sources) => {
             let setup = &report.setup;
@@ -1504,9 +1507,8 @@ async fn page(
                 _ => ("in this range", day(from)),
             };
             if !ctx.site.track_revenue && !page.matching.connected {
-                for k in page.kpis.iter_mut().filter(|k| k.label == "Revenue") {
-                    k.note = "revenue tracking is off".into();
-                }
+                page.kpis
+                    .retain(|k| matches!(k.label, "Visitors" | "Avg visit time"));
             }
             if cur.visitors == 0 && cur.payments > 0 {
                 for k in page

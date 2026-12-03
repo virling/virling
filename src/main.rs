@@ -2190,6 +2190,40 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn revenue_off_hides_revenue_cards_tabs_and_steps() {
+        let (_dir, state, _store) = setup().await;
+        let cookie = sign_in(&state, "me%40example.com").await;
+        let batch = r#"[{"n":"pageview","u":"https://example.com/","s":"example.com","v":"vrevoff1","w":1440}]"#;
+        assert_eq!(post(&state, batch, UA).await, StatusCode::ACCEPTED);
+        let page = |uri: &'static str| {
+            let (state, cookie) = (state.clone(), cookie.clone());
+            async move { body_text(call(&state, get(uri, Some(&cookie))).await).await }
+        };
+        let send = |uri: &'static str, body: &'static str| {
+            let (state, cookie) = (state.clone(), cookie.clone());
+            async move { call(&state, form(uri, body.into(), Some(&cookie))).await }
+        };
+        let shown = |dash: &str| {
+            [
+                r#"<span class="k">Revenue</span>"#,
+                ">Paying customers</a>",
+                r#"<a href="/app/example.com/payments""#,
+            ]
+            .map(|s| dash.contains(s))
+        };
+        assert_eq!(shown(&page("/app/example.com").await), [true; 3]);
+        send("/app/example.com/setup/revenue", "track=no").await;
+        let dash = page("/app/example.com").await;
+        assert_eq!(shown(&dash), [false; 3], "revenue off");
+        assert!(dash.contains(r#"<span class="k">Visitors</span>"#));
+        let script = page("/app/example.com/setup/script").await;
+        assert!(!script.contains("Payments</li>") && !script.contains("Checkout</li>"));
+        send("/app/example.com/settings/revenue", "track_revenue=on").await;
+        assert_eq!(shown(&page("/app/example.com").await), [true; 3]);
+        assert!(page("/app/example.com/setup/script").await.contains("Checkout</li>"));
+    }
+
+    #[tokio::test]
     async fn revenue_choice_hides_and_brings_back_payment_prompts() {
         let (_dir, state, _store) = setup().await;
         let cookie = sign_in(&state, "me%40example.com").await;
