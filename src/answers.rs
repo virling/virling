@@ -129,11 +129,11 @@ impl Assistant {
         }
     }
 
-    /// Estimated USD per question through OpenRouter, from its list prices.
+    /// Estimated USD per question through OpenRouter, used only to check the budget before asking.
     pub fn router_cost(self) -> f64 {
         match self {
-            Assistant::ChatGpt | Assistant::Claude => 0.011,
-            Assistant::Perplexity => 0.006,
+            Assistant::ChatGpt | Assistant::Claude => 0.012,
+            Assistant::Perplexity => 0.008,
             Assistant::Gemini => 0.016,
         }
     }
@@ -148,7 +148,7 @@ impl Assistant {
         };
         let mut body = json!({
             "model": self.router_model(),
-            "max_tokens": 1200,
+            "max_tokens": MAX_TOKENS,
             "messages": [{ "role": "user", "content": question }],
             "provider": { "only": [provider] },
         });
@@ -156,7 +156,9 @@ impl Assistant {
             body["reasoning"] = reasoning;
         }
         // Perplexity models always search; the tool would add a second search that is not theirs.
-        if self != Assistant::Perplexity {
+        if self == Assistant::Perplexity {
+            body["web_search_options"] = json!({ "search_context_size": "low" });
+        } else {
             body["tools"] = json!([{
                 "type": "openrouter:web_search",
                 "parameters": { "engine": "native", "max_uses": 1 },
@@ -216,7 +218,7 @@ impl Assistant {
                     "reasoning": { "effort": "none" },
                     "tools": [{ "type": "web_search", "search_context_size": "low" }],
                     "tool_choice": "required",
-                    "max_output_tokens": 1200,
+                    "max_output_tokens": MAX_TOKENS,
                     "input": question,
                 })),
             Assistant::Claude => http
@@ -225,7 +227,7 @@ impl Assistant {
                 .header("anthropic-version", "2023-06-01")
                 .json(&json!({
                     "model": self.model(),
-                    "max_tokens": 1200,
+                    "max_tokens": MAX_TOKENS,
                     "thinking": { "type": "disabled" },
                     "messages": [{ "role": "user", "content": question }],
                     "tools": [{ "type": "web_search_20250305", "name": "web_search", "max_uses": 1 }],
@@ -243,6 +245,7 @@ impl Assistant {
                 .json(&json!({
                     "contents": [{ "parts": [{ "text": question }] }],
                     "tools": [{ "google_search": {} }],
+                    "generationConfig": { "maxOutputTokens": MAX_TOKENS },
                 })),
         };
         let res = req.timeout(Duration::from_secs(120)).send().await?;
@@ -318,11 +321,16 @@ impl Assistant {
     }
 }
 
+/// Output cap per answer; answers are read for names and links, not length.
+const MAX_TOKENS: u32 = 600;
+
 #[derive(Debug, Default, PartialEq)]
 pub struct Reply {
     pub text: String,
     /// Cited URLs, or bare hosts when the provider gives no URL.
     pub urls: Vec<String>,
+    /// USD the router billed for the answer, when it says.
+    pub cost: Option<f64>,
 }
 
 impl Reply {
@@ -347,6 +355,7 @@ impl Reply {
         for c in list(&v["citations"]) {
             r.push(&c);
         }
+        r.cost = v["usage"]["cost"].as_f64();
         r
     }
 
@@ -1013,6 +1022,7 @@ async fn cached(db: &SqlitePool, day: i64, a: Assistant, q: &str) -> sqlx::Resul
     Ok(row.map(|(text, urls)| Reply {
         text,
         urls: serde_json::from_str(&urls).unwrap_or_default(),
+        cost: None,
     }))
 }
 
@@ -1051,8 +1061,9 @@ async fn ask_all(
                     match a.ask(&state.http, &url, &key, &q, router).await {
                         Ok(r) => {
                             asked += 1;
-                            cost += price;
-                            add_spend(&state.db, price).await?;
+                            let usd = r.cost.unwrap_or(price);
+                            cost += usd;
+                            add_spend(&state.db, usd).await?;
                             sqlx::query(
                                 "INSERT OR REPLACE INTO ai_replies (day, provider, question, text, urls) VALUES (?, ?, ?, ?, ?)",
                             )
@@ -1101,7 +1112,7 @@ async fn ask_all(
         site = %site_id,
         asked,
         reused,
-        est_usd = cost,
+        usd = cost,
         month_usd,
         "AI answers run done"
     );
@@ -1405,6 +1416,15 @@ mod tests {
     }
 
     #[test]
+    fn router_replies_carry_the_billed_cost() {
+        assert_eq!(
+            Reply::router(&fixture("openrouter-sonar")).cost,
+            Some(0.005116)
+        );
+        assert_eq!(Reply::router(&json!({ "choices": [] })).cost, None);
+    }
+
+    #[test]
     fn openrouter_answers_are_read() {
         let read = |file: &str| {
             let reply = Reply::router(&fixture(file));
@@ -1426,7 +1446,7 @@ mod tests {
     fn mentions_are_whole_words() {
         let r = |t: &str| Reply {
             text: t.into(),
-            urls: Vec::new(),
+            ..Reply::default()
         };
         let n = names("Tallybird, Tally Bird", DOMAIN);
         assert!(!analyze(&r("Try tallybirds or Tallybirdy."), &n, DOMAIN).mentioned);
@@ -1610,8 +1630,10 @@ mod tests {
                 .find(|b| b["model"] == a.router_model())
                 .unwrap();
             assert_eq!(b["provider"]["only"].as_array().unwrap().len(), 1);
+            assert_eq!(b["max_tokens"], MAX_TOKENS);
             if a == Assistant::Perplexity {
                 assert!(b["tools"].is_null(), "Perplexity searches by itself");
+                assert_eq!(b["web_search_options"]["search_context_size"], "low");
             } else {
                 assert_eq!(b["tools"][0]["type"], "openrouter:web_search");
                 assert_eq!(b["tools"][0]["parameters"]["engine"], "native");
@@ -1622,7 +1644,11 @@ mod tests {
         assert_eq!(t.len(), 4);
         assert!(t.iter().all(|r| r.1.answers == 5));
         let spent_once = spent(db).await.unwrap();
-        assert!((spent_once - 0.22).abs() < 1e-9, "{spent_once}");
+        let billed = 2.0 * 0.0104735 + 0.005116 + 0.0141478;
+        assert!(
+            (spent_once - 5.0 * billed).abs() < 1e-9,
+            "the budget counts what the router billed: {spent_once}"
+        );
 
         save_key(state, &site, ROUTER, "sk-or-wrong").await.unwrap();
         let fresh: Vec<String> = (1..=5).map(|i| format!("Wrong {i}?")).collect();
