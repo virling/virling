@@ -1,0 +1,48 @@
+{
+  "name": "virling-tracker",
+  "version": "0.1.0",
+  "description": "Load the Virling tracking script, send goals and identify visitors, with TypeScript types and a React component.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./react": {
+      "types": "./react.d.ts",
+      "default": "./react.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "react.js",
+    "react.d.ts"
+  ],
+  "sideEffects": false,
+  "peerDependencies": {
+    "react": ">=16.8"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "test": "node --test test/tracker.test.js"
+  },
+  "license": "AGPL-3.0",
+  "homepage": "https://virling.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/virling/virling.git",
+    "directory": "npm/virling-tracker"
+  },
+  "keywords": [
+    "analytics",
+    "revenue",
+    "attribution",
+    "react",
+    "tracking"
+  ]
+}

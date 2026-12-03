@@ -101,6 +101,8 @@ pub struct ReadView {
     pub ended: String,
     pub buyers: (String, String),
     pub others: (String, String),
+    /// Scroll, to end, buyers scroll and others scroll against each column's top, in percent.
+    pub w: [f64; 4],
 }
 
 fn seconds(s: f64) -> String {
@@ -125,6 +127,20 @@ pub fn card(rows: &[ReadRow], on_buyers: bool, tabs: (String, String)) -> Option
         return None;
     }
     let buyers = rows.iter().any(|r| r.buyers.is_some());
+    let cols = |r: &ReadRow| {
+        [
+            r.all.scroll,
+            r.all.ended,
+            r.buyers.as_ref().map_or(0.0, |d| d.scroll),
+            r.others.as_ref().map_or(0.0, |d| d.scroll),
+        ]
+    };
+    let mut top = [0.0f64; 4];
+    for r in rows {
+        for (t, v) in top.iter_mut().zip(cols(r)) {
+            *t = t.max(v);
+        }
+    }
     Some(ReadCard {
         rows: rows
             .iter()
@@ -136,6 +152,13 @@ pub fn card(rows: &[ReadRow], on_buyers: bool, tabs: (String, String)) -> Option
                 ended: format!("{:.0}%", r.all.ended),
                 buyers: pair(&r.buyers),
                 others: pair(&r.others),
+                w: std::array::from_fn(|i| {
+                    if top[i] > 0.0 {
+                        cols(r)[i] / top[i] * 100.0
+                    } else {
+                        0.0
+                    }
+                }),
             })
             .collect(),
         buyers,

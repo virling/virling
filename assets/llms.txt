@@ -4,14 +4,14 @@
 
 Virling answers questions like: which channel brought the most revenue this month, did a launch or a Reddit post make money or just traffic, what is a visitor from each source worth, and which visits did a paying customer have before they paid.
 
-Releases are on GitHub and can be self-hosted today. Hosted plans start with a 14-day free trial at https://app.virling.com/login: Personal $19 a month and Agency $79 a month, with the first 50 customers of each plan paying $9 and $29 for life.
+Releases are on GitHub and can be self-hosted today. Hosted plans start with a 14-day free trial at https://app.virling.com/login: Personal $9 a month and Agency $39 a month.
 
 Every page on virling.com also has a Markdown copy at its address plus .md, such as https://virling.com/pricing.md, and https://virling.com/index.md for the home page.
 
 ## Product
 
 - [Home](https://virling.com/): what Virling does, how attribution works, and the self-host spec
-- [Pricing](https://virling.com/pricing): free to self-host; hosted Personal $19 and Agency $79 a month after a 14-day free trial, founding price $9 and $29 for the first 50 customers of each plan
+- [Pricing](https://virling.com/pricing): free to self-host; hosted Personal $9 and Agency $39 a month after a 14-day free trial
 - [Self-host](https://virling.com/self-host): one Rust binary with embedded storage for Linux, macOS or Docker, free under AGPLv3
 - [For agencies](https://virling.com/agency): weekly branded reports that show each client which channels brought paying customers
 - [Integrations](https://virling.com/integrations): one page per payment provider, for Stripe, Paddle, Shopify, WooCommerce, Dodo Payments, Polar, LemonSqueezy, Creem and RevenueCat
@@ -135,7 +135,7 @@ Every page on virling.com also has a Markdown copy at its address plus .md, such
 - [About Virling](https://virling.com/about): who builds it, why it exists, how it is built and how to reach us
 - [Privacy policy](https://virling.com/privacy): what Virling collects, the cookie, payment and AI data, the MCP server, and how to ask for deletion
 - [Terms of service](https://virling.com/terms): the rules for using the hosted service
-- [Refund and cancellation](https://virling.com/refunds): 14-day trial, how to cancel, no refunds after the trial, founding price
+- [Refund and cancellation](https://virling.com/refunds): 14-day trial, how to cancel, no refunds after the trial, what founding customers pay
 
 ## Integrations
 

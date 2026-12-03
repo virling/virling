@@ -49,8 +49,11 @@
 </div>
 {% macro trend(a) %}{% if !a.spark.is_empty() %}<div class="d3-trend"><span>AI share of revenue</span><svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="{{ a.spark }}" fill="none" stroke="currentColor" style="color:var(--revenue)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg></div>{% endif %}{% endmacro %}
 {% macro tabcard(c) %}
-  <div class="d3-card d3-bc" id="{{ c.key }}">
-    <div class="d3-bc-head"><h2>{{ c.title }}</h2><nav class="d3-tabs" aria-label="{{ c.label }}">{% for t in c.tabs %}<a href="{{ t.href }}" data-tab="{{ c.key }}-p{{ loop.index0 }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}</nav></div>
+  <div class="d3-card d3-bc d3-box" id="{{ c.key }}">
+    <div class="d3-box-head"><h2>{{ c.title }}{% for p in c.panels %}{% if !p.foot.is_empty() %}{% call d3::info(p.foot, "{}-p{}"|format(c.key, loop.index0), p.on) %}{% endcall %}{% endif %}{% endfor %}</h2>
+      <div class="d3-box-acts"><nav class="d3-seg" aria-label="{{ c.label }}">{% for t in c.tabs %}<a href="{{ t.href }}" data-tab="{{ c.key }}-p{{ loop.index0 }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}</nav>
+      {% if c.openable() || !c.share().is_empty() || !c.new_link().is_empty() %}<div class="menu-wrap d3-dots">{% call d3::dots() %}{% endcall %}<div class="menu right" hidden>{% if c.openable() %}<button type="button" data-expand-all>Expand all</button>{% endif %}{% if !c.share().is_empty() %}<a href="{{ c.share() }}">Share card</a>{% endif %}{% if !c.new_link().is_empty() %}<button type="button" data-open="new-link">New tracked link</button>{% endif %}</div></div>{% endif %}</div>
+    </div>
     {% for p in c.panels %}
     <div class="d3-panel{% if p.timed %} timed{% endif %}{% if !p.revenue %} norev{% endif %}" id="{{ c.key }}-p{{ loop.index0 }}" data-card{% if !p.on %} hidden{% endif %}>
     {% if let Some(g) = p.grid %}
@@ -60,7 +63,7 @@
       {% for r in g.rows %}<span class="dy">{{ r.day }}</span>{% for c in r.cells %}<i class="{{ c.class }}" title="{{ c.tip }}"></i>{% endfor %}{% endfor %}
     </div>
     {% else %}
-    <div class="d3-row th{% if p.refunds %} hasrf{% endif %}"><span>{{ p.head }}</span><span class="num v">Visitors</span><span class="num rv">Revenue</span><span class="num pv">Per visitor</span>{% if p.timed %}<span class="num tm">Visit time</span>{% endif %}{% if p.refunds %}<span class="num rf" title="Payments refunded or lost in a dispute">Refunded</span>{% endif %}<span class="x"></span></div>
+    <div class="d3-row d3-br th{% if p.refunds %} hasrf{% endif %}"><span>{{ p.head }}</span><span class="num v">Visitors</span><span class="num rv">Revenue</span><span class="num pv">Per visitor</span>{% if p.timed %}<span class="num tm">Visit time</span>{% endif %}{% if p.refunds %}<span class="num rf" title="Payments refunded or lost in a dispute">Refunded</span>{% endif %}<span class="x"></span></div>
     {% if p.rows.is_empty() %}
     <div class="d3-empty"><b>{{ p.empty.0 }}</b><span>{{ p.empty.1 }}</span></div>
     {% endif %}
@@ -69,10 +72,12 @@
     {% if !r.kids.is_empty() %}<div class="d3-kids" id="{{ r.id }}" hidden>{% for k in r.kids %}{% call d3::row(k, p.timed) %}{% endcall %}{% endfor %}</div>{% endif %}
     {% endfor %}
     {% endif %}
-    <div class="d3-foot"><span>{{ p.foot }}</span>{% if p.rows.len() > 5 %}<button type="button" class="d3-link" data-show-all>Show all {{ p.rows.len() }}</button>{% endif %}{% if p.openable %}<button type="button" class="d3-link" data-expand-all>Expand all</button>{% endif %}{% if !p.share.is_empty() %}<a class="d3-link" href="{{ p.share }}">Share card</a>{% endif %}{% if !p.new_link.is_empty() %}<button type="button" class="d3-link" data-open="new-link">+ Tracked link</button>{% endif %}</div>
-    {% if !p.new_link.is_empty() %}
+    {% if p.rows.len() > 5 || !p.note.is_empty() %}<div class="d3-foot">{% if !p.note.is_empty() %}<span>{{ p.note }}</span>{% endif %}{% if p.rows.len() > 5 %}<button type="button" class="d3-link" data-show-all>Show all {{ p.rows.len() }}</button>{% endif %}</div>{% endif %}
+    </div>
+    {% endfor %}
+    {% if !c.new_link().is_empty() %}
     <dialog class="d3-dlg" id="new-link">
-      <form method="post" action="{{ p.new_link }}">
+      <form method="post" action="{{ c.new_link() }}">
         <h3>New tracked link</h3>
         <p class="muted">For places that hide where visitors came from, like newsletters, Discord or a QR code. Visits land in the right channel.</p>
         <fieldset class="d3-places"><legend>Where will you share it?</legend>
@@ -85,29 +90,30 @@
       </form>
     </dialog>
     {% endif %}
-    </div>
-    {% endfor %}
   </div>
 {% endmacro %}
 <section class="d3-stack" id="cards" data-sync>
 <div class="d3-cards">
   {% for c in cards %}{% if loop.index <= 2 %}{% call tabcard(c) %}{% endcall %}{% endif %}{% endfor %}
   {% if let Some(g) = goal_card %}
-  <div class="d3-card d3-bc" id="goals">
-    <div class="d3-bc-head"><h2>Goals</h2><nav class="d3-tabs" aria-label="Goals view">{% for t in g.tabs %}<a href="{{ t.href }}" data-tab="goals-p{{ loop.index0 }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}</nav></div>
+  <div class="d3-card d3-bc d3-box" id="goals">
+    <div class="d3-box-head"><h2>Goals{% if !g.foot.is_empty() %}{% call d3::info(g.foot, "", true) %}{% endcall %}{% endif %}</h2>
+      <div class="d3-box-acts"><nav class="d3-seg" aria-label="Goals view">{% for t in g.tabs %}<a href="{{ t.href }}" data-tab="goals-p{{ loop.index0 }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}</nav>
+      {% if !g.steps.is_empty() %}<div class="menu-wrap d3-dots">{% call d3::dots() %}{% endcall %}<div class="menu right" hidden><a href="{{ g.docs }}">Set up goals</a></div></div>{% endif %}</div>
+    </div>
     <div class="d3-panel" id="goals-p0" data-card{% if g.on_list %} hidden{% endif %}>
     {% if g.steps.is_empty() %}
     <div class="d3-empty"><b>No goals yet</b><span>Track signups and checkouts to see where visitors drop off.</span><a class="d3-link" href="{{ g.docs }}">Set up goals</a></div>
     {% else %}
     <div class="d3-row d3-goalrow th"><span>Step</span><span class="num">Visitors</span><span class="num">Of all</span></div>
     {% for r in g.steps %}
+    {% if !r.lost.is_empty() %}<div class="d3-drop" title="{{ r.drop }}">{{ r.lost }}</div>{% endif %}
     <div class="d3-row d3-goalrow">
-      <div class="nmw"><span class="nm"><span class="ic">{{ r.icon|safe }}</span><span class="tx"><b>{{ r.name }}</b>{% if !r.drop.is_empty() %}<span class="dn">{{ r.drop }}</span>{% endif %}</span></span></div>
+      <div class="nmw"><span class="nm"><span class="tx"><b>{{ r.name }}</b><i class="fb" style="--p:{{ "{:.1}"|format(r.width) }}%"></i></span></span></div>
       <span class="num rv">{{ r.count }}</span>
       <span class="num cv">{{ r.conv }}</span>
     </div>
     {% endfor %}
-    <div class="d3-foot"><span>{{ g.foot }}</span></div>
     {% endif %}
     </div>
     <div class="d3-panel" id="goals-p1" data-card{% if !g.on_list %} hidden{% endif %}>
@@ -122,17 +128,21 @@
       <span class="num rv">{{ r.per_visitor }}</span>
     </div>
     {% endfor %}
-    <div class="d3-foot"><span>{{ g.foot }}</span><a href="{{ g.docs }}">Setup</a></div>
     {% endif %}
     </div>
   </div>
   {% endif %}
   {% if let Some(a) = ai %}
-  <div class="d3-card d3-bc d3-ai d3-wide" id="ai">
-    <div class="d3-bc-head"><h2>AI</h2>{% if !a.rows.is_empty() %}<div class="d3-ai-cmp" aria-label="AI share of visitors and of revenue">
-      <span class="l">Visitors</span><span class="t"><i style="width:{{ "{:.1}"|format(a.visitors_share) }}%"></i></span><b>{{ "{:.0}"|format(a.visitors_share) }}%</b>
-      <span class="l">Revenue</span><span class="t rv"><i style="width:{{ "{:.1}"|format(a.revenue_share) }}%"></i></span><b>{{ "{:.0}"|format(a.revenue_share) }}%</b>
-    </div>{% endif %}<a class="d3-link" href="{{ a.docs }}">Setup</a><nav class="d3-tabs" aria-label="AI view">{% for t in a.tabs %}<a href="{{ t.href }}" data-tab="{{ t.panel }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}</nav></div>
+  <div class="d3-card d3-bc d3-box d3-ai d3-wide" id="ai">
+    <div class="d3-box-head"><h2>AI{% for t in a.tabs %}{% if t.panel == "ai-funnel" %}{% call d3::info("Crawled: pages read by its crawler. Named: answers that mention your site.", t.panel, t.on) %}{% endcall %}{% else if t.panel == "ai-answers" %}{% if let Some(n) = a.answers %}{% if !n.foot.is_empty() %}{% call d3::info(n.foot, t.panel, t.on) %}{% endcall %}{% endif %}{% endif %}{% endif %}{% endfor %}</h2>
+      <div class="d3-box-acts"><nav class="d3-seg" aria-label="AI view">{% for t in a.tabs %}<a href="{{ t.href }}" data-tab="{{ t.panel }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}</nav>
+      {% if !a.rows.is_empty() %}<div class="menu-wrap d3-dots">{% call d3::dots() %}{% endcall %}<div class="menu right" hidden><a href="{{ a.docs }}">Setup</a>{% if let Some(n) = a.answers %}{% if !n.link.is_empty() %}<a href="{{ n.settings }}">{{ n.link }}</a>{% endif %}{% endif %}</div></div>{% endif %}</div>
+    </div>
+    {% if !a.rows.is_empty() %}<div class="d3-ai-stats" aria-label="AI share of visitors and of revenue">
+      <span><span class="l">Visitors</span><span class="t"><i style="width:{{ "{:.1}"|format(a.visitors_share) }}%"></i></span><b>{{ "{:.0}"|format(a.visitors_share) }}%</b></span>
+      <span><span class="l">Revenue</span><span class="t rv"><i style="width:{{ "{:.1}"|format(a.revenue_share) }}%"></i></span><b>{{ "{:.0}"|format(a.revenue_share) }}%</b></span>
+      {% if !a.trend.is_empty() %}<span class="tr">{{ a.trend }}</span>{% endif %}
+    </div>{% endif %}
     {% for t in a.tabs %}{% if t.panel == "ai-crawls" %}
     <div class="d3-panel" id="ai-crawls"{% if !t.on %} hidden{% endif %}>
     {% if a.rows.is_empty() %}
@@ -153,7 +163,6 @@
     {% endfor %}
     {% if !a.crawled %}<p class="d3-hint">AI crawlers never run the script, so the pages they read are not counted yet. <a class="d3-link" href="{{ a.docs }}">Add the server snippet</a></p>{% endif %}
     {% call trend(a) %}{% endcall %}
-    <div class="d3-foot"><span>{{ a.trend }}</span></div>
     {% endif %}
     </div>
     {% else if t.panel == "ai-answers" %}
@@ -176,7 +185,6 @@
     </div>
     {% endfor %}
     {% call trend(a) %}{% endcall %}
-    <div class="d3-foot"><span>{{ n.foot }}</span>{% if !n.link.is_empty() %}<a href="{{ n.settings }}">{{ n.link }}</a>{% endif %}</div>
     {% endif %}
     </div>
     {% endif %}
@@ -192,19 +200,20 @@
       <span class="num pg">{{ r.pages }}</span>
       <span class="num nd">{{ r.named }}</span>
       <span class="num v">{{ r.visitors }}</span>
-      <span class="num rv">{{ r.revenue }}</span>
+      <span class="num rv">{{ r.revenue }}{% if r.share > 0.0 %}<i class="rb" style="--p:{{ "{:.1}"|format(r.share) }}%"></i>{% endif %}</span>
     </div>
     {% endfor %}
     {% call trend(a) %}{% endcall %}
-    <div class="d3-foot"><span>Pages read by its crawler. Named: answers that mention your site.</span></div>
     {% endif %}
     </div>
     {% endif %}{% endfor %}
   </div>
   {% endif %}
   {% if let Some(c) = customers %}
-  <div class="d3-card d3-bc" id="customers">
-    <div class="d3-bc-head"><h2>Recent customers</h2></div>
+  <div class="d3-card d3-bc d3-box" id="customers">
+    <div class="d3-box-head"><h2>Recent customers{% if !c.foot.is_empty() %}{% call d3::info(c.foot, "", true) %}{% endcall %}{% endif %}</h2>
+      <div class="d3-box-acts"><div class="menu-wrap d3-dots">{% call d3::dots() %}{% endcall %}<div class="menu right" hidden><a href="{{ c.payments }}">All payments</a></div></div></div>
+    </div>
     <div class="d3-panel">
     {% if c.rows.is_empty() %}
     <div class="d3-empty"><b>No payments yet</b><span>Connect payments to see who paid and how they found you.</span><a class="d3-link" href="{{ c.payments }}">Payments</a></div>
@@ -216,7 +225,6 @@
       <span class="num pay"><b>{{ r.amount }}</b><small>{{ r.visits }}, {{ r.wait }}</small></span>
     {% if r.href.is_empty() %}</div>{% else %}</a>{% endif %}
     {% endfor %}
-    <div class="d3-foot"><span>{{ c.foot }}</span><a href="{{ c.payments }}">Payments</a></div>
     {% endif %}
     </div>
   </div>
@@ -225,8 +233,8 @@
 </div>
 {% if profit.is_some() || reading.is_some() || speed.is_some() || almost.is_some() || topay.is_some() || !verdicts.is_empty() %}<div class="d3-cards d3-more">
   {% if !verdicts.is_empty() %}
-  <div class="d3-card d3-bc" id="verdicts">
-    <div class="d3-bc-head"><h2>Channel verdicts</h2><span class="d3-sub">against the period before</span></div>
+  <div class="d3-card d3-bc d3-box" id="verdicts">
+    <div class="d3-box-head"><h2>Channel verdicts{% call d3::info("Each channel against the period before.", "", true) %}{% endcall %}</h2></div>
     <div class="d3-panel">
     {% for v in verdicts %}
     <div class="d3-row d3-verdict"><div class="nmw"><span class="nm"><span class="ic">{{ crate::icons::source(v.channel.as_str(), 16)|safe }}</span><span class="tx"><b>{{ v.channel }}</b><span>{{ v.line }}</span></span></span></div></div>
@@ -235,75 +243,70 @@
   </div>
   {% endif %}
   {% if let Some(p) = profit %}
-  <div class="d3-card d3-bc" id="profit">
-    <div class="d3-bc-head"><h2>Profit by channel</h2><span class="d3-sub">{% if p.fees %}after payment fees and your monthly spend{% else %}spend is your monthly amount for this range{% endif %}</span></div>
+  <div class="d3-card d3-bc d3-box" id="profit">
+    <div class="d3-box-head"><h2>Profit by channel{% if p.fees %}{% call d3::info("After payment fees and your monthly spend.", "", true) %}{% endcall %}{% else %}{% call d3::info("Spend is your monthly amount for this range.", "", true) %}{% endcall %}{% endif %}</h2></div>
     <div class="d3-panel">
     <div class="d3-row d3-profrow th"><span>Channel</span><span class="num">{% if p.fees %}Costs{% else %}Spend{% endif %}</span><span class="num rv">Revenue</span><span class="num">Profit</span><span class="num">Return</span></div>
     {% for r in p.rows %}
-    <div class="d3-row d3-profrow" title="{{ r.name }}"><div class="nmw"><span class="nm"><span class="tx"><b>{{ r.name }}</b></span></span></div><span class="num cost">{% if r.spend > 0.0 %}{{ crate::dashboard::money(r.spend + r.fees) }}{% if r.fees > 0.0 %}<small>{{ crate::dashboard::money(*r.fees) }} fees</small>{% endif %}{% else %}{{ crate::dashboard::money(*r.fees) }}{% endif %}</span><span class="num rv">{{ crate::dashboard::money(*r.revenue) }}</span><span class="num">{{ crate::dashboard::money(*r.profit) }}</span><span class="num">{% if r.ret.is_finite() %}{{ "{:.1}"|format(r.ret) }}x{% else %}<span class="dim">No data</span>{% endif %}</span></div>
+    <div class="d3-row d3-profrow" title="{{ r.name }}"><div class="nmw"><span class="nm"><span class="tx"><b>{{ r.name }}</b></span></span></div><span class="num cost">{% if r.spend > 0.0 %}{{ crate::dashboard::cash(r.spend + r.fees) }}{% if r.fees > 0.0 %}<small>{{ crate::dashboard::cash(*r.fees) }} fees</small>{% endif %}{% else %}{{ crate::dashboard::cash(*r.fees) }}{% endif %}</span><span class="num rv">{{ crate::dashboard::cash(*r.revenue) }}{% if p.top > 0.0 && r.revenue > 0.0 %}<i class="rb" style="--p:{{ "{:.1}"|format(r.revenue / p.top * 100.0) }}%"></i>{% endif %}</span><span class="num{% if r.profit < 0.0 %} neg{% endif %}">{{ crate::dashboard::cash(*r.profit) }}</span><span class="num">{% if r.ret.is_finite() %}{{ "{:.1}"|format(r.ret) }}x{% else %}<span class="dim">No data</span>{% endif %}</span></div>
     {% endfor %}
     </div>
   </div>
   {% endif %}
   {% if let Some(a) = reading %}
-  <div class="d3-card d3-bc" id="reading">
-    <div class="d3-bc-head"><h2>Reading</h2>{% if a.buyers %}<nav class="d3-tabs" aria-label="Reading view"><a href="{{ a.tabs.0 }}" data-tab="reading-p0"{% if !a.on_buyers %} class="on" aria-current="true"{% endif %}>Pages</a><a href="{{ a.tabs.1 }}" data-tab="reading-p1"{% if a.on_buyers %} class="on" aria-current="true"{% endif %}>Buyers</a></nav>{% endif %}</div>
+  <div class="d3-card d3-bc d3-box" id="reading">
+    <div class="d3-box-head"><h2>Reading{% call d3::info("Average time the page was visible, and how far it was scrolled.", "reading-p0", !a.on_buyers) %}{% endcall %}{% if a.buyers %}{% call d3::info("Visitors who paid, against everyone else.", "reading-p1", a.on_buyers) %}{% endcall %}{% endif %}</h2>{% if a.buyers %}<div class="d3-box-acts"><nav class="d3-seg" aria-label="Reading view"><a href="{{ a.tabs.0 }}" data-tab="reading-p0"{% if !a.on_buyers %} class="on" aria-current="true"{% endif %}>Pages</a><a href="{{ a.tabs.1 }}" data-tab="reading-p1"{% if a.on_buyers %} class="on" aria-current="true"{% endif %}>Buyers</a></nav></div>{% endif %}</div>
     <div class="d3-panel" id="reading-p0"{% if a.on_buyers %} hidden{% endif %}>
     <div class="d3-row d3-readrow th"><span>Page</span><span class="num">Views</span><span class="num">Time</span><span class="num">Scroll</span><span class="num">To end</span></div>
     {% for r in a.rows %}
-    <div class="d3-row d3-readrow" title="{{ r.path }}"><div class="nmw"><span class="nm"><span class="tx"><b>{{ r.path }}</b></span></span></div><span class="num">{{ r.views }}</span><span class="num">{{ r.time }}</span><span class="num">{{ r.scroll }}</span><span class="num">{{ r.ended }}</span></div>
+    <div class="d3-row d3-readrow" title="{{ r.path }}"><div class="nmw"><span class="nm"><span class="tx"><b class="path">{{ r.path }}</b></span></span></div><span class="num">{{ r.views }}</span><span class="num">{{ r.time }}</span><span class="num pc">{{ r.scroll }}<i style="--p:{{ "{:.1}"|format(r.w[0]) }}%"></i></span><span class="num pc">{{ r.ended }}<i style="--p:{{ "{:.1}"|format(r.w[1]) }}%"></i></span></div>
     {% endfor %}
-    <div class="d3-foot"><span>Average time the page was visible, and how far it was scrolled</span></div>
     </div>
     {% if a.buyers %}
     <div class="d3-panel" id="reading-p1"{% if !a.on_buyers %} hidden{% endif %}>
     <div class="d3-row d3-readrow th"><span>Page</span><span class="num">Buyers time</span><span class="num">Scroll</span><span class="num">Others time</span><span class="num">Scroll</span></div>
     {% for r in a.rows %}
-    <div class="d3-row d3-readrow" title="{{ r.path }}"><div class="nmw"><span class="nm"><span class="tx"><b>{{ r.path }}</b></span></span></div><span class="num">{{ r.buyers.0 }}</span><span class="num">{{ r.buyers.1 }}</span><span class="num">{{ r.others.0 }}</span><span class="num">{{ r.others.1 }}</span></div>
+    <div class="d3-row d3-readrow" title="{{ r.path }}"><div class="nmw"><span class="nm"><span class="tx"><b class="path">{{ r.path }}</b></span></span></div><span class="num">{{ r.buyers.0 }}</span><span class="num pc">{{ r.buyers.1 }}<i style="--p:{{ "{:.1}"|format(r.w[2]) }}%"></i></span><span class="num">{{ r.others.0 }}</span><span class="num pc">{{ r.others.1 }}<i style="--p:{{ "{:.1}"|format(r.w[3]) }}%"></i></span></div>
     {% endfor %}
-    <div class="d3-foot"><span>Visitors who paid, against everyone else</span></div>
     </div>
     {% endif %}
   </div>
   {% endif %}
   {% if let Some(s) = speed %}
-  <div class="d3-card d3-bc" id="speed">
-    <div class="d3-bc-head"><h2>Page speed</h2><span class="d3-sub">last 30 days, slowest first</span></div>
+  <div class="d3-card d3-bc d3-box" id="speed">
+    <div class="d3-box-head"><h2>Page speed{% if s.line.is_empty() %}{% call d3::info("Last 30 days, slowest first. Conversion and revenue of the visitors who loaded each page.", "", true) %}{% endcall %}{% else %}{% call d3::info("Last 30 days, slowest first. {}"|format(s.line), "", true) %}{% endcall %}{% endif %}</h2></div>
     <div class="d3-panel">
     <div class="d3-row d3-speedrow th"><span>Page</span><span class="num" title="Largest contentful paint, 75th percentile">Load</span><span class="num">Conv.</span><span class="num rv">Revenue</span></div>
     {% for r in s.rows %}
-    <div class="d3-row d3-speedrow" title="{{ r.path }}: input delay {{ r.inp.0 }}, layout shift {{ r.cls.0 }}"><div class="nmw"><span class="nm"><span class="tx"><b>{{ r.path }}</b></span></span></div><span class="num{% if r.lcp.1 %} poor{% endif %}">{{ r.lcp.0 }}</span><span class="num">{{ r.conversion }}</span><span class="num rv">{{ r.revenue }}</span></div>
+    <div class="d3-row d3-speedrow" title="{{ r.path }}: input delay {{ r.inp.0 }}, layout shift {{ r.cls.0 }}"><div class="nmw"><span class="nm"><span class="tx"><b class="path">{{ r.path }}</b></span></span></div><span class="num">{% if r.load.is_empty() %}{{ r.lcp.0 }}{% else %}<span class="d3-pill {{ r.load }}">{{ r.lcp.0 }}</span>{% endif %}</span><span class="num pc">{{ r.conversion }}<i style="--p:{{ "{:.1}"|format(r.conv_w) }}%"></i></span><span class="num rv">{{ r.revenue }}{% if r.share > 0.0 %}<i class="rb" style="--p:{{ "{:.1}"|format(r.share) }}%"></i>{% endif %}</span></div>
     {% endfor %}
-    <div class="d3-foot"><span>{% if s.line.is_empty() %}Conversion and revenue of the visitors who loaded each page{% else %}{{ s.line }}{% endif %}</span></div>
     </div>
   </div>
   {% endif %}
   {% if let Some(a) = almost %}
-  <div class="d3-card d3-bc" id="almost">
-    <div class="d3-bc-head"><h2>Almost paid</h2><nav class="d3-tabs" aria-label="Almost paid view"><a href="{{ a.tabs.0 }}" data-tab="almost-p0"{% if !a.on_pages %} class="on" aria-current="true"{% endif %}>Channels</a><a href="{{ a.tabs.1 }}" data-tab="almost-p1"{% if a.on_pages %} class="on" aria-current="true"{% endif %}>Last page</a></nav></div>
+  <div class="d3-card d3-bc d3-box" id="almost">
+    <div class="d3-box-head"><h2>Almost paid{% call d3::info("Visitors who viewed pricing or went to checkout.", "almost-p0", !a.on_pages) %}{% endcall %}{% call d3::info("Last page seen by those who did not pay.", "almost-p1", a.on_pages) %}{% endcall %}</h2><div class="d3-box-acts"><nav class="d3-seg" aria-label="Almost paid view"><a href="{{ a.tabs.0 }}" data-tab="almost-p0"{% if !a.on_pages %} class="on" aria-current="true"{% endif %}>Channels</a><a href="{{ a.tabs.1 }}" data-tab="almost-p1"{% if a.on_pages %} class="on" aria-current="true"{% endif %}>Last page</a></nav></div></div>
     <div class="d3-panel" id="almost-p0"{% if a.on_pages %} hidden{% endif %}>
     <div class="d3-row d3-almostrow th"><span>Channel</span><span class="num">Reached</span><span class="num">Paid</span><span class="num rv">Left on table</span></div>
     {% for r in a.rows %}
     <div class="d3-row d3-almostrow"><div class="nmw"><span class="nm"><span class="tx"><b>{{ r.name }}</b></span></span></div><span class="num">{{ r.reached }}</span><span class="num">{{ r.paid }}</span><span class="num rv">{{ r.left }}</span></div>
     {% endfor %}
-    <div class="d3-foot"><span>Visitors who viewed pricing or went to checkout</span></div>
     </div>
     <div class="d3-panel" id="almost-p1"{% if !a.on_pages %} hidden{% endif %}>
     <div class="d3-row d3-almostpg th"><span>Page</span><span class="num">Visitors</span></div>
     {% for (page, n) in a.pages %}
-    <div class="d3-row d3-almostpg"><div class="nmw"><span class="nm"><span class="tx"><b>{{ page }}</b></span></span></div><span class="num">{{ n }}</span></div>
+    <div class="d3-row d3-almostpg"><div class="nmw"><span class="nm"><span class="tx"><b class="path">{{ page }}</b></span></span></div><span class="num">{{ n }}</span></div>
     {% endfor %}
-    <div class="d3-foot"><span>Last page seen by those who did not pay</span></div>
     </div>
   </div>
   {% endif %}
   {% if let Some(t) = topay %}
-  <div class="d3-card d3-bc" id="topay">
-    <div class="d3-bc-head"><h2>Time to pay</h2><span class="d3-sub">first visit to first payment, by channel</span></div>
+  <div class="d3-card d3-bc d3-box" id="topay">
+    <div class="d3-box-head"><h2>Time to pay{% call d3::info("First visit to first payment, by channel.", "", true) %}{% endcall %}</h2></div>
     <div class="d3-panel">
     <div class="d3-row d3-payrow th"><span>Channel</span><span class="num">Payments</span><span class="num">Median</span><span class="num">1 day</span><span class="num">7 days</span><span class="num">30 days</span></div>
     {% for r in t.rows %}
-    <div class="d3-row d3-payrow"><div class="nmw"><span class="nm"><span class="tx"><b>{{ r.name }}</b></span></span></div><span class="num">{{ r.payments }}</span><span class="num">{{ r.median }}</span><span class="num">{{ r.within_1 }}%</span><span class="num">{{ r.within_7 }}%</span><span class="num">{{ r.within_30 }}%</span></div>
+    <div class="d3-row d3-payrow"><div class="nmw"><span class="nm"><span class="tx"><b>{{ r.name }}</b></span></span></div><span class="num">{{ r.payments }}</span><span class="num">{{ r.median }}</span><span class="num pc">{{ r.within_1 }}%<i style="--p:{{ t.width(r.within_1, 0) }}%"></i></span><span class="num pc">{{ r.within_7 }}%<i style="--p:{{ t.width(r.within_7, 1) }}%"></i></span><span class="num pc">{{ r.within_30 }}%<i style="--p:{{ t.width(r.within_30, 2) }}%"></i></span></div>
     {% endfor %}
     </div>
   </div>

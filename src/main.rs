@@ -246,6 +246,12 @@ struct ServeArgs {
     dodo_personal_product: Option<String>,
     #[arg(long, env = "VIRLING_DODO_AGENCY_PRODUCT")]
     dodo_agency_product: Option<String>,
+    /// Personal at the old $19 price, whose subscribers move to the new price at renewal
+    #[arg(long, env = "VIRLING_DODO_PERSONAL_OLD_PRODUCT")]
+    dodo_personal_old_product: Option<String>,
+    /// Agency at the old $79 price, whose subscribers move to the new price at renewal
+    #[arg(long, env = "VIRLING_DODO_AGENCY_OLD_PRODUCT")]
+    dodo_agency_old_product: Option<String>,
     /// Add-on billed for each Agency user past the 3 included
     #[arg(long, env = "VIRLING_DODO_SEAT_ADDON")]
     dodo_seat_addon: Option<String>,
@@ -348,6 +354,8 @@ async fn start() -> anyhow::Result<()> {
                         personal: need(args.dodo_personal_product, "--dodo-personal-product")?,
                         agency: need(args.dodo_agency_product, "--dodo-agency-product")?,
                         seat: need(args.dodo_seat_addon, "--dodo-seat-addon")?,
+                        personal_old: args.dodo_personal_old_product,
+                        agency_old: args.dodo_agency_old_product,
                         personal_founding: need(
                             args.dodo_personal_founding_product,
                             "--dodo-personal-founding-product",
@@ -1573,7 +1581,7 @@ mod tests {
         let mails = sent(&state);
         assert_eq!(mails.len(), 1, "duplicates get no second email");
         assert_eq!(mails[0].0, "agency@shop.io");
-        assert!(mails[0].1.contains("agencies") && mails[0].2.contains("$29 a month"));
+        assert!(mails[0].1.contains("agencies") && mails[0].2.contains("$39 a month"));
         let leave = link_in(&mails[0].2, "http://localhost:8080/waitlist/leave?token=")
             .replace("http://localhost:8080", "");
         assert!(
@@ -3581,7 +3589,7 @@ mod tests {
 
         let body = body_text(call(&state, get(&ready, Some(&cookie))).await).await;
         assert!(body.contains("Link ready:") && body.contains(&format!("/l/{slug}")));
-        assert!(body.contains("+ Tracked link"));
+        assert!(body.contains("New tracked link"));
         let other = sign_in(&state, "other%40example.com").await;
         let id: String = sqlx::query_scalar("SELECT id FROM short_links")
             .fetch_one(&state.db)
