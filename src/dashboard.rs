@@ -393,8 +393,8 @@ fn decimals(v: f64, symbol: &str, code: &str) -> String {
     let c = (v * 100.0).round() as u64;
     let body = if v >= 100.0 {
         group(v.round() as u64)
-    } else if c.is_multiple_of(100) {
-        group(c / 100)
+    } else if c == 0 {
+        "0".into()
     } else {
         format!("{}.{:02}", group(c / 100), c % 100)
     };

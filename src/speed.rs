@@ -177,6 +177,10 @@ pub struct SpeedView {
     pub cls: (String, bool),
     pub conversion: String,
     pub revenue: String,
+    /// "good", "warn" or "poor" for the load time pill; empty without one.
+    pub load: &'static str,
+    /// Revenue against the card's top page, in percent.
+    pub share: f64,
 }
 
 pub struct SpeedCard {
@@ -216,6 +220,7 @@ pub fn card(s: &Speed) -> Option<SpeedCard> {
     } else {
         String::new()
     };
+    let top = s.rows.iter().map(|r| r.revenue_usd).fold(0.0, f64::max);
     Some(SpeedCard {
         rows: s
             .rows
@@ -234,6 +239,17 @@ pub fn card(s: &Speed) -> Option<SpeedCard> {
                 cls: shown(r.cls, CLS_POOR, |v| format!("{:.2}", v / 1000.0)),
                 conversion: pct(r.buyers, r.visitors),
                 revenue: crate::dashboard::money(r.revenue_usd),
+                load: match r.lcp {
+                    None => "",
+                    Some(v) if v > LCP_POOR => "poor",
+                    Some(v) if v > LCP_GOOD => "warn",
+                    Some(_) => "good",
+                },
+                share: if top > 0.0 {
+                    r.revenue_usd.max(0.0) / top * 100.0
+                } else {
+                    0.0
+                },
             })
             .collect(),
         line,

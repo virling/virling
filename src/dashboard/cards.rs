@@ -251,6 +251,11 @@ pub struct BarRow {
     pub(super) copy: String,
     /// Past the first SHOWN rows, so hidden until Show all.
     pub(super) more: bool,
+    /// Logos of the top sources inside the row, and how many other sources it has.
+    pub(super) logos: Vec<String>,
+    pub(super) others: usize,
+    /// Share of all revenue, in percent, for the bar behind the row.
+    pub(super) share: f64,
 }
 
 /// One tab's rows; every tab is rendered so switching needs no reload.
@@ -270,6 +275,8 @@ pub struct Panel {
     pub(super) new_link: String,
     /// The share card page for this range; empty off the Channel tab and on public dashboards.
     pub(super) share: String,
+    /// Feedback on a tracked link just made, shown in the footer.
+    pub(super) note: String,
     /// Title and text shown when the panel has no rows.
     pub(super) empty: (&'static str, &'static str),
     /// Draws the Hour tab's grid in place of rows.
@@ -282,6 +289,30 @@ pub struct TabCard {
     pub(super) label: &'static str,
     pub(super) tabs: Vec<Opt>,
     pub(super) panels: Vec<Panel>,
+}
+
+impl TabCard {
+    pub(super) fn openable(&self) -> bool {
+        self.panels.iter().any(|p| p.openable)
+    }
+
+    /// The share card page, from the panel that has one.
+    pub(super) fn share(&self) -> &str {
+        self.panels
+            .iter()
+            .map(|p| p.share.as_str())
+            .find(|s| !s.is_empty())
+            .unwrap_or("")
+    }
+
+    /// Where the tracked link form posts, from the panel that has one.
+    pub(super) fn new_link(&self) -> &str {
+        self.panels
+            .iter()
+            .map(|p| p.new_link.as_str())
+            .find(|s| !s.is_empty())
+            .unwrap_or("")
+    }
 }
 
 /// "up" at 1.15x the average or more, "down" at 0.85x or less.
@@ -702,6 +733,9 @@ fn bar(i: &Item, base: &Base, kid: bool, href: String, id: String) -> BarRow {
         kids: Vec::new(),
         copy: String::new(),
         more: false,
+        logos: Vec::new(),
+        others: 0,
+        share: (sr * 100.0).min(100.0),
     }
 }
 
@@ -892,6 +926,7 @@ fn panel(
             foot: tab.foot().into(),
             new_link: String::new(),
             share: String::new(),
+            note: String::new(),
             empty,
             grid: any.then(|| heat(&visitors, &revenue, base)),
         };
@@ -937,6 +972,19 @@ fn panel(
             row.more = n >= SHOWN;
             if refunds {
                 row.refund = refund_rate(&i.row);
+            }
+            if matches!(tab, Tab::Channel | Tab::Landing | Tab::Before | Tab::Money) {
+                row.icon.clear();
+            }
+            if matches!(tab, Tab::Channel | Tab::Landing) {
+                row.logos = ks
+                    .iter()
+                    .filter_map(|k| icons::logo(&k.name, 16))
+                    .take(3)
+                    .collect();
+                if !row.logos.is_empty() {
+                    row.others = ks.len() - row.logos.len();
+                }
             }
             if row.sub.is_empty() && !ks.is_empty() {
                 row.sub = match tab {
@@ -986,6 +1034,7 @@ fn panel(
         foot,
         new_link: String::new(),
         share: String::new(),
+        note: String::new(),
         empty,
         grid: None,
     }
@@ -1104,7 +1153,7 @@ pub fn with_links(
         }
     }
     panel.new_link = action.to_string();
-    panel.foot = match (new_link, error) {
+    panel.note = match (new_link, error) {
         (_, Some("destination")) => {
             "That page is not on this site. Use a path like /pricing.".into()
         }
@@ -1112,7 +1161,7 @@ pub fn with_links(
         (Some(slug), _) if links.iter().any(|l| l.slug == slug) => {
             format!("Link ready: {}", short(slug))
         }
-        _ => panel.foot.clone(),
+        _ => String::new(),
     };
 }
 
@@ -1405,6 +1454,8 @@ pub struct CashRow {
     pub(super) named: String,
     pub(super) visitors: String,
     pub(super) revenue: String,
+    /// Share of all revenue, in percent.
+    pub(super) share: f64,
 }
 
 /// Per AI company: pages its crawlers read, answers naming the site, visitors it sent and revenue.
@@ -1423,6 +1474,7 @@ pub fn ai_cash(ai: &AiCard) -> Vec<CashRow> {
                 .map_or_else(|| "\u{2013}".into(), |a| a.mentioned.clone()),
             visitors: r.bar.visitors.clone(),
             revenue: r.bar.revenue.clone(),
+            share: r.bar.share,
         })
         .collect();
     for a in answers {
@@ -1434,6 +1486,7 @@ pub fn ai_cash(ai: &AiCard) -> Vec<CashRow> {
                 named: a.mentioned.clone(),
                 visitors: a.visitors.clone(),
                 revenue: a.revenue.clone(),
+                share: 0.0,
             });
         }
     }

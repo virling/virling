@@ -3,7 +3,6 @@
 use super::goals::humanize;
 use super::{Opt, group};
 use crate::events::EventStore;
-use crate::icons;
 use crate::stats::{Filter, GoalStat, Period, Step, StepCount};
 
 /// Goal names that stand for a signup and for a started checkout.
@@ -70,12 +69,15 @@ fn step_name(s: &Step) -> String {
 }
 
 pub struct StepRow {
-    pub(super) icon: String,
     pub(super) name: String,
     pub(super) count: String,
     pub(super) conv: String,
     /// "3 of 120 after Visit", empty for the first step.
     pub(super) drop: String,
+    /// "87% drop off" from the step before, empty for the first step.
+    pub(super) lost: String,
+    /// Share of the first step, in percent, for the bar.
+    pub(super) width: f64,
 }
 
 pub struct GoalLine {
@@ -103,19 +105,13 @@ pub fn card(d: &Data, on_list: bool, visitors: u64, href: impl Fn(&str) -> Strin
         .enumerate()
         .map(|(i, (s, c))| {
             let prev = if i > 0 { d.counts[i - 1].visitors } else { 0 };
-            let (glyph, name) = match s {
-                Step::Visit => ("page", "Visit".to_string()),
-                Step::Paid => ("paid", "Paid".to_string()),
-                Step::Goal(g)
-                    if i == 1 && SIGNUP.iter().any(|k| g.to_ascii_lowercase().contains(k)) =>
-                {
-                    ("direct", humanize(g))
-                }
-                Step::Goal(g) => ("card", humanize(g)),
-                Step::Page(p) => ("page", p.clone()),
+            let name = match s {
+                Step::Visit => "Visit".to_string(),
+                Step::Paid => "Paid".to_string(),
+                Step::Goal(g) => humanize(g),
+                Step::Page(p) => p.clone(),
             };
             StepRow {
-                icon: icons::glyph(glyph, 16, "var(--ink-2)"),
                 name,
                 count: group(c.visitors),
                 conv: if first > 0 {
@@ -132,6 +128,19 @@ pub fn card(d: &Data, on_list: bool, visitors: u64, href: impl Fn(&str) -> Strin
                     )
                 } else {
                     String::new()
+                },
+                lost: if i > 0 && prev > 0 {
+                    format!(
+                        "{:.0}% drop off",
+                        (1.0 - c.visitors as f64 / prev as f64).max(0.0) * 100.0
+                    )
+                } else {
+                    String::new()
+                },
+                width: if first > 0 {
+                    (c.visitors as f64 / first as f64 * 100.0).min(100.0)
+                } else {
+                    0.0
                 },
             }
         })
