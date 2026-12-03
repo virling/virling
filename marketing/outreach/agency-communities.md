@@ -91,7 +91,7 @@ Links: agency page https://virling.com/agency, signup https://app.virling.com/lo
 >
 > If you run Shopify stores for clients, Virling sends each client a one-page report every Monday: revenue for the week and which channels brought the orders, refunds taken off. It goes out under your logo and colors, from your address.
 >
-> Setup per store is one script tag and a custom app token with read access to orders. The last 90 days of orders load right away. It also reads WooCommerce, Stripe, Paddle, Dodo Payments, Polar, Creem and RevenueCat, for clients who sell elsewhere.
+> Setup per store is a script tag with a short cart snippet in the theme and a custom app token with read access to orders. The last 60 days of orders load right away. It also reads WooCommerce, Stripe, Paddle, Dodo Payments, Polar, Creem and RevenueCat, for clients who sell elsewhere.
 >
 > Costs: open source under AGPLv3 and free to self-host. The hosted Agency plan has a 14-day free trial; prices are on https://virling.com/agency.
 
