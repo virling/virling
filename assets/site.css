@@ -304,18 +304,19 @@ a.more:hover svg { transform: translateX(2px); }
 .pm-x { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-4); margin-top: 4px; }
 .pm-tbl { padding: 0 16px 8px; }
 .pm-row { display: grid; grid-template-columns: minmax(0, 1fr) 64px 70px 74px; column-gap: 8px; align-items: center; height: 32px; font-size: 13px; }
-.pm-row > span:not(.pm-name) { text-align: right; white-space: nowrap; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.pm-row > span:not(.pm-name) { text-align: right; white-space: nowrap; color: var(--ink-2); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
 .pm-row > span.r { color: var(--ink); font-weight: 600; }
 .pm-row.pm-th { height: 30px; font-size: 12px; font-weight: 500; color: var(--ink-3); border-bottom: 1px solid var(--rule-2); margin-bottom: 4px; }
 .pm-row.pm-th > span { color: var(--ink-3); }
 .pm-name { position: relative; height: 24px; display: flex; align-items: center; min-width: 0; padding: 0 8px; }
-.pm-name .pm-bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--revenue-soft); }
+.pm-row > span.r { position: relative; }
+.pm-rb { position: absolute; right: 0; bottom: -5px; height: 3px; border-radius: 2px; background: var(--revenue-soft); }
 .pm-name .pm-t { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pm-row > span.hi { color: var(--revenue-text); font-weight: 700; }
 .pm-insight { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 16px; background: #fafaf8; border-top: 1px solid var(--rule-2); font-size: 14px; color: var(--ink-2); }
-.pm-insight svg { flex: none; }
+.pm-insight .pm-k { display: flex; align-items: center; gap: 6px; flex: none; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 22px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.pm-insight .pm-k::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #1e7a4c; }
 .pm-insight b { color: var(--ink); font-weight: 600; }
-.pm-insight b em { font-style: normal; color: var(--revenue-text); }
 
 @media (max-width: 1024px) {
   .hero .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
