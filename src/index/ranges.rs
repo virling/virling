@@ -22,6 +22,8 @@ pub(super) struct Kept {
     counts: HashMap<(i64, i64), Vec<u32>>,
     /// Per (lo, hi): each visitor's first pageview time in range.
     pub(super) firsts: HashMap<(i64, i64), FastMap<u32, i64>>,
+    /// Per (lo, hi): named goals in range by name, until a session with one changes channel.
+    pub(super) goals: HashMap<(i64, i64), FastMap<u32, super::goals::GoalRows>>,
     /// Per (lo, hi): distinct visitors per path id.
     pages: HashMap<(i64, i64), Vec<i64>>,
     /// Per (lo, hi): distinct visitors per (channel, referrer) of first pageviews in range.
