@@ -129,7 +129,7 @@ if (poll) {
     }
     open.forEach((id) => toggle(id, true));
     for (const all of document.querySelectorAll("[data-sync] [data-expand-all]")) {
-      if (all.closest("[data-card]").querySelector(".chev[aria-expanded=true]")) all.textContent = "Collapse all";
+      if (cardOf(all).querySelector(".chev[aria-expanded=true]")) all.textContent = "Collapse all";
     }
     if (focus) links().find((a) => a.getAttribute("href") === focus)?.focus({ preventScroll: true });
     const same = anchor && links().find((a) => a.getAttribute("href") === anchor.getAttribute("href"));
@@ -473,6 +473,9 @@ if (noteForm) {
   noteForm.querySelector("[data-note-cancel]").addEventListener("click", () => edit(false));
 }
 
+function cardOf(el) {
+  return el.closest("[data-card]") ?? el.closest(".d3-box").querySelector("[data-card]:not([hidden])");
+}
 const toggle = (id, open) => {
   const el = document.getElementById(id);
   if (!el) return;
@@ -504,6 +507,16 @@ document.addEventListener("click", (e) => {
   history.replaceState(null, "", next.pathname + next.search);
 });
 document.addEventListener("click", (e) => {
+  const dots = e.target.closest("[data-dots]");
+  for (const b of document.querySelectorAll("[data-dots][aria-expanded=true]")) {
+    if (b !== dots) b.setAttribute("aria-expanded", "false"), (b.nextElementSibling.hidden = true);
+  }
+  if (dots) {
+    const menu = dots.nextElementSibling;
+    menu.hidden = !menu.hidden;
+    dots.setAttribute("aria-expanded", String(!menu.hidden));
+    return;
+  }
   const tab = e.target.closest("a[data-tab]");
   if (tab && !(e.metaKey || e.ctrlKey || e.shiftKey)) {
     e.preventDefault();
@@ -513,6 +526,7 @@ document.addEventListener("click", (e) => {
       on ? t.setAttribute("aria-current", "true") : t.removeAttribute("aria-current");
       const panel = document.getElementById(t.dataset.tab);
       panel.hidden = !on;
+      for (const i of document.querySelectorAll(`[data-info="${t.dataset.tab}"]`)) i.hidden = !on;
       if (on && panel.dataset.title) tab.closest("[data-key]").querySelector("h2").textContent = panel.dataset.title;
     }
     const next = new URL(tab.href);
@@ -536,7 +550,7 @@ document.addEventListener("click", (e) => {
   }
   const all = e.target.closest("[data-expand-all]");
   if (!all) return;
-  const ids = [...all.closest("[data-card]").querySelectorAll(".chev[data-toggle]")].map((c) => c.dataset.toggle);
+  const ids = [...cardOf(all).querySelectorAll(".chev[data-toggle]")].map((c) => c.dataset.toggle);
   const open = ids.some((id) => document.getElementById(id).hidden);
   ids.forEach((id) => toggle(id, open));
   all.textContent = open ? "Collapse all" : "Expand all";

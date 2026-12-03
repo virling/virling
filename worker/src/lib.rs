@@ -323,15 +323,6 @@ async fn leave(req: Request, ctx: RouteContext<()>) -> Result<Response> {
     Response::from_html(html)
 }
 
-#[derive(Deserialize, Default)]
-struct SessionInput {
-    #[serde(default)]
-    plan: preorder::Plan,
-    email: Option<String>,
-    visitor_id: Option<String>,
-    code: Option<String>,
-}
-
 #[derive(Serialize, Deserialize)]
 struct FounderRecord {
     number: u64,
@@ -377,111 +368,6 @@ async fn assign_founder_number(
         .await?
         .map(|n| n as u64)
         .ok_or_else(|| Error::RustError("founder number missing after insert".into()))
-}
-
-fn discount_code(code: Option<String>) -> Option<String> {
-    let code = code?.trim().to_ascii_uppercase();
-    (!code.is_empty() && code.len() <= 32 && code.chars().all(|c| c.is_ascii_alphanumeric()))
-        .then_some(code)
-}
-
-async fn preorder_session(mut req: Request, ctx: RouteContext<()>) -> Result<Response> {
-    let ip = req.headers().get("CF-Connecting-IP")?.unwrap_or_default();
-    if !ctx.rate_limiter("PREORDER_LIMIT")?.limit(ip).await?.success {
-        return json_status(
-            json!({ "error": "Too many attempts. Try again in a minute." }),
-            429,
-        );
-    }
-    let cookie = req.headers().get("Cookie")?.unwrap_or_default();
-    let raw = req.text().await?;
-    let input = if raw.trim().is_empty() {
-        SessionInput::default()
-    } else {
-        match serde_json::from_str::<SessionInput>(&raw) {
-            Ok(input) => input,
-            Err(_) => return json_status(json!({ "error": "Invalid request" }), 400),
-        }
-    };
-    let kv = ctx.kv("WAITLIST")?;
-    if preorder::spots_left(founder_count(&kv, input.plan).await?) == 0 {
-        return json_status(json!({ "error": "Founding spots are sold out." }), 409);
-    }
-    let email = input.email.map(|e| e.trim().to_ascii_lowercase());
-    if email.as_deref().is_some_and(|e| !valid_email(e)) {
-        return json_status(json!({ "error": "Enter a valid email" }), 400);
-    }
-    let headers = Headers::new();
-    headers.set(
-        "Authorization",
-        &format!("Bearer {}", ctx.secret("DODO_API_KEY")?),
-    )?;
-    headers.set("Content-Type", "application/json")?;
-    let mut init = RequestInit::new();
-    init.with_method(Method::Post)
-        .with_headers(headers)
-        .with_body(Some(
-            preorder::session_body(
-                input.plan,
-                email.as_deref(),
-                visitor(input.visitor_id)
-                    .or_else(|| visitor(preorder::cookie_visitor(&cookie)))
-                    .as_deref(),
-                discount_code(input.code).as_deref(),
-            )
-            .to_string()
-            .into(),
-        ));
-    let mut res = Fetch::Request(Request::new_with_init(
-        "https://live.dodopayments.com/checkouts",
-        &init,
-    )?)
-    .send()
-    .await?;
-    let status = res.status_code();
-    let body: serde_json::Value = res.json().await.unwrap_or_default();
-    match body["checkout_url"].as_str() {
-        Some(url) if status < 300 => json_status(json!({ "checkout_url": url }), 200),
-        _ => {
-            console_error!("dodo checkout session {status}: {body}");
-            json_status(json!({ "error": "Checkout couldn't load." }), 502)
-        }
-    }
-}
-
-async fn preorder_status(req: Request, ctx: RouteContext<()>) -> Result<Response> {
-    let url = req.url()?;
-    let query = |key: &str| {
-        url.query_pairs()
-            .find(|(k, _)| k == key)
-            .map(|(_, v)| v.into_owned())
-    };
-    let plan = match query("plan") {
-        None => preorder::Plan::Agency,
-        Some(p) => match preorder::Plan::parse(&p) {
-            Some(plan) => plan,
-            None => return json_status(json!({ "error": "Unknown plan" }), 400),
-        },
-    };
-    let kv = ctx.kv("WAITLIST")?;
-    let founders = founder_count(&kv, plan).await?;
-    let payment = query("payment_id")
-        .filter(|s| s.len() <= 64 && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'));
-    let number = match payment {
-        Some(id) => kv
-            .get(&plan.founder_key(&id))
-            .json::<FounderRecord>()
-            .await?
-            .map(|r| r.number),
-        None => None,
-    };
-    let mut res = Response::from_json(&json!({
-        "founders": founders,
-        "spots_left": preorder::spots_left(founders),
-        "number": number,
-    }))?;
-    res.headers_mut().set("Cache-Control", "no-store")?;
-    Ok(res)
 }
 
 async fn dodo_webhook(mut req: Request, ctx: RouteContext<()>) -> Result<Response> {
@@ -888,8 +774,6 @@ async fn fetch(req: Request, env: Env, ctx: Context) -> Result<Response> {
         .post_async("/api/waitlist", join)
         .get_async("/api/applications", applications)
         .get_async("/waitlist/leave", leave)
-        .post_async("/api/preorder/session", preorder_session)
-        .get_async("/api/preorder/status", preorder_status)
         .post_async("/api/dodo/webhook", dodo_webhook)
         .get_async("/api/founders", founder_lookup)
         .or_else_any_method_async("/", pages)

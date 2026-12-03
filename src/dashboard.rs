@@ -475,6 +475,15 @@ pub(crate) fn plural(n: u64, unit: &str) -> String {
     format!("{} {unit}{}", group(n), if n == 1 { "" } else { "s" })
 }
 
+/// Money for list columns: "$480" from $100, "$48.00" below and "$0".
+pub fn cash(v: f64) -> String {
+    if v == 0.0 || v.abs() >= 100.0 {
+        money(v)
+    } else {
+        usd(v)
+    }
+}
+
 /// "$59.88"
 pub fn usd(v: f64) -> String {
     let sign = if v < 0.0 { "-" } else { "" };

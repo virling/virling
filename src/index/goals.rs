@@ -5,10 +5,80 @@ use duckdb::Connection;
 use super::*;
 use crate::stats::{GoalStat, Period, Step, StepCount};
 
-/// Ranges whose first pageview times are kept across appends, each holding one entry per visitor.
+/// Ranges whose first pageview times or goals are kept across appends, each holding one entry per visitor or goal.
 const FIRSTS_KEPT: usize = 4;
 
+/// One goal's completions in a range: each visitor's times in order, and visitors per channel.
+#[derive(Default)]
+pub(super) struct GoalRows {
+    completions: u64,
+    times: FastMap<u32, Vec<i64>>,
+    channels: FastMap<u32, FastSet<u32>>,
+}
+
+/// Adds goal `g` to `rows`, crediting its session's channel once the session has a pageview.
+fn add_goal(sessions: &[Session], rows: &mut FastMap<u32, GoalRows>, g: &Mark) {
+    let sess = &sessions[g.session as usize];
+    let channel = if sess.touch != i64::MAX {
+        sess.cols[CHANNEL]
+    } else {
+        g.channel
+    };
+    let r = rows.entry(g.name).or_default();
+    r.completions += 1;
+    let times = r.times.entry(sess.visitor).or_default();
+    times.insert(times.partition_point(|&t| t <= g.ts), g.ts);
+    r.channels.entry(channel).or_default().insert(sess.visitor);
+}
+
 impl SiteIndex {
+    /// Named goals in [lo, hi) of sessions in scope, by name.
+    fn goal_rows(&self, lo: i64, hi: i64, scope: &Scope) -> FastMap<u32, GoalRows> {
+        let mut rows = FastMap::default();
+        for g in self.goals_in(lo, hi) {
+            if g.name != NULL && scope.has(g.session) {
+                add_goal(&self.sessions, &mut rows, g);
+            }
+        }
+        rows
+    }
+
+    /// Makes sure `kept` holds every goal in [lo, hi).
+    fn keep_goals(&self, kept: &mut super::ranges::Kept, lo: i64, hi: i64) {
+        if !kept.goals.contains_key(&(lo, hi)) {
+            if kept.goals.len() >= FIRSTS_KEPT {
+                kept.goals.clear();
+            }
+            let all = Scope(None, String::new());
+            kept.goals.insert((lo, hi), self.goal_rows(lo, hi, &all));
+        }
+    }
+
+    /// Adds new goal `m` to kept goals.
+    pub(super) fn kept_goal(&mut self, m: u32) {
+        let g = self.marks[m as usize];
+        if g.name == NULL {
+            return;
+        }
+        for (&(lo, hi), rows) in self.kept.get_mut().unwrap().goals.iter_mut() {
+            if g.ts >= lo && g.ts < hi {
+                add_goal(&self.sessions, rows, &g);
+            }
+        }
+    }
+
+    /// Drops kept goals when session `s`, whose channel may have changed, has a goal.
+    pub(super) fn kept_goal_channel(&mut self, s: u32) {
+        let mut m = self.sessions[s as usize].mark;
+        while m != NONE {
+            if self.marks[m as usize].kind == GOAL {
+                self.kept.get_mut().unwrap().goals.clear();
+                return;
+            }
+            m = self.marks[m as usize].prev;
+        }
+    }
+
     pub fn goal_table(&self, lo: i64, hi: i64, scope: &Scope, pages: &[String]) -> Vec<GoalStat> {
         // Path ID -> index in `pages`; earlier pages win.
         let mut page_of: FastMap<u32, u32> = FastMap::default();
@@ -17,21 +87,41 @@ impl SiteIndex {
                 page_of.entry(id).or_insert(i as u32);
             }
         }
-        // (is goal, name or index in `pages`) -> (completions, visitors, visitors by channel)
-        type Done = (u64, FastSet<u32>, FastMap<u32, FastSet<u32>>);
-        let mut done: FastMap<(bool, u32), Done> = FastMap::default();
-        let mut add = |k: (bool, u32), s: u32, channel: u32| {
-            let sess = &self.sessions[s as usize];
-            let channel = if sess.touch != i64::MAX {
-                sess.cols[CHANNEL]
-            } else {
-                channel
-            };
-            let e = done.entry(k).or_default();
-            e.0 += 1;
-            e.1.insert(sess.visitor);
-            e.2.entry(channel).or_default().insert(sess.visitor);
+        let stat = |key: String, completions: u64, visitors: usize, channels: Vec<(u32, usize)>| {
+            let mut channels: Vec<(String, u64)> = channels
+                .into_iter()
+                .map(|(c, v)| (self.path_name(c), v as u64))
+                .collect();
+            channels.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+            GoalStat {
+                key,
+                completions,
+                visitors: visitors as u64,
+                channels,
+            }
         };
+        let goals = |rows: &FastMap<u32, GoalRows>| -> Vec<GoalStat> {
+            rows.iter()
+                .map(|(&name, r)| {
+                    stat(
+                        format!("goal:{}", self.path_name(name)),
+                        r.completions,
+                        r.times.len(),
+                        r.channels.iter().map(|(&c, v)| (c, v.len())).collect(),
+                    )
+                })
+                .collect()
+        };
+        let mut out = if scope.all() {
+            let mut kept = self.kept.lock().unwrap();
+            self.keep_goals(&mut kept, lo, hi);
+            goals(&kept.goals[&(lo, hi)])
+        } else {
+            goals(&self.goal_rows(lo, hi, scope))
+        };
+        // Index in `pages` -> (completions, visitors, visitors by channel)
+        type Done = (u64, FastSet<u32>, FastMap<u32, FastSet<u32>>);
+        let mut done: FastMap<u32, Done> = FastMap::default();
         if !page_of.is_empty() {
             let from = self
                 .pv_by_ts
@@ -44,42 +134,38 @@ impl SiteIndex {
                 if let Some(&i) = page_of.get(&pv.path)
                     && scope.has(pv.session)
                 {
-                    add((false, i), pv.session, pv.channel);
-                }
-            }
-        }
-        for g in self.goals_in(lo, hi) {
-            if g.name != NULL && scope.has(g.session) {
-                add((true, g.name), g.session, g.channel);
-            }
-        }
-        let mut out: Vec<GoalStat> = done
-            .into_iter()
-            .map(|((goal, id), (completions, visitors, channels))| {
-                let mut channels: Vec<(String, u64)> = channels
-                    .into_iter()
-                    .map(|(c, v)| (self.path_name(c), v.len() as u64))
-                    .collect();
-                channels.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-                GoalStat {
-                    key: if goal {
-                        format!("goal:{}", self.path_name(id))
+                    let sess = &self.sessions[pv.session as usize];
+                    let channel = if sess.touch != i64::MAX {
+                        sess.cols[CHANNEL]
                     } else {
-                        format!("page:{}", pages[id as usize])
-                    },
-                    completions,
-                    visitors: visitors.len() as u64,
-                    channels,
+                        pv.channel
+                    };
+                    let e = done.entry(i).or_default();
+                    e.0 += 1;
+                    e.1.insert(sess.visitor);
+                    e.2.entry(channel).or_default().insert(sess.visitor);
                 }
-            })
-            .collect();
+            }
+        }
+        out.extend(
+            done.into_iter()
+                .map(|(i, (completions, visitors, channels))| {
+                    stat(
+                        format!("page:{}", pages[i as usize]),
+                        completions,
+                        visitors.len(),
+                        channels.into_iter().map(|(c, v)| (c, v.len())).collect(),
+                    )
+                }),
+        );
         out.sort_by(|a, b| b.visitors.cmp(&a.visitors).then_with(|| a.key.cmp(&b.key)));
         out
     }
 
     pub fn funnel(&self, lo: i64, hi: i64, scope: &Scope, steps: &[Step]) -> Vec<StepCount> {
+        let mut kept = self.kept.lock().unwrap();
+        self.keep_goals(&mut kept, lo, hi);
         if scope.all() {
-            let mut kept = self.kept.lock().unwrap();
             if !kept.firsts.contains_key(&(lo, hi)) {
                 if kept.firsts.len() >= FIRSTS_KEPT {
                     kept.firsts.clear();
@@ -87,9 +173,11 @@ impl SiteIndex {
                 kept.firsts
                     .insert((lo, hi), self.first_views(lo, hi, scope));
             }
-            return self.funnel_from(&kept.firsts[&(lo, hi)], lo, hi, steps);
+            let goals = &kept.goals[&(lo, hi)];
+            return self.funnel_from(&kept.firsts[&(lo, hi)], goals, lo, hi, steps);
         }
-        self.funnel_from(&self.first_views(lo, hi, scope), lo, hi, steps)
+        let first = self.first_views(lo, hi, scope);
+        self.funnel_from(&first, &kept.goals[&(lo, hi)], lo, hi, steps)
     }
 
     /// Each visitor's first pageview time in [lo, hi).
@@ -124,6 +212,7 @@ impl SiteIndex {
     fn funnel_from(
         &self,
         first: &FastMap<u32, i64>,
+        goals: &FastMap<u32, GoalRows>,
         lo: i64,
         hi: i64,
         steps: &[Step],
@@ -159,11 +248,12 @@ impl SiteIndex {
                     }
                 }
                 Step::Goal(name) => {
-                    if let Some(name) = self.strings.get(name) {
-                        for g in self.goals_in(lo, hi) {
-                            if g.name == name {
-                                see(self.sessions[g.session as usize].visitor, g.ts);
-                            }
+                    let rows = self.strings.get(name).and_then(|n| goals.get(&n));
+                    for (&v, times) in rows.into_iter().flat_map(|r| &r.times) {
+                        if let Some(&from) = at.get(&v)
+                            && let Some(&t) = times.get(times.partition_point(|&t| t < from))
+                        {
+                            see(v, t);
                         }
                     }
                 }

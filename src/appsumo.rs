@@ -983,37 +983,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn lifetime_plans_get_limits_but_no_founding_spot() {
+    async fn lifetime_plans_get_limits() {
         let t = setup().await;
-        let open = crate::billing::founding_open(&t.f.state.db, "agency")
-            .await
-            .unwrap();
-        for i in 0..crate::billing::FOUNDING_SPOTS {
-            let key = format!("00000000-0000-0000-0000-{i:012}");
-            let account =
-                crate::sites::find_or_create_account(&t.f.state.db, &format!("b{i}@example.com"))
-                    .await
-                    .unwrap();
-            hook(&t, event("activate", &key, 2, 1)).await;
-            let a = Account {
-                id: account.clone(),
-                user: account,
-                owner: true,
-            };
-            let sumo = t.f.state.config.appsumo.clone().unwrap();
-            assert_eq!(redeem(&t.f.state.db, &sumo, &a, &key).await.unwrap(), Ok(2));
-        }
-        assert!(open);
-        assert!(
-            crate::billing::founding_open(&t.f.state.db, "agency")
-                .await
-                .unwrap()
-        );
-        assert!(
-            crate::billing::founding_open(&t.f.state.db, "personal")
-                .await
-                .unwrap()
-        );
         // Limits follow the tier's plan and only warn.
         hook(&t, event("activate", L1, 1, 1)).await;
         get_page(&t, &format!("/appsumo?code=c-{L1}"), &t.cookie).await;
