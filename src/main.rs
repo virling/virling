@@ -3495,7 +3495,7 @@ mod tests {
 
         let body = body_text(call(&state, get(&ready, Some(&cookie))).await).await;
         assert!(body.contains("Link ready:") && body.contains(&format!("/l/{slug}")));
-        assert!(body.contains("+ Tracked link"));
+        assert!(body.contains("New tracked link"));
         let other = sign_in(&state, "other%40example.com").await;
         let id: String = sqlx::query_scalar("SELECT id FROM short_links")
             .fetch_one(&state.db)
