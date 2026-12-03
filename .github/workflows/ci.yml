@@ -32,6 +32,7 @@ jobs:
           git diff --exit-code assets/v.js
           test "$(gzip -9c assets/v.js | wc -c)" -le 2150
       - run: node --test scripts/tracker.test.mjs
+      - run: node --test npm/virling-tracker/test/tracker.test.js
 
   deny:
     runs-on: ubuntu-latest
