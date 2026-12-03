@@ -238,7 +238,7 @@ pub fn card(s: &Speed) -> Option<SpeedCard> {
                 }),
                 cls: shown(r.cls, CLS_POOR, |v| format!("{:.2}", v / 1000.0)),
                 conversion: pct(r.buyers, r.visitors),
-                revenue: crate::dashboard::money(r.revenue_usd),
+                revenue: crate::dashboard::cash(r.revenue_usd),
                 load: match r.lcp {
                     None => "",
                     Some(v) if v > LCP_POOR => "poor",

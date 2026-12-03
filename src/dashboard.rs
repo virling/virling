@@ -393,8 +393,8 @@ fn decimals(v: f64, symbol: &str, code: &str) -> String {
     let c = (v * 100.0).round() as u64;
     let body = if v >= 100.0 {
         group(v.round() as u64)
-    } else if c == 0 {
-        "0".into()
+    } else if c.is_multiple_of(100) {
+        group(c / 100)
     } else {
         format!("{}.{:02}", group(c / 100), c % 100)
     };
@@ -473,6 +473,15 @@ pub(crate) fn status(status: &str) -> (&'static str, &'static str) {
 /// "1 payment", "1,204 payments"
 pub(crate) fn plural(n: u64, unit: &str) -> String {
     format!("{} {unit}{}", group(n), if n == 1 { "" } else { "s" })
+}
+
+/// Money for list columns: "$480" from $100, "$48.00" below and "$0".
+pub fn cash(v: f64) -> String {
+    if v == 0.0 || v.abs() >= 100.0 {
+        money(v)
+    } else {
+        usd(v)
+    }
 }
 
 /// "$59.88"

@@ -701,7 +701,7 @@ fn bar(i: &Item, base: &Base, kid: bool, href: String, id: String) -> BarRow {
         revenue: if base.hide {
             format!("{:.0}%", sr * 100.0)
         } else {
-            money(r.revenue_usd)
+            super::cash(r.revenue_usd)
         },
         per_visitor: if base.hide {
             x.map_or_else(|| "–".into(), |x| format!("{x:.1}x"))
