@@ -195,7 +195,11 @@ async fn seed_answers(
                         _ => format!("https://{DOMAIN}{}", CITED[rng.below(CITED.len())]),
                     });
                 }
-                let reply = Reply { text, urls };
+                let reply = Reply {
+                    text,
+                    urls,
+                    cost: None,
+                };
                 let found = answers::analyze(&reply, &names, DOMAIN);
                 answers::save(&mut tx, site, today - back, a, q, &found, &reply.text).await?;
             }
