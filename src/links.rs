@@ -52,6 +52,24 @@ pub async fn site_links(db: &sqlx::SqlitePool, site_id: &str) -> sqlx::Result<Ve
         .await
 }
 
+/// Names of links created in [lo, hi), by creation time, for the chart markers.
+pub async fn created_between(
+    db: &sqlx::SqlitePool,
+    site_id: &str,
+    lo: i64,
+    hi: i64,
+) -> sqlx::Result<Vec<(i64, String)>> {
+    sqlx::query_as(
+        "SELECT created_at, CASE WHEN name = '' THEN source ELSE name END FROM short_links
+         WHERE site_id = ? AND created_at >= ? AND created_at < ? ORDER BY created_at LIMIT 50",
+    )
+    .bind(site_id)
+    .bind(lo)
+    .bind(hi)
+    .fetch_all(db)
+    .await
+}
+
 /// Links live in the dashboard's Campaign tab now.
 pub async fn page(Path(domain): Path<String>) -> Redirect {
     Redirect::to(&campaigns(&domain, ""))
