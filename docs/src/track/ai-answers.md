@@ -63,7 +63,7 @@ These are each provider's lowest-cost model with search. The consumer apps may u
 
 Gemini only reports which sites it used, not which pages, so its cited pages show as your domain.
 
-Through OpenRouter, the chat completions API asks `openai/gpt-6-luna`, `anthropic/claude-haiku-5.5`, `perplexity/sonar` and `google/gemini-3.1-flash-lite`, each served only by its own provider with that provider's native web search. OpenRouter has no native search for `gemini-2.5-flash-lite`, so Gemini uses the nearest model that has it. That costs about $0.011 a question for ChatGPT and Claude, $0.006 for Perplexity and $0.016 for Gemini.
+Through OpenRouter, the chat completions API asks `openai/gpt-6-luna`, `anthropic/claude-haiku-5.5`, `perplexity/sonar` and `google/gemini-3.1-flash-lite`, each served only by its own provider with that provider's native web search. OpenRouter has no native search for `gemini-2.5-flash-lite`, so Gemini uses the nearest model that has it. Each answer is capped at 600 tokens with one search, and Perplexity uses its smallest search context. That costs about $0.011 a question for ChatGPT and Claude, $0.005 for Perplexity and $0.014 for Gemini. The monthly budget counts the cost OpenRouter reports for each answer.
 
 ### Cost
 

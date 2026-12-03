@@ -1,6 +1,6 @@
 # virling-tracker
 
-Add the [Virling](https://virling.com) tracking script from your bundle, send goals and identify visitors, with TypeScript types and a React component. No dependencies. Every function does nothing during server rendering.
+Add the [Virling](https://virling.com?utm_source=npm&utm_medium=readme) tracking script from your bundle, send goals and identify visitors, with TypeScript types and a React component. No dependencies. Every function does nothing during server rendering.
 
 ```sh
 npm install virling-tracker

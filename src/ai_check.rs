@@ -330,7 +330,7 @@ pub async fn check(
                 .and_then(|r| r.2.as_ref());
             list.push(match reply {
                 Some(r) => {
-                    answers::add_spend(db, a.router_cost()).await?;
+                    answers::add_spend(db, r.cost.unwrap_or(a.router_cost())).await?;
                     Answer {
                         question: q.clone(),
                         answered: true,
