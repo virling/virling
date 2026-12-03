@@ -18,7 +18,7 @@ use crate::alias::Names;
 use crate::app::AppState;
 use crate::auth::Account;
 use crate::channel::source_domain;
-use crate::chart::{self, Kind};
+use crate::chart::{self, Kind, Metric};
 use crate::onboarding::render;
 use crate::sites::Site;
 use crate::stats::{BreakdownRow, DayPoint, Dimension, Filter, Period, ProviderSplit, Totals};
@@ -59,8 +59,9 @@ pub(super) const FILTERS: [(&str, &str); 17] = [
 ];
 
 /// Params kept by every link besides the range, filters and card tabs.
-const KEEP: [&str; 12] = [
+const KEEP: [&str; 13] = [
     "compare", "view", "chart", "gtab", "vtab", "ret", "s1", "s2", "s3", "funnel", "ai", "goals",
+    "metric",
 ];
 
 const VIEWS: [(&str, &str); 5] = [
@@ -77,6 +78,25 @@ pub struct Kpi {
     delta: String,
     tone: &'static str,
     note: String,
+    /// The chart metric a click on the card shows; empty when it has no daily series.
+    key: &'static str,
+    href: String,
+    /// Sparkline path over the range, in a 100x24 box, and its filled area.
+    spark: String,
+    area: String,
+    /// Hover targets along the sparkline, and its first and last dates.
+    tips: Vec<Tip>,
+    dates: (String, String),
+    on: bool,
+}
+
+/// One day under a sparkline: its hover column and point, in percent of the box.
+pub struct Tip {
+    left: f64,
+    width: f64,
+    x: f64,
+    bottom: f64,
+    label: String,
 }
 
 /// A fix for unmatched payments; `code` empty for ones the site cannot fix.
@@ -121,6 +141,8 @@ pub struct SetupCard {
     warning: String,
     /// Hides the card for good; empty while the site has no data or checkout is not linked.
     dismiss: String,
+    /// The first step still to do.
+    next_href: String,
 }
 
 pub struct Waiting {
@@ -138,13 +160,21 @@ pub struct ChartPanel {
     on: bool,
 }
 
+/// The trend chart for one KPI; the cards switch between them.
+pub struct TrendPanel {
+    key: &'static str,
+    title: String,
+    svg: String,
+    note: String,
+    on: bool,
+}
+
 #[derive(Template)]
 #[template(path = "dashboard.html")]
 struct DashboardPage {
     shell: Shell,
     title: &'static str,
     view: &'static str,
-    views: Vec<Opt>,
     live_href: String,
     matching: Matching,
     range: RangeMenu,
@@ -177,6 +207,8 @@ struct DashboardPage {
     earlier: String,
     /// Share of revenue matched to a visit and why the rest was not.
     unmatched: String,
+    trend: Vec<TrendPanel>,
+    trend_on: bool,
     charts: Vec<ChartPanel>,
     chart_tabs: Vec<Opt>,
     cards: Vec<cards::TabCard>,
@@ -213,6 +245,8 @@ struct PublicPage {
     kpis: Vec<Kpi>,
     earlier: String,
     unmatched: String,
+    trend: Vec<TrendPanel>,
+    trend_on: bool,
     charts: Vec<ChartPanel>,
     chart_tabs: Vec<Opt>,
     cards: Vec<cards::TabCard>,
@@ -259,7 +293,7 @@ fn matching(split: &[ProviderSplit], sync: Option<bool>, domain: &str, window: i
     } else {
         (
             format!("{:.0}%", matched as f64 / total as f64 * 100.0),
-            " of payments matched".to_string(),
+            " matched".to_string(),
         )
     };
     let checkout = sites::app_path(domain, "setup/checkout");
@@ -526,6 +560,13 @@ fn kpi(label: &'static str, value: String, delta: String, tone: &'static str, no
         delta,
         tone,
         note,
+        key: "",
+        href: String::new(),
+        spark: String::new(),
+        area: String::new(),
+        tips: Vec::new(),
+        dates: (String::new(), String::new()),
+        on: false,
     }
 }
 
@@ -552,16 +593,9 @@ fn kpis(
     start: Date,
     sync: Option<bool>,
 ) -> Vec<Kpi> {
-    let conv = |t: &Totals| {
+    let pct = |t: &Totals| {
         t.conversion
-            .map(|c| format!("{:.1}% of them paid", c * 100.0))
-            .unwrap_or_else(|| {
-                if t.visitors == 0 {
-                    "no visits in this range".into()
-                } else {
-                    "none matched to a payment yet".into()
-                }
-            })
+            .map_or_else(|| "–".into(), |c| format!("{:.1}%", c * 100.0))
     };
     if let Some(all) = all {
         let share = |a: f64, b: f64| {
@@ -571,10 +605,12 @@ fn kpis(
                 String::new()
             }
         };
-        let x = match (cur.revenue_per_visitor, all.revenue_per_visitor) {
+        let times = |a: Option<f64>, b: Option<f64>| match (a, b) {
             (Some(a), Some(b)) if b > 0.0 => Some(a / b),
             _ => None,
         };
+        let x = times(cur.revenue_per_visitor, all.revenue_per_visitor);
+        let cx = times(cur.conversion, all.conversion);
         return vec![
             kpi(
                 "Revenue",
@@ -582,13 +618,6 @@ fn kpis(
                 share(cur.revenue_usd, all.revenue_usd),
                 "flat",
                 "of revenue".into(),
-            ),
-            kpi(
-                "New customers",
-                group(cur.new_customers),
-                String::new(),
-                "",
-                format!("credited to {filter_label}"),
             ),
             kpi(
                 "Revenue per visitor",
@@ -600,11 +629,27 @@ fn kpis(
                     .unwrap_or_default(),
             ),
             kpi(
+                "New customers",
+                group(cur.new_customers),
+                String::new(),
+                "",
+                format!("credited to {filter_label}"),
+            ),
+            kpi(
                 "Visitors",
                 group(cur.visitors),
                 share(cur.visitors as f64, all.visitors as f64),
                 "flat",
                 "of all visitors".into(),
+            ),
+            kpi(
+                "Conversion",
+                pct(cur),
+                cx.map(|x| format!("{x:.1}x")).unwrap_or_default(),
+                cx.map_or("", cards::tone),
+                all.conversion
+                    .map(|a| format!("your average of {:.1}%", a * 100.0))
+                    .unwrap_or_default(),
             ),
             kpi(
                 "Avg visit time",
@@ -633,17 +678,6 @@ fn kpis(
                 },
             ),
             kpi(
-                "New customers",
-                group(cur.new_customers),
-                String::new(),
-                "",
-                if cur.new_customers > 0 {
-                    format!("since {}", day(start))
-                } else {
-                    "none yet".into()
-                },
-            ),
-            kpi(
                 "Revenue per visitor",
                 pv_text(cur),
                 if cur.revenue_per_visitor.is_some() {
@@ -659,6 +693,17 @@ fn kpis(
                 },
             ),
             kpi(
+                "New customers",
+                group(cur.new_customers),
+                String::new(),
+                "",
+                if cur.new_customers > 0 {
+                    format!("since {}", day(start))
+                } else {
+                    "none yet".into()
+                },
+            ),
+            kpi(
                 "Visitors",
                 group(cur.visitors),
                 String::new(),
@@ -667,6 +712,17 @@ fn kpis(
                     "waiting for the first visit".into()
                 } else {
                     format!("since the script went live {since_txt}")
+                },
+            ),
+            kpi(
+                "Conversion",
+                pct(cur),
+                String::new(),
+                "",
+                if cur.conversion.is_some() {
+                    "of visitors paid".into()
+                } else {
+                    "needs visits and payments".into()
                 },
             ),
             kpi(
@@ -679,7 +735,7 @@ fn kpis(
         ];
         if sync.is_none() && cur.payments == 0 {
             let revenue = tiles.remove(0);
-            tiles.drain(0..2);
+            tiles.retain(|k| matches!(k.label, "Visitors" | "Avg visit time"));
             tiles.push(revenue);
         }
         return tiles;
@@ -693,7 +749,7 @@ fn kpis(
     };
     let from = |text: String| {
         if compare {
-            format!("from {text}")
+            format!("vs {text} last period")
         } else {
             String::new()
         }
@@ -709,6 +765,14 @@ fn kpis(
             from(money(prev.revenue_usd)),
         ),
         tile(
+            "Revenue per visitor",
+            pv_text(cur),
+            d(cur.revenue_per_visitor, prev.revenue_per_visitor),
+            prev.revenue_per_visitor
+                .map(|p| from(usd(p)))
+                .unwrap_or_default(),
+        ),
+        tile(
             "New customers",
             group(cur.new_customers),
             d(
@@ -718,18 +782,21 @@ fn kpis(
             from(group(prev.new_customers)),
         ),
         tile(
-            "Revenue per visitor",
-            pv_text(cur),
-            d(cur.revenue_per_visitor, prev.revenue_per_visitor),
-            prev.revenue_per_visitor
-                .map(|p| from(usd(p)))
-                .unwrap_or_default(),
-        ),
-        tile(
             "Visitors",
             group(cur.visitors),
             d(Some(cur.visitors as f64), Some(prev.visitors as f64)),
-            conv(cur),
+            from(group(prev.visitors)),
+        ),
+        tile(
+            "Conversion",
+            pct(cur),
+            d(cur.conversion, prev.conversion),
+            match (cur.conversion, prev.conversion) {
+                (None, _) if cur.visitors == 0 => "no visits in this range".into(),
+                (None, _) => "none matched to a payment yet".into(),
+                (_, Some(_)) => from(pct(prev)),
+                _ => "of visitors paid".into(),
+            },
         ),
         tile(
             "Avg visit time",
@@ -836,7 +903,7 @@ async fn page(
     if let Some(c) = q
         .chart
         .as_deref()
-        .filter(|c| matches!(*c, "line" | "channel" | "total"))
+        .filter(|c| matches!(*c, "channel" | "total"))
     {
         raw.push(("chart", c.into()));
     }
@@ -901,8 +968,22 @@ async fn page(
     let tz = ctx.site.timezone.clone();
     let online = state.presence.ids(&ctx.site.id);
     let notes = (view.is_empty() && public.is_none()).then(|| {
-        let (db, site) = (state.db.clone(), ctx.site.id.clone());
-        tokio::spawn(async move { crate::launches::between(&db, &site, from, to).await })
+        let (db, site, offset) = (state.db.clone(), ctx.site.id.clone(), ctx.offset);
+        tokio::spawn(async move {
+            let mut notes = crate::launches::between(&db, &site, from, to).await?;
+            let lo = from.midnight().assume_offset(offset).unix_timestamp();
+            let hi = (to + Duration::days(1))
+                .midnight()
+                .assume_offset(offset)
+                .unix_timestamp();
+            for (at, name) in crate::links::created_between(&db, &site, lo, hi).await? {
+                if let Ok(t) = OffsetDateTime::from_unix_timestamp(at) {
+                    notes.push((t.to_offset(offset).date(), format!("Tracked link: {name}")));
+                }
+            }
+            notes.sort_by_key(|n| n.0);
+            Ok::<_, sqlx::Error>(notes)
+        })
     });
     // The Overview cards that read their own tables run while the main pass builds the charts.
     let early = view.is_empty().then(|| {
@@ -1069,23 +1150,6 @@ async fn page(
         .collect::<Vec<_>>()
         .join(", ");
     let site_url = |page: &str| sites::app_path(&ctx.site.domain, page);
-    let views_opts: Vec<Opt> = VIEWS
-        .iter()
-        .map(|(k, label)| Opt {
-            label: label.to_string(),
-            href: href(&[("view", k), ("gtab", ""), ("vtab", ""), ("ret", "")]),
-            on: *k == view,
-            count: match *k {
-                "goals" => cur
-                    .conversion
-                    .map(|c| format!("{:.1}%", c * 100.0))
-                    .unwrap_or_default(),
-                "visitors" if ctx.shell.live > 0 => format!("{} live", ctx.shell.live),
-                "payments" if cur.payments > 0 => group(cur.payments),
-                _ => String::new(),
-            },
-        })
-        .collect();
     let chips: Vec<FilterChip> = filters
         .iter()
         .map(|(k, v)| FilterChip {
@@ -1170,10 +1234,12 @@ async fn page(
     let mut shell = ctx.shell;
     shell.usage = picked.usage(cur.visitors);
     shell.keep = picked.query();
+    if view == "goals" {
+        shell.nav = "goals";
+    }
     let mut page = DashboardPage {
         title: "Dashboard",
         view,
-        views: views_opts,
         live_href: href(&[("view", "visitors"), ("vtab", "")]),
         matching: matching(
             &split,
@@ -1203,6 +1269,8 @@ async fn page(
         kpis: Vec::new(),
         earlier: String::new(),
         unmatched: String::new(),
+        trend: Vec::new(),
+        trend_on: false,
         charts: Vec::new(),
         chart_tabs: Vec::new(),
         cards: Vec::new(),
@@ -1355,6 +1423,11 @@ async fn page(
             if public.is_none()
                 && (fresh || !linked || (age <= 14 && !dismissed && done < steps.len()))
             {
+                let next_href = steps
+                    .iter()
+                    .find(|s| !s.done && !s.href.is_empty())
+                    .map(|s| s.href.clone())
+                    .unwrap_or_default();
                 page.setup = Some(SetupCard {
                     title: if fresh {
                         format!("Get {} tracking", ctx.site.domain)
@@ -1369,6 +1442,7 @@ async fn page(
                     } else {
                         site_url("setup/dismiss")
                     },
+                    next_href,
                 });
             }
 
@@ -1458,9 +1532,8 @@ async fn page(
             }
 
             let picked = match q.chart.as_deref() {
-                Some("line") => 1,
-                Some("channel") => 2,
-                Some("total") => 3,
+                Some("channel") => 1,
+                Some("total") => 2,
                 _ => 0,
             };
             let (mut s, prev) = match &hours {
@@ -1484,6 +1557,18 @@ async fn page(
             if let Some(n) = notes {
                 s.notes = joined(n.await)?;
             }
+            // Today is still filling up: an empty today ends the chart a day early, else its bar is marked.
+            let mut partial =
+                hours.is_none() && !s.weekly && s.points.last().is_some_and(|d| d.date == today);
+            if partial
+                && s.points.len() > 2
+                && s.points
+                    .last()
+                    .is_some_and(|d| d.visitors == 0 && d.payments == 0)
+            {
+                s.points.pop();
+                partial = false;
+            }
             let show_prev = compare && !young && filters.is_empty();
             let hatch = pre(&p, since, &report.days);
             let unit = if hours.is_some() {
@@ -1502,8 +1587,6 @@ async fn page(
                 .filter(|d| d.revenue_usd > 0.0)
                 .max_by(|a, b| a.revenue_usd.total_cmp(&b.revenue_usd));
             let kinds = [
-                ("", "Bars", Kind::Bars),
-                ("line", "Line", Kind::Line),
                 ("channel", "By channel", Kind::Channel),
                 ("total", "Cumulative", Kind::Total),
             ];
@@ -1519,8 +1602,91 @@ async fn page(
             };
             let day_link: Option<&(dyn Fn(Date) -> String + Sync)> =
                 (public.is_none() && hours.is_none()).then_some(&day_href);
-            // Every chart type is rendered so switching needs no reload.
+            // Every chart and metric is rendered so switching needs no reload.
+            let metrics: Vec<Metric> = Metric::ALL
+                .into_iter()
+                .filter(|m| !(hide && *m == Metric::PerVisitor))
+                .collect();
+            let chosen = q
+                .rest
+                .get("metric")
+                .and_then(|k| Metric::from_key(k))
+                .filter(|m| metrics.contains(m))
+                .unwrap_or(Metric::Visitors);
+            page.trend_on = picked == 0;
+            for m in metrics {
+                let svg = chart::trend(
+                    &s,
+                    show_prev.then_some(&prev),
+                    m,
+                    hatch.as_ref().map(|(f, l)| (*f, l.as_str())),
+                    partial,
+                    hide,
+                    day_link,
+                );
+                let title = match (m, hours.is_some()) {
+                    (Metric::Revenue, true) => "Revenue per hour".to_string(),
+                    (Metric::Visitors, true) => "Visitors per hour".to_string(),
+                    _ => m.label().to_string(),
+                };
+                let compared = if show_prev {
+                    format!(
+                        " The dashed line is {}.",
+                        match vs_dates {
+                            Some((a, b)) => span(a, b),
+                            None => format!("the previous {} {unit}s", s.points.len()),
+                        }
+                    )
+                } else {
+                    String::new()
+                };
+                let note = if total <= 0.0 && visits == 0 {
+                    "Nothing to show yet.".into()
+                } else if m == Metric::Visitors {
+                    format!("Visitors per {unit}.{compared}")
+                } else if m == Metric::Revenue && total <= 0.0 {
+                    format!(
+                        "No revenue {when}. The bars are visitors per {unit}, on the right axis."
+                    )
+                } else if m == Metric::Revenue && hide {
+                    format!("Amounts are hidden. Hover for each {unit}'s share of the revenue.")
+                } else if m == Metric::Revenue {
+                    match best {
+                        Some(b) => format!(
+                            "Best {unit}{}: {}, {} from {}.{compared}",
+                            if filters.is_empty() {
+                                String::new()
+                            } else {
+                                format!(" for {filter_label}")
+                            },
+                            match b.hour {
+                                Some(h) => format!("{h:02}:00"),
+                                None => day(b.date),
+                            },
+                            money(b.revenue_usd),
+                            plural(b.payments, "payment"),
+                        ),
+                        None => String::new(),
+                    }
+                } else {
+                    format!("The bars are visitors per {unit}, on the right axis.{compared}")
+                };
+                page.trend.push(TrendPanel {
+                    key: m.key(),
+                    title,
+                    svg,
+                    note,
+                    on: m == chosen,
+                });
+            }
+            page.chart_tabs.push(Opt {
+                label: "Trend".into(),
+                href: format!("{}#revenue", href(&[("chart", "")])),
+                on: picked == 0,
+                count: String::new(),
+            });
             for (i, (k, label, kind)) in kinds.into_iter().enumerate() {
+                let i = i + 1;
                 let svg = chart::revenue(
                     &s,
                     show_prev.then_some(&prev),
@@ -1531,57 +1697,17 @@ async fn page(
                     day_link,
                 );
                 let title = match kind {
-                    Kind::Bars if hours.is_some() => "Revenue per hour",
-                    Kind::Bars => "Revenue",
-                    Kind::Line if show_prev && vs_dates.is_some() => "Revenue against other dates",
-                    Kind::Line if show_prev => "Revenue against the previous period",
-                    Kind::Line => "Revenue over time",
                     Kind::Channel => "Revenue by channel",
                     Kind::Total => "Revenue so far this period",
                 };
                 let note = if total <= 0.0 && visits == 0 {
                     "Nothing to show yet.".into()
                 } else if total <= 0.0 {
-                    match kind {
-                        Kind::Bars => format!(
-                            "No revenue {when}. The dots are visitors per {unit}, on the right axis."
-                        ),
-                        _ => format!("No revenue {when}."),
-                    }
-                } else if hide && matches!(kind, Kind::Bars | Kind::Total) {
+                    format!("No revenue {when}.")
+                } else if hide && kind == Kind::Total {
                     format!("Amounts are hidden. Hover for each {unit}'s share of the revenue.")
                 } else {
                     match kind {
-                        Kind::Bars => match best {
-                            Some(b) => format!(
-                                "Best {unit}{}: {}, {} from {}. Hover a bar for the details{}.",
-                                if filters.is_empty() {
-                                    String::new()
-                                } else {
-                                    format!(" for {filter_label}")
-                                },
-                                match b.hour {
-                                    Some(h) => format!("{h:02}:00"),
-                                    None => day(b.date),
-                                },
-                                money(b.revenue_usd),
-                                plural(b.payments, "payment"),
-                                if day_link.is_some() {
-                                    format!(", or click it to see that {unit}")
-                                } else {
-                                    String::new()
-                                }
-                            ),
-                            None => String::new(),
-                        },
-                        Kind::Line if show_prev => format!(
-                            "The dashed line is {}, lined up by {unit}. Hover for both values.",
-                            match vs_dates {
-                                Some((a, b)) => span(a, b),
-                                None => format!("the previous {} {unit}s", s.points.len()),
-                            }
-                        ),
-                        Kind::Line => format!("Hover the chart for each {unit}."),
                         Kind::Channel if !filters.is_empty() => format!(
                             "Showing {filter_label} only. Remove the filter to see every channel."
                         ),
@@ -1615,6 +1741,58 @@ async fn page(
                     on: i == picked,
                     count: String::new(),
                 });
+            }
+            for k in &mut page.kpis {
+                let m = match k.label {
+                    "Revenue" => Metric::Revenue,
+                    "Revenue per visitor" => Metric::PerVisitor,
+                    "New customers" => Metric::Customers,
+                    "Visitors" => Metric::Visitors,
+                    "Conversion" => Metric::Conversion,
+                    _ => continue,
+                };
+                if !page.trend.iter().any(|t| t.key == m.key()) {
+                    continue;
+                }
+                let vals: Vec<Option<f64>> = s.points.iter().map(|p| m.value(p)).collect();
+                k.key = m.key();
+                match chart::spark_points(&vals) {
+                    Some(pts) => {
+                        k.spark = chart::smooth(&pts);
+                        k.area = format!("{}L100,24L0,24Z", k.spark);
+                        let n = pts.len() as f64 - 1.0;
+                        let at = |p: &DayPoint| match p.hour {
+                            Some(h) => format!("{h:02}:00"),
+                            None => day(p.date),
+                        };
+                        k.tips = pts
+                            .iter()
+                            .zip(&s.points)
+                            .zip(&vals)
+                            .map(|((&(x, y), p), v)| {
+                                let left = (x - 50.0 / n).max(0.0);
+                                let width = (x + 50.0 / n).min(100.0) - left;
+                                Tip {
+                                    left,
+                                    width,
+                                    x: (x - left) / width * 100.0,
+                                    bottom: (24.0 - y) / 24.0 * 100.0,
+                                    label: format!(
+                                        "{}: {}",
+                                        at(p),
+                                        v.map_or_else(|| "–".into(), |v| m.text(v))
+                                    ),
+                                }
+                            })
+                            .collect();
+                        if let (Some(a), Some(b)) = (s.points.first(), s.points.last()) {
+                            k.dates = (at(a), at(b));
+                        }
+                    }
+                    None => k.spark = chart::spark(&vals),
+                }
+                k.href = format!("{}#revenue", href(&[("metric", m.key())]));
+                k.on = m == chosen;
             }
             let base_numbers = cards::Base {
                 visitors: cur.visitors,
@@ -1842,6 +2020,8 @@ async fn page(
         kpis: page.kpis,
         earlier: page.earlier,
         unmatched: String::new(),
+        trend: page.trend,
+        trend_on: page.trend_on,
         charts: page.charts,
         chart_tabs: page.chart_tabs,
         cards: page.cards,
@@ -1883,6 +2063,7 @@ fn og(domain: &str, cur: &Totals, range: &str, hide: bool) -> (String, String) {
 
 /// Swaps revenue amounts for shares and ratios on the public page.
 fn hide_amounts(page: &mut DashboardPage, cur: &Totals, prev: &Totals) {
+    page.kpis.retain(|k| k.label != "Revenue per visitor");
     for k in &mut page.kpis {
         match k.label {
             "Revenue" => {
@@ -1904,16 +2085,6 @@ fn hide_amounts(page: &mut DashboardPage, cur: &Totals, prev: &Totals) {
                         "against the previous period".into(),
                     )
                 };
-            }
-            "Revenue per visitor" => {
-                *k = kpi(
-                    "Conversion",
-                    cur.conversion
-                        .map_or_else(|| "–".into(), |c| format!("{:.1}%", c * 100.0)),
-                    String::new(),
-                    "",
-                    "of visitors paid".into(),
-                );
             }
             "Visitors" => k.note = String::new(),
             _ => {}
@@ -2159,10 +2330,7 @@ mod tests {
             ..Default::default()
         }];
         let m = matching(&split, Some(false), "x.com", 30);
-        assert_eq!(
-            (m.bold.as_str(), m.label.as_str()),
-            ("94%", " of payments matched")
-        );
+        assert_eq!((m.bold.as_str(), m.label.as_str()), ("94%", " matched"));
         assert_eq!(m.fixes.len(), 2);
         assert_eq!(
             m.fixes[0].code,

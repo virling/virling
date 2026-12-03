@@ -9,7 +9,7 @@ use time::macros::format_description;
 use time::{Date, Duration};
 
 use super::cards::ai_company;
-use super::{Shell, blocking, group, load, money, plural};
+use super::{Shell, blocking, cash, group, load, plural};
 use crate::answers::{self, Assistant, Tally};
 use crate::app::AppState;
 use crate::auth::Account;
@@ -213,7 +213,7 @@ pub fn tab(
                 was,
                 tone,
                 visitors: group(n.visitors),
-                revenue: money(n.revenue),
+                revenue: cash(n.revenue),
             })
         })
         .collect();
@@ -378,7 +378,7 @@ pub async fn page(
         } else {
             "No answers yet".into()
         },
-        revenue: money(n.revenue),
+        revenue: cash(n.revenue),
         visitors: plural(n.visitors, "visitor"),
         cited: n
             .cited

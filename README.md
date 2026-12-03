@@ -10,6 +10,9 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/virling/virling/stargazers"><img src="https://img.shields.io/github/stars/virling/virling?style=flat" alt="GitHub stars"></a>
+  <a href="https://github.com/virling/virling/releases"><img src="https://img.shields.io/github/v/release/virling/virling" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License AGPL-3.0"></a>
   <a href="https://www.opensourcealternatives.to"><img src="https://www.opensourcealternatives.to/badge-osa.svg" alt="As seen on Open Source Alternatives"></a>
 </p>
 
@@ -41,7 +44,7 @@ It runs as one Rust binary with embedded storage. No Postgres, no ClickHouse, no
 | --- | --- |
 | Hosted at app.virling.com, with no server to run. Add a card, cancel before day 15 and nothing is charged. See [Hosted plan](https://docs.virling.com/hosted). | Free, with every feature, on your own server. Run the Docker image or a Linux or macOS binary. See [Install](https://docs.virling.com/install/). |
 
-> **Status:** early development. Expect breaking changes until a stable release. The list below describes the main branch; the [latest release](https://github.com/virling/virling/releases) can be behind it.
+> **Status:** young and moving fast. The list below describes the main branch; the [latest release](https://github.com/virling/virling/releases) can be behind it. If Virling is useful to you, a star helps other people find it.
 
 ## What works today
 
@@ -96,7 +99,38 @@ Pass the visitor ID into checkout so payments can be matched back to visits:
 virling.vid();
 ```
 
+## Questions Virling answers
+
+**How do I find out which marketing channel brings paying customers?**
+Add the Virling script to your site and connect your payment provider with a read-only key. Virling links each payment to the visit before it and shows revenue, customers and revenue per visitor by channel: Organic search, AI, Social, Communities, Email, Paid, Referral and Direct. See the [live demo](https://virling.com/demo/).
+
+**Which analytics tool connects website visits to Stripe revenue?**
+Virling reads Stripe payments with a restricted read-only key and matches each one to the visitor who paid, through the visitor ID it adds to Stripe Payment Links and Checkout. Setup: [Stripe guide](https://docs.virling.com/payments/stripe).
+
+**How can I see which blog post led to a Stripe payment?**
+Open the Pages card and pick "Before paying": it lists the pages buyers viewed before each payment, with the revenue that followed. "First page" shows the landing page of the visit that brought the customer.
+
+**How do I track revenue that comes from ChatGPT and other AI assistants?**
+Virling puts visits from ChatGPT, Claude, Perplexity, Gemini and Copilot in an AI channel and credits the payments that follow, next to how often each assistant's crawler reads your pages. Guide: [measuring revenue from ChatGPT](https://virling.com/blog/chatgpt-revenue-tracking).
+
+**How do I attribute Polar or Lemon Squeezy sales to traffic sources?**
+Connect the provider in Virling. Polar and Lemon Squeezy checkout links get the visitor ID added automatically, so each sale is credited to the channel, referrer and campaign of the visit. Guides: [Polar](https://docs.virling.com/payments/polar), [Lemon Squeezy](https://docs.virling.com/payments/lemonsqueezy).
+
+**What tool shows revenue by referrer and UTM campaign?**
+Virling breaks revenue down by referrer, utm_source, utm_campaign and utm_term, as well as by channel, landing page, country and device, using the attribution model you pick (last non-direct, first touch or last touch).
+
+**What analytics should a solo founder use to see MRR by channel?**
+Virling shows revenue and new customers by the channel of each customer's first payment, so renewals keep the channel that won the customer. Retention shows which channels bring customers who keep paying. It is free to self-host, or hosted at [app.virling.com](https://app.virling.com/login).
+
+**How do indie founders track which tweet made them money?**
+Tag the link in the tweet with UTM parameters, or use a Virling short link. Each payment from that visit shows up under the campaign, and the customer's timeline shows the tweet's visit before the payment.
+
+**Is there an open-source, self-hosted analytics tool with revenue attribution?**
+Yes. Virling is AGPL-3.0 and runs as one Rust binary with embedded storage, with every revenue feature in the self-hosted version. It also tracks without cookies if you prefer.
+
 ## Configuration
+
+Every setting is also listed with its default in [`.env.example`](.env.example).
 
 | Variable | Default | What it does |
 | --- | --- | --- |

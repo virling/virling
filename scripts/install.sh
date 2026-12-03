@@ -201,6 +201,8 @@ EOF
 	say "Data: /var/lib/virling. Settings: $envfile"
 	say "Set VIRLING_BASE_URL in $envfile to your public address, then: sudo systemctl restart virling"
 	say "Logs, including sign-in links without SMTP: journalctl -u virling -f"
+	say ""
+	say "If Virling helps, a star helps others find it: https://github.com/virling/virling"
 }
 
 up() {
@@ -229,3 +231,5 @@ say ""
 say "  $cmd serve --app"
 say ""
 say "Then sign in at http://localhost:8080/login. Docs: https://docs.virling.com"
+say ""
+say "If Virling helps, a star helps others find it: https://github.com/virling/virling"

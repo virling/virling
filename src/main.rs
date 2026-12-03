@@ -1,4 +1,5 @@
 mod admin;
+mod ai_check;
 mod alerts;
 mod alias;
 mod almost;
@@ -182,7 +183,7 @@ struct ServeArgs {
     /// SMTP URL for sign-in emails, e.g. smtps://api_token:TOKEN@smtp.mx.cloudflare.net:465. Unset: links are logged.
     #[arg(long, env = "VIRLING_SMTP_URL", hide_env_values = true)]
     smtp_url: Option<String>,
-    /// Cloudflare Turnstile site key for the sign-in form; needs the secret too
+    /// Cloudflare Turnstile site key for the sign-in form and the free AI checker; needs the secret too
     #[arg(long, env = "VIRLING_TURNSTILE_SITE_KEY")]
     turnstile_site_key: Option<String>,
     /// Cloudflare Turnstile secret key; needs the site key too
@@ -245,6 +246,12 @@ struct ServeArgs {
     dodo_personal_product: Option<String>,
     #[arg(long, env = "VIRLING_DODO_AGENCY_PRODUCT")]
     dodo_agency_product: Option<String>,
+    /// Personal at the old $19 price, whose subscribers move to the new price at renewal
+    #[arg(long, env = "VIRLING_DODO_PERSONAL_OLD_PRODUCT")]
+    dodo_personal_old_product: Option<String>,
+    /// Agency at the old $79 price, whose subscribers move to the new price at renewal
+    #[arg(long, env = "VIRLING_DODO_AGENCY_OLD_PRODUCT")]
+    dodo_agency_old_product: Option<String>,
     /// Add-on billed for each Agency user past the 3 included
     #[arg(long, env = "VIRLING_DODO_SEAT_ADDON")]
     dodo_seat_addon: Option<String>,
@@ -280,6 +287,7 @@ struct ServeArgs {
 }
 
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
+#[allow(unsafe_code)]
 unsafe extern "C" {
     fn mallopt(param: i32, value: i32) -> i32;
 }
@@ -287,6 +295,7 @@ unsafe extern "C" {
 fn main() -> anyhow::Result<()> {
     // M_ARENA_MAX = 2: glibc's per-thread arenas otherwise keep freed memory, about doubling RSS under load.
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    #[allow(unsafe_code)]
     unsafe {
         mallopt(-8, 2);
     }
@@ -345,6 +354,8 @@ async fn start() -> anyhow::Result<()> {
                         personal: need(args.dodo_personal_product, "--dodo-personal-product")?,
                         agency: need(args.dodo_agency_product, "--dodo-agency-product")?,
                         seat: need(args.dodo_seat_addon, "--dodo-seat-addon")?,
+                        personal_old: args.dodo_personal_old_product,
+                        agency_old: args.dodo_agency_old_product,
                         personal_founding: need(
                             args.dodo_personal_founding_product,
                             "--dodo-personal-founding-product",
@@ -2331,11 +2342,11 @@ mod tests {
             let (state, cookie) = (state.clone(), cookie.clone());
             async move { body_text(call(&state, get("/app/example.com", Some(&cookie))).await).await }
         };
-        assert!(pill().await.contains("1 visitor online now"));
+        assert!(pill().await.contains("1 online"));
         assert_eq!(post(&state, &hit("ping"), UA).await, StatusCode::ACCEPTED);
         assert_eq!(version(String::new()).await, v1, "a ping is not stored");
         assert_eq!(post(&state, &hit("leave"), UA).await, StatusCode::ACCEPTED);
-        assert!(pill().await.contains("No visitors online"));
+        assert!(pill().await.contains("0 online"));
         let other = call(&state, get("/app/other.com/live", Some(&cookie))).await;
         assert_eq!(other.status(), StatusCode::NOT_FOUND);
     }
@@ -2545,7 +2556,7 @@ mod tests {
             }
         };
         let dash = page("/app/example.com").await;
-        for part in ["d3-live", "ptabs", "kpis", "revenue", "cards", "usage"] {
+        for part in ["d3-live", "kpis", "revenue", "cards", "usage"] {
             assert!(
                 dash.contains(&format!(r#"id="{part}" data-sync"#)),
                 "dashboard refreshes {part}"
@@ -3400,7 +3411,7 @@ mod tests {
             "Channel",
             "Referral",
             "First page of the visit",
-            "No visitors online",
+            "0 online",
             "Expand all",
         ] {
             assert!(home.contains(text), "{text}");
@@ -3492,7 +3503,7 @@ mod tests {
 
         let body = body_text(call(&state, get(&ready, Some(&cookie))).await).await;
         assert!(body.contains("Link ready:") && body.contains(&format!("/l/{slug}")));
-        assert!(body.contains("+ Tracked link"));
+        assert!(body.contains("New tracked link"));
         let other = sign_in(&state, "other%40example.com").await;
         let id: String = sqlx::query_scalar("SELECT id FROM short_links")
             .fetch_one(&state.db)

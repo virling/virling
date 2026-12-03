@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+{% include "_head.html" %}
+<title>{{ title }} · Virling</title>
+<meta name="description" content="{{ desc }}">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="{{ url }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Virling">
+<meta property="og:url" content="{{ url }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ desc }}">
+<meta property="og:image" content="{{ image }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ title }}">
+<meta name="twitter:description" content="{{ desc }}">
+<meta name="twitter:image" content="{{ image }}">
+</head>
+<body class="r2-page">
+<main class="pt-shared">
+  <h1>{{ title }}</h1>
+  <p class="dim">Each question was asked once to each assistant with web search on {{ day }}. Answers change from day to day.</p>
+  <section class="box summary pt-sum">
+    {% for c in cards %}<div><span class="sn ac-who">{{ c.icon|safe }}{{ c.name }}</span><b>{{ c.score }}</b></div>{% endfor %}
+  </section>
+  {% for c in cards %}
+  <section class="card">
+    <div class="card-head"><h2 class="ac-who">{{ c.icon|safe }}{{ c.name }}</h2><span class="badge{% if c.named %} ok{% endif %}">{% if !c.answered %}No answer{% else %}Named you in {{ c.score }}{% endif %}</span></div>
+    {% for a in c.answers %}
+    <details class="ans-q">
+      <summary><span>{{ a.question }}</span><span class="badge{% if a.named %} ok{% endif %}">{% if !a.answered %}No answer{% else if a.named %}Named{% else %}Not named{% endif %}</span></summary>
+      {% if a.answered %}
+      <p class="ans-text">{% for (t, m) in a.pieces %}{% if *m %}<mark>{{ t }}</mark>{% else %}{{ t }}{% endif %}{% endfor %}</p>
+      {% if !a.sources.is_empty() %}<span class="ans-meta">Sources: {% for (label, href) in a.sources %}{% if let Some(h) = href %}<a href="{{ h }}" rel="nofollow noopener ugc" target="_blank">{{ label }}</a>{% else %}{{ label }}{% endif %}{% if !loop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+      {% else %}
+      <span class="ans-meta">{{ c.name }} did not answer in time.</span>
+      {% endif %}
+    </details>
+    {% endfor %}
+  </section>
+  {% endfor %}
+  <section class="card">
+    <h2>Track this every week with Virling</h2>
+    <p class="muted">Virling asks your buyer questions to ChatGPT, Claude, Perplexity and Gemini on a schedule, shows when they start or stop naming {{ domain }}, and links the visits they send to the payments that follow.</p>
+    <p><a class="btn" href="{{ signup }}">Track this every week with Virling</a> <a class="btn ghost" href="{{ tool }}">Run your own check</a></p>
+  </section>
+  <p class="dim pt-foot">A free check by <a href="https://virling.com">Virling</a>.</p>
+</main>
+</body>
+</html>

@@ -404,10 +404,23 @@ pub fn channel_glyph(channel: &str) -> Option<&'static str> {
     })
 }
 
+/// The full-color brand logo or cached favicon for a source; None when there is neither.
+pub fn logo(name: &str, size: u32) -> Option<String> {
+    if let Some(slug) = brand_slug(name) {
+        return Some(brand(slug, size));
+    }
+    let host = crate::favicon::source_host(name)?;
+    let v = crate::favicon::source_icon(&host)?;
+    Some(format!(
+        r#"<img class="ico" src="/source-icons/{}?v={v}" width="{size}" height="{size}" alt="">"#,
+        esc(&host)
+    ))
+}
+
 /// Logo for a source name, referrer host or channel, else the host's cached favicon, else a letter tile.
 pub fn source(name: &str, size: u32) -> String {
-    if let Some(slug) = brand_slug(name) {
-        return brand(slug, size);
+    if let Some(l) = logo(name, size) {
+        return l;
     }
     match name {
         "Unattributed" => return glyph("unattributed", size, "var(--ink-4)"),
@@ -418,14 +431,6 @@ pub fn source(name: &str, size: u32) -> String {
     }
     if let Some(g) = channel_glyph(name) {
         return glyph(g, size, "var(--ink-2)");
-    }
-    if let Some(host) = crate::favicon::source_host(name)
-        && let Some(v) = crate::favicon::source_icon(&host)
-    {
-        return format!(
-            r#"<img class="ico" src="/source-icons/{}?v={v}" width="{size}" height="{size}" alt="">"#,
-            esc(&host)
-        );
     }
     let letter = name
         .trim_start_matches("www.")

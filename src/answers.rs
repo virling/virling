@@ -205,6 +205,8 @@ impl Assistant {
             _ if router => http
                 .post(format!("{base}/v1/chat/completions"))
                 .bearer_auth(key)
+                .header("HTTP-Referer", "https://virling.com")
+                .header("X-Title", "Virling")
                 .json(&self.router_body(question)),
             Assistant::ChatGpt => http
                 .post(format!("{base}/v1/responses"))
@@ -740,7 +742,7 @@ pub fn analyze(reply: &Reply, names: &[String], domain: &str) -> Found {
     }
 }
 
-fn today() -> i64 {
+pub(crate) fn today() -> i64 {
     OffsetDateTime::now_utc().unix_timestamp().div_euclid(86400)
 }
 
@@ -965,7 +967,7 @@ pub async fn spent(db: &SqlitePool) -> sqlx::Result<f64> {
     )
 }
 
-async fn add_spend(db: &SqlitePool, usd: f64) -> sqlx::Result<()> {
+pub(crate) async fn add_spend(db: &SqlitePool, usd: f64) -> sqlx::Result<()> {
     sqlx::query(
         "INSERT INTO ai_spend (month, usd) VALUES (?, ?) ON CONFLICT (month) DO UPDATE SET usd = usd + excluded.usd",
     )

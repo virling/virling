@@ -81,16 +81,19 @@
   <url><loc>https://virling.com/blog/is-ai-search-traffic-worth-anything</loc></url>
   <url><loc>https://virling.com/blog/how-long-does-a-visitor-take-to-become-a-customer</loc></url>
   <url><loc>https://virling.com/blog/cookieless-analytics-and-revenue</loc></url>
+  <url><loc>https://virling.com/blog/privacy-friendly-analytics-revenue-per-visitor</loc></url>
   <url><loc>https://virling.com/blog/trial-to-paid-conversion-by-traffic-source</loc></url>
   <url><loc>https://virling.com/blog/track-paddle-revenue-by-traffic-source</loc></url>
   <url><loc>https://virling.com/blog/cross-domain-checkout-attribution</loc></url>
   <url><loc>https://virling.com/blog/track-lemonsqueezy-revenue-by-traffic-source</loc></url>
+  <url><loc>https://virling.com/blog/polar-lemonsqueezy-revenue-attribution</loc></url>
   <url><loc>https://virling.com/blog/track-shopify-revenue-by-traffic-source</loc></url>
   <url><loc>https://virling.com/blog/which-blog-posts-bring-paying-customers</loc></url>
   <url><loc>https://virling.com/blog/self-hosted-analytics-what-it-takes</loc></url>
   <url><loc>https://virling.com/blog/what-is-revenue-per-visitor</loc></url>
   <url><loc>https://virling.com/blog/first-touch-vs-last-touch-attribution-saas</loc></url>
   <url><loc>https://virling.com/blog/track-stripe-revenue-by-traffic-source</loc></url>
+  <url><loc>https://virling.com/blog/analytics-tool-for-stripe-revenue</loc></url>
   <url><loc>https://virling.com/blog/utm-parameters-for-revenue-tracking</loc></url>
   <url><loc>https://virling.com/blog/newsletter-revenue-tracking</loc></url>
   <url><loc>https://virling.com/blog/organic-search-revenue-tracking</loc></url>
@@ -270,6 +273,8 @@
   <url><loc>https://virling.com/blog/email-signature-revenue-tracking</loc></url>
   <url><loc>https://virling.com/blog/revenue-by-device</loc></url>
   <url><loc>https://virling.com/blog/revenue-by-campaign</loc></url>
+  <url><loc>https://virling.com/blog/revenue-by-referrer-and-utm-campaign</loc></url>
+  <url><loc>https://virling.com/blog/why-is-my-revenue-unattributed</loc></url>
   <url><loc>https://virling.com/blog/new-vs-returning-customer-revenue</loc></url>
   <url><loc>https://virling.com/blog/ecommerce-attribution</loc></url>
   <url><loc>https://virling.com/blog/referrer-policy-lost-traffic-source</loc></url>
@@ -334,6 +339,7 @@
   <url><loc>https://virling.com/tools/revenue-per-visitor</loc></url>
   <url><loc>https://virling.com/tools/payment-fee-calculator</loc></url>
   <url><loc>https://virling.com/tools/ai-crawler-checker</loc></url>
+  <url><loc>https://virling.com/tools/ai-visibility-checker</loc></url>
   <url><loc>https://virling.com/tools/cac-payback-calculator</loc></url>
   <url><loc>https://virling.com/tools/checkout-snippet-generator</loc></url>
   <url><loc>https://virling.com/tools/ltv-cac-calculator</loc></url>

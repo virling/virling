@@ -28,12 +28,19 @@ for f in sorted(book.rglob("*.html")):
     page = f.read_text()
     head = f'<meta name="description" content="'
     if rel != "index.html":
-        m = re.search(r'id="content">.*?<p>(.*?)</p>', page, re.S)
+        m = re.search(r'id="content">(.*)', page, re.S)
         if m:
-            text = " ".join(html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).split())
+            text = ""
+            for para in re.findall(r"<p>(.*?)</p>", m.group(1), re.S)[:4]:
+                text = (text + " " + " ".join(html.unescape(re.sub(r"<[^>]+>", "", re.sub(r'\s*<span class="na">.*?</span>', "", para))).split())).strip()
+                if len(text) >= 120:
+                    break
             if len(text) > 160:
-                text = text[:157].rsplit(" ", 1)[0].rstrip(",;:") + "..."
-            page = re.sub(head + r'[^"]*">', lambda _: head + html.escape(text) + '">', page, count=1)
+                cut = text[:161]
+                end = max(cut.rfind(". "), cut.rfind(".", 0, 161) if cut.endswith(".") else -1)
+                text = cut[: end + 1] if end >= 100 else text[:157].rsplit(" ", 1)[0].rstrip(",;:") + "..."
+            if text:
+                page = re.sub(head + r'[^"]*">', lambda _: head + html.escape(text) + '">', page, count=1)
     root = re.search(r'var path_to_root = "([^"]*)";', page)
     if root:
         fix = lambda m: m.group(1) + (m.group(2) if re.match(r"[a-z]+:|/|#", m.group(2)) else root.group(1) + m.group(2)) + '"'

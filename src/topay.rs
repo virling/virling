@@ -11,6 +11,19 @@ pub struct PayCard {
     pub rows: Vec<PayRow>,
 }
 
+impl PayCard {
+    /// `v` against the largest value of column `col` (0, 1 or 2), in percent.
+    pub fn width(&self, v: &u32, col: usize) -> u32 {
+        let top = self
+            .rows
+            .iter()
+            .map(|r| [r.within_1, r.within_7, r.within_30][col])
+            .max()
+            .unwrap_or(0);
+        (v * 100).checked_div(top).unwrap_or(0)
+    }
+}
+
 pub struct PayRow {
     pub name: String,
     pub payments: usize,

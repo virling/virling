@@ -4,35 +4,9 @@
 <div class="d3">
 <header class="d3-head">
   <h1>{{ title }}</h1>
-  <a class="d3-pill" href="{{ live_href }}" title="Visitors with the site open now" id="d3-live" data-sync><i class="d3-dot{% if shell.live == 0 %} idle{% endif %}"></i>{% if shell.live == 0 %}No visitors online{% else %}{{ shell.live }} visitor{% if shell.live != 1 %}s{% endif %} online now{% endif %}</a>
-  <button type="button" class="d3-pill d3-match{% if !matching.connected %} off{% endif %}" data-toggle="match" aria-controls="match" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>{% if !matching.bold.is_empty() %}<b>{{ matching.bold }}</b>{% endif %}{{ matching.label }}</button>
-  <span class="grow"></span>
-  {% include "_range.html" %}
-  <a class="d3-btn" href="{{ report_href }}">{% if shell.agency %}Client report{% else %}Weekly email{% endif %}</a>
-</header>
-<nav class="d3-ptabs" id="ptabs" data-sync aria-label="Dashboard sections">{% for t in views %}<a href="{{ t.href }}"{% if t.on %} aria-current="page"{% endif %}>{{ t.label }}{% if !t.count.is_empty() %}<span class="c{% if loop.index == 3 %} live{% endif %}">{{ t.count }}</span>{% endif %}</a>{% endfor %}</nav>
-
-<div class="d3-body">
-<section class="d3-card d3-mp" id="match" hidden>
-  <div class="d3-mp-head">
-    <div><h2>{{ matching.title }}</h2><p>{{ matching.desc }}</p></div>
-    <button type="button" class="d3-btn" data-toggle="match" aria-controls="match" aria-expanded="false">Close</button>
-  </div>
-  {% if !matching.fixes.is_empty() %}
-  <div class="d3-fixes">
-    {% for f in matching.fixes %}
-    <div class="d3-fix{% if f.code.is_empty() %} plain{% endif %}">
-      <b>{{ f.title }}</b><span>{{ f.text }}</span>
-      {% if f.code.is_empty() %}<a href="{{ f.href }}">{{ f.link }}</a>{% else %}<code class="mono">{{ f.code }}</code>
-      <div class="acts"><button type="button" class="d3-btn" data-copy-text="{{ f.code }}">Copy the line</button><a class="d3-btn" href="{{ f.href }}">Test a checkout</a></div>{% endif %}
-    </div>
-    {% endfor %}
-  </div>
-  {% endif %}
-  {% if !matching.connected %}<div><a class="d3-btn dark" href="/app/{{ shell.domain }}/setup/payments">Connect payments</a></div>{% endif %}
-</section>
-
-{% if view == "" || !chips.is_empty() || !segments.is_empty() %}
+  <a class="d3-pill" href="{{ live_href }}" title="Visitors with the site open now" id="d3-live" data-sync><i class="d3-dot{% if shell.live == 0 %} idle{% endif %}"></i>{{ shell.live }} online</a>
+  <button type="button" class="d3-pill d3-match{% if !matching.connected %} off{% endif %}" title="Payments credited to the visit that brought them" data-toggle="match" aria-controls="match" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>{% if !matching.bold.is_empty() %}<b>{{ matching.bold }}</b>{% endif %}{{ matching.label }}</button>
+  {% if view == "" || !chips.is_empty() || !segments.is_empty() %}
 <div class="d3-filter fbar">
   <nav class="views" aria-label="Views">{% for t in quick %}<a href="{{ t.href }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}{% for t in segments %}<a class="mine{% if t.on %} on{% endif %}" href="{{ t.href }}"{% if t.on %} aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}</nav>
   {% for c in chips %}<span class="chip">{{ c.field }} <b>{{ c.label }}</b><a href="{{ c.href }}" aria-label="Remove filter {{ c.field }} {{ c.label }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a></span>{% endfor %}
@@ -61,7 +35,33 @@
   <a class="clear" href="{{ clear_href }}">Clear all</a>
   {% endif %}
 </div>
-{% if !fields.is_empty() %}
+  {% endif %}
+  <span class="grow"></span>
+  {% include "_range.html" %}
+  <a class="d3-btn" href="{{ report_href }}">{% if shell.agency %}Client report{% else %}Weekly email{% endif %}</a>
+</header>
+
+<div class="d3-body">
+<section class="d3-card d3-mp" id="match" hidden>
+  <div class="d3-mp-head">
+    <div><h2>{{ matching.title }}</h2><p>{{ matching.desc }}</p></div>
+    <button type="button" class="d3-btn" data-toggle="match" aria-controls="match" aria-expanded="false">Close</button>
+  </div>
+  {% if !matching.fixes.is_empty() %}
+  <div class="d3-fixes">
+    {% for f in matching.fixes %}
+    <div class="d3-fix{% if f.code.is_empty() %} plain{% endif %}">
+      <b>{{ f.title }}</b><span>{{ f.text }}</span>
+      {% if f.code.is_empty() %}<a href="{{ f.href }}">{{ f.link }}</a>{% else %}<code class="mono">{{ f.code }}</code>
+      <div class="acts"><button type="button" class="d3-btn" data-copy-text="{{ f.code }}">Copy the line</button><a class="d3-btn" href="{{ f.href }}">Test a checkout</a></div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if !matching.connected %}<div><a class="d3-btn dark" href="/app/{{ shell.domain }}/setup/payments">Connect payments</a></div>{% endif %}
+</section>
+
+{% if (view == "" || !chips.is_empty() || !segments.is_empty()) && !fields.is_empty() %}
 <dialog class="d3-dlg nv" id="nv" data-nv data-preview="/app/{{ shell.domain }}/segments/preview" aria-labelledby="nv-title">
   <form method="post" action="/app/{{ shell.domain }}/segments">
     {% for (k, v) in range_fields %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
@@ -91,7 +91,6 @@
   {% for f in fields %}<div data-vals="{{ f.param }}" hidden>{% for v in f.values %}<button type="button" role="option" data-v="{{ v.value }}">{{ v.name }}</button>{% endfor %}</div>{% endfor %}
 </dialog>
 {% endif %}
-{% endif %}
 
 {% if privacy && (view == "" || view == "visitors") %}
 <div class="d3-privacy"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--visitors)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Privacy mode is on.</b> <span class="dim">Visitors are counted without a cookie, so a returning visitor counts again each day and new payments cannot be matched to visits.</span></span></div>
@@ -113,18 +112,24 @@
 </section>
 {% endif %}
 {% if let Some(s) = setup %}
-<section class="d3-card d3-setup">
-  <div class="d3-setup-head"><h2>{{ s.title }}</h2><span class="dim">{{ s.count }}</span>{% if !s.dismiss.is_empty() %}<form method="post" action="{{ s.dismiss }}"><button class="d3-x" type="submit" aria-label="Hide this checklist"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 8l8 8M16 8l-8 8"/></svg></button></form>{% endif %}</div>
-  <div class="d3-steps">
-  {% for st in s.steps %}
-  <div class="d3-step">
-    <span class="mark{% if st.done %} done{% endif %}">{% if st.done %}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{% else %}{{ st.num }}{% endif %}</span>
-    <b class="txt" title="{{ st.sub }}">{{ st.label }}</b>
-    {% if !st.done && !st.act.is_empty() %}<a class="d3-btn sm" href="{{ st.href }}">{{ st.act }}</a>{% endif %}
+<section class="d3-setup-bar" role="status">
+  <b>{{ s.title }}</b>
+  <div class="steps-pop" data-pop>
+    <button type="button" class="d3-link" data-pop-toggle aria-haspopup="true" aria-expanded="false" aria-controls="setup-steps">{{ s.count }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="pop" id="setup-steps" data-pop-panel hidden>
+      {% for st in s.steps %}
+      <div class="d3-step">
+        <span class="mark{% if st.done %} done{% endif %}">{% if st.done %}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{% else %}{{ st.num }}{% endif %}</span>
+        <span class="txt"><b>{{ st.label }}</b><span>{{ st.sub }}</span></span>
+        {% if !st.done && !st.act.is_empty() %}<a class="d3-btn sm" href="{{ st.href }}">{{ st.act }}</a>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
   </div>
-  {% endfor %}
-  </div>
-  {% if !s.warning.is_empty() %}<p class="d3-setup-warn">{{ s.warning }}</p>{% endif %}
+  {% if !s.warning.is_empty() %}<span class="warn" title="{{ s.warning }}">{{ s.warning }}</span>{% endif %}
+  <span class="grow"></span>
+  {% if !s.next_href.is_empty() %}<a class="d3-btn sm dark" href="{{ s.next_href }}">Finish setup</a>{% endif %}
+  {% if !s.dismiss.is_empty() %}<form method="post" action="{{ s.dismiss }}"><button class="d3-x" type="submit" aria-label="Hide setup"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></form>{% endif %}
 </section>
 {% endif %}
 {% include "_overview.html" %}

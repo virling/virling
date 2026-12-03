@@ -776,6 +776,7 @@ impl SiteIndex {
                     self.page_viewed(v, s);
                     let pageviews = &self.pageviews;
                     insert_sorted(&mut self.pv_by_ts, p, |i| pageviews[i as usize].ts);
+                    self.kept_first_view(v, ts);
                     let sess = &self.sessions[s as usize];
                     let earlier = sess.touch == i64::MAX
                         || (ts, &*e.path)
@@ -822,6 +823,7 @@ impl SiteIndex {
                         }
                         let latest = self.relink_sessions(v, s);
                         self.kept_touch(s, latest && !had);
+                        self.kept_goal_channel(s);
                         self.almost_visitor(v, 1);
                     }
                 }
@@ -854,6 +856,7 @@ impl SiteIndex {
                     if kind == GOAL {
                         let marks = &self.marks;
                         insert_sorted(&mut self.goal_by_ts, m, |i| marks[i as usize].ts);
+                        self.kept_goal(m);
                     }
                 }
             }
@@ -1771,7 +1774,29 @@ impl SiteIndex {
         scope: &Scope,
     ) -> Vec<(String, u64, u64, f64, u64)> {
         let seen = self.page_visitors(lo, hi, scope);
-        let mut rows: HashMap<u32, (u64, f64, u64)> = HashMap::new();
+        let mut rows = match scope.all() {
+            true => (*self.kept_money(lo, hi)).clone(),
+            false => self.money_rows(lo, hi, scope),
+        };
+        for &path in seen.keys() {
+            rows.entry(path).or_default();
+        }
+        rows.into_iter()
+            .map(|(path, (n, r, c))| {
+                (
+                    self.path_name(path),
+                    seen.get(&path).copied().unwrap_or(0) as u64,
+                    n,
+                    r,
+                    c,
+                )
+            })
+            .collect()
+    }
+
+    /// Per path viewed at any point before paying: payments, revenue and customers.
+    fn money_rows(&self, lo: i64, hi: i64, scope: &Scope) -> ranges::MoneyRows {
+        let mut rows = ranges::MoneyRows::new();
         let mut paid: Vec<(u32, u32)> = Vec::new();
         let mut paths: Vec<u32> = Vec::new();
         let from = self.payments.partition_point(|p| p.ts < lo);
@@ -1818,20 +1843,7 @@ impl SiteIndex {
         for (path, _) in paid {
             rows.get_mut(&path).unwrap().2 += 1;
         }
-        for &path in seen.keys() {
-            rows.entry(path).or_default();
-        }
-        rows.into_iter()
-            .map(|(path, (n, r, c))| {
-                (
-                    self.path_name(path),
-                    seen.get(&path).copied().unwrap_or(0) as u64,
-                    n,
-                    r,
-                    c,
-                )
-            })
-            .collect()
+        rows
     }
 
     /// (channel, referrer host) of each session's first pageview in [lo, hi), by distinct visitors.
@@ -2523,65 +2535,11 @@ pub mod read {
                 }
             }
         }
+        if scope.all() {
+            return Ok(Arc::new(ix.kept_week(lo, hi, tz, segs)));
+        }
         Ok(ix.memo(format!("timing {lo} {hi} {tz} {}", scope.1), || {
-            // The weekday (0 Monday) and hour of a time in the site's zone.
-            let at = |ts: i64| {
-                let local = ts + segs[segs.partition_point(|s| s.0 <= ts).saturating_sub(1)].1;
-                (
-                    (local.div_euclid(DAY_US) + 3).rem_euclid(7) as usize,
-                    local.div_euclid(HOUR_US).rem_euclid(24) as usize,
-                )
-            };
-            let (mut days, mut cells) = ([0i64; 7], [0i64; 168]);
-            // Sessions come ordered by visitor, so a key's last visitor tells whether it counted already.
-            let (mut last_day, mut last_cell) = ([NONE; 7], [NONE; 168]);
-            for &s in ix.touched(lo, hi, scope).iter() {
-                let sess = &ix.sessions[s as usize];
-                let (d, h) = at(sess.touch);
-                if last_day[d] != sess.visitor {
-                    last_day[d] = sess.visitor;
-                    days[d] += 1;
-                }
-                if last_cell[d * 24 + h] != sess.visitor {
-                    last_cell[d * 24 + h] = sess.visitor;
-                    cells[d * 24 + h] += 1;
-                }
-            }
-            type Pays = HashMap<(bool, Option<usize>), Agg>;
-            let (mut by_day, mut by_cell): (Pays, Pays) = Default::default();
-            for p in ix.pays(lo, hi, scope) {
-                let touch = ix
-                    .pay_session(p)
-                    .map(|s| ix.sessions[s as usize].touch)
-                    .filter(|&t| t != i64::MAX)
-                    .map(at);
-                let keys = [
-                    (&mut by_day, touch.map(|(d, _)| d)),
-                    (&mut by_cell, touch.map(|(d, h)| d * 24 + h)),
-                ];
-                for (map, k) in keys {
-                    let e = map.entry((!p.credited, k)).or_default();
-                    e.0 += 1;
-                    e.1 += p.net.unwrap_or(0.0);
-                    e.2.insert(p.customer);
-                    e.3 += i64::from(p.row.refunded > 0);
-                }
-            }
-            let day = |k: usize| Some((k + 1).to_string());
-            let cell = |k: usize| Some(format!("{}|{:02}", k / 24 + 1, k % 24));
-            let rows = |seen: &[i64], pays: Pays, name: &dyn Fn(usize) -> Option<String>| {
-                let mut rows: Vec<RawRow> = seen
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, n)| **n > 0)
-                    .map(|(k, &n)| (false, name(k), n, 0, 0.0, 0, 0))
-                    .collect();
-                rows.extend(pays.into_iter().map(|((u, k), (n, r, c, f))| {
-                    (u, k.and_then(name), 0, n, r, c.len() as i64, f)
-                }));
-                rows
-            };
-            (rows(&days, by_day, &day), rows(&cells, by_cell, &cell))
+            ix.count_week(lo, hi, scope, segs).rows()
         }))
     }
 
@@ -2734,7 +2692,7 @@ pub(crate) mod tests {
 
     use super::*;
     use crate::events::{DuckStore, EventStore};
-    use crate::stats::{self, Dimension, Period};
+    use crate::stats::{self, Dimension, Period, Step};
     use crate::visitors;
 
     pub(super) const SITE: &str = "site";
@@ -3046,6 +3004,19 @@ pub(crate) mod tests {
                 ..e.clone()
             })
             .collect();
+        // Goals, some before their session's pageviews.
+        order.extend(
+            later
+                .iter()
+                .filter(|e| e.kind == "pageview")
+                .step_by(11)
+                .map(|e| Event {
+                    kind: "goal".into(),
+                    name: Some(["signup", "demo_booked"][e.ts.second() as usize % 2].into()),
+                    ts: e.ts + Duration::seconds(3),
+                    ..e.clone()
+                }),
+        );
         order.extend(later);
         order.extend(early);
         let today = now.date();
@@ -3065,6 +3036,11 @@ pub(crate) mod tests {
                 })
             })
             .collect();
+        let funnels = [
+            vec![Step::Visit, Step::Paid],
+            vec![Step::Visit, Step::Goal("signup".into()), Step::Paid],
+            vec![Step::Visit, Step::Page("/pricing".into()), Step::Visit],
+        ];
         // Reads before and between the appends, so kept results must follow them.
         let warm = |store: &DuckStore| {
             let ix = store.index_for_test(SITE);
@@ -3073,8 +3049,14 @@ pub(crate) mod tests {
             let z = Zones::default();
             for p in &periods {
                 let f = Filter::default();
+                read::money_pages(&ix, &z, &conn, p, &f).unwrap();
+                read::breakdown(&ix, &z, &conn, p, Dimension::Weekday, &f).unwrap();
                 read::timeseries(&ix, &z, &conn, p, &f).unwrap();
                 read::breakdown(&ix, &z, &conn, p, Dimension::Channel, &f).unwrap();
+                for steps in &funnels {
+                    goals::read::funnel(&ix, &z, &conn, p, steps, &f).unwrap();
+                }
+                goals::read::goal_table(&ix, &z, &conn, p, &[], &f).unwrap();
                 read::breakdown(&ix, &z, &conn, p, Dimension::Page, &f).unwrap();
                 read::overview(&ix, &z, &conn, p, &f).unwrap();
                 read::channel_sources(&ix, &z, &conn, p, &f).unwrap();
@@ -3095,13 +3077,23 @@ pub(crate) mod tests {
             let z = Zones::default();
             let f = Filter::default();
             for p in &periods {
-                for d in [Dimension::Channel, Dimension::Page, Dimension::Country] {
+                for d in [
+                    Dimension::Channel,
+                    Dimension::Page,
+                    Dimension::Country,
+                    Dimension::WeekdayHour,
+                ] {
                     check(
                         &format!("in order {d:?} {p:?}"),
                         read::breakdown(&ix, &z, &conn, p, d, &f).unwrap(),
                         stats::breakdown(&conn, SITE, p, d, &f).unwrap(),
                     );
                 }
+                check(
+                    &format!("in order money_pages {p:?}"),
+                    read::money_pages(&ix, &z, &conn, p, &f).unwrap(),
+                    stats::money_pages(&conn, SITE, p, &f).unwrap(),
+                );
                 check(
                     &format!("in order overview {p:?}"),
                     read::overview(&ix, &z, &conn, p, &f).unwrap(),
@@ -3134,6 +3126,21 @@ pub(crate) mod tests {
         let ix = ix.read().unwrap();
         let conn = store.conn_for_test();
         let z = Zones::default();
+        // Last warmed first, while their kept first views are still there.
+        for p in periods.iter().rev() {
+            for steps in &funnels {
+                check(
+                    &format!("funnel {steps:?} {p:?}"),
+                    goals::read::funnel(&ix, &z, &conn, p, steps, &Filter::default()).unwrap(),
+                    stats::funnel(&conn, SITE, p, steps, &Filter::default()).unwrap(),
+                );
+            }
+            check(
+                &format!("goal_table {p:?}"),
+                goals::read::goal_table(&ix, &z, &conn, p, &[], &Filter::default()).unwrap(),
+                stats::goal_table(&conn, SITE, p, &[], &Filter::default()).unwrap(),
+            );
+        }
         for p in &periods {
             {
                 let p = p.clone();
@@ -3153,6 +3160,8 @@ pub(crate) mod tests {
                     Dimension::Page,
                     Dimension::PageSource,
                     Dimension::DeviceOs,
+                    Dimension::Weekday,
+                    Dimension::WeekdayHour,
                 ] {
                     check(
                         &format!("breakdown {d:?} {at}"),

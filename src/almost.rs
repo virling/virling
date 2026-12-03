@@ -117,7 +117,7 @@ pub fn card(
                 reached: crate::dashboard::group(*reached),
                 paid: crate::dashboard::group(*paid),
                 left: if earns {
-                    crate::dashboard::money((reached - paid) as f64 * rpv)
+                    crate::dashboard::cash((reached - paid) as f64 * rpv)
                 } else {
                     "n/a".into()
                 },

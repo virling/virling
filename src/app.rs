@@ -41,7 +41,7 @@ pub struct Config {
     pub ai_keys: crate::answers::ServerKeys,
     /// Monthly USD after which AI answer runs pause, server-wide.
     pub ai_budget_usd: Option<f64>,
-    /// Cloudflare Turnstile on the sign-in form; off unless both keys are set.
+    /// Cloudflare Turnstile on the sign-in form, off unless both keys are set; the free AI checker refuses to run without it.
     pub turnstile: Option<Turnstile>,
     /// Dodo billing for the hosted plans; None on self-hosted servers.
     pub billing: Option<crate::billing::Dodo>,
@@ -275,6 +275,16 @@ pub fn router(state: AppState) -> Router {
                 post(dashboard::dismiss_setup),
             )
             .route("/app/{domain}/ai-test", post(onboarding::ai_test))
+            .route(
+                "/api/ai-check",
+                get(crate::ai_check::settings)
+                    .post(crate::ai_check::submit)
+                    .options(crate::ai_check::preflight)
+                    .layer(axum::extract::DefaultBodyLimit::max(
+                        crate::ai_check::MAX_BODY,
+                    )),
+            )
+            .route("/ai-check/{id}", get(crate::ai_check::page))
             .route("/app/{domain}/sample", post(crate::sample::add))
             .route("/app/{domain}/sample/remove", post(crate::sample::remove))
             .route("/app/{domain}", get(dashboard::dashboard))
@@ -726,7 +736,10 @@ async fn tracker(State(state): State<AppState>, headers: HeaderMap) -> Response 
     (
         [
             (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
-            (header::CACHE_CONTROL, "public, max-age=3600"),
+            (
+                header::CACHE_CONTROL,
+                "public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400",
+            ),
             (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*"),
         ],
         include_str!("../assets/v.js"),

@@ -87,3 +87,29 @@ Read more: [How to track influencer sales](https://virling.com/blog/influencer-r
 4. Wait a minute for the next sync, then open `/app/yourstore.com/payments`. The order should show the `test` source instead of Unattributed. Open it to see its journey.
 
 If it shows Unattributed, see [Unattributed revenue](../attribution/unattributed.md). Refund the test order in your store afterwards. The refund shows up in Virling within a minute or two on Shopify, and within 6 hours on WooCommerce.
+
+## Questions store owners ask
+
+### Does the script slow my store?
+
+No. The script is about 3.7 KB, or 2 KB gzipped, and loads with `defer`: it downloads in parallel and runs after the page is parsed, so it never blocks rendering. See [Add the script](../track/script.md#where-it-goes).
+
+### What about orders placed in the admin or by phone?
+
+They are imported and count toward revenue like any other order. They have no visit behind them, so they carry no `virling_vid` and are Unattributed, unless the order's email matches an `identify` event your site sent, or the customer's first order was attributed, in which case the order keeps that channel. See [Why is a Shopify order Unattributed?](../payments/shopify.md#why-is-a-shopify-order-unattributed) and [Recover payments by email](../attribution/unattributed.md#recover-payments-by-email).
+
+### How are subscription orders counted?
+
+Renewal orders from Shopify Subscriptions and WooCommerce Subscriptions are marked as renewals and keep the channel of the customer's first order, and so does any later order by the same customer. With WooCommerce Subscriptions, subscription status is read once an hour for Retention; on Shopify, Retention uses payment recency. See [Shopify renewals](../payments/shopify.md#how-are-shopify-renewals-and-repeat-orders-credited), [WooCommerce renewals](../payments/woocommerce.md#how-are-woocommerce-renewals-and-free-trials-credited) and [Renewals](../attribution/renewals.md).
+
+### Does it work with a headless or custom Shopify storefront?
+
+Yes. Virling reads orders through the Admin API either way. On a Hydrogen or other Storefront API store, add the tag to your app's `<head>` and set the `virling_vid` cart attribute from your own cart code instead of the theme snippet. See [Headless and Hydrogen stores](../payments/shopify.md#headless-and-hydrogen-stores).
+
+### What about orders from before I installed Virling?
+
+The first sync imports the last 60 days of Shopify orders, or the last 90 days of WooCommerce orders. They count as revenue but have no visit to match, so they are Unattributed unless their email matches. A later order by one of those customers keeps the first order's channel if it was attributed, and otherwise is credited through its own visitor ID. New customers after you add the script and the step 3 snippet are credited to their channel. See [Shopify history](../payments/shopify.md#how-far-back-does-shopify-history-go) and [WooCommerce history](../payments/woocommerce.md#how-far-back-does-woocommerce-history-go).
+
+### Does the customer see anything at checkout?
+
+No. Virling adds no field, banner or step to checkout. The visitor ID is saved on the cart or order in the background, as a note attribute on Shopify or order meta data on WooCommerce, where you can see it in your store admin. See [Link checkout to visits](../payments/checkout.md#per-provider).

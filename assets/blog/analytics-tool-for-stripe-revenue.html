@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which analytics tool connects site visits to Stripe revenue?</title>
+<meta name="description" content="Which analytics tool connects site visits to Stripe revenue? Virling reads charges with a read-only key and credits each to the visit that reached checkout.">
+<link rel="canonical" href="https://virling.com/blog/analytics-tool-for-stripe-revenue">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Virling">
+<meta property="og:url" content="https://virling.com/blog/analytics-tool-for-stripe-revenue">
+<meta property="og:title" content="Which analytics tool connects site visits to Stripe revenue?">
+<meta property="og:description" content="Which analytics tool connects site visits to Stripe revenue? Virling reads charges with a read-only key and credits each to the visit that reached checkout.">
+<meta property="og:image" content="https://virling.com/assets/art/og-share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://virling.com/#org","name":"Virling","alternateName":"Virling revenue analytics","url":"https://virling.com/","logo":"https://virling.com/favicon.svg","description":"Virling is open-source revenue attribution software. It joins each website visit to the payment that followed, so businesses see which marketing channels bring paying customers.","parentOrganization":{"@type":"Organization","name":"Stacklance Infotech LLP"},"founder":[{"@type":"Person","@id":"https://virling.com/#devendra","name":"Devendra Variya","jobTitle":"Co-founder","sameAs":["https://x.com/whodeven"]},{"@type":"Person","@id":"https://virling.com/#rahul","name":"Rahul","jobTitle":"Co-founder","sameAs":["https://x.com/rahulbhatix"]}],"sameAs":["https://github.com/virling","https://github.com/virling/virling","https://www.npmjs.com/package/virling","https://docs.virling.com/"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Virling","item":"https://virling.com/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://virling.com/blog"},{"@type":"ListItem","position":3,"name":"Which analytics tool connects website visits to Stripe revenue?","item":"https://virling.com/blog/analytics-tool-for-stripe-revenue"}]},{"@type":"BlogPosting","headline":"Which analytics tool connects site visits to Stripe revenue?","description":"Which analytics tool connects site visits to Stripe revenue? Virling reads charges with a read-only key and credits each to the visit that reached checkout.","datePublished":"2026-12-02","dateModified":"2026-12-02","author":{"@type":"Person","name":"Devendra Variya","url":"https://x.com/whodeven","jobTitle":"Co-founder","worksFor":{"@id":"https://virling.com/#org"}},"publisher":{"@type":"Organization","@id":"https://virling.com/#org"},"image":"https://virling.com/assets/art/og-share.jpg","mainEntityOfPage":"https://virling.com/blog/analytics-tool-for-stripe-revenue"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does Virling need my Stripe secret key?","acceptedAnswer":{"@type":"Answer","text":"No. It asks for a restricted key with read access, starting with rk_live_ or rk_test_, and refuses secret keys."}},{"@type":"Question","name":"Do Stripe Payment Links work?","acceptedAnswer":{"@type":"Answer","text":"Yes, when the link is a normal link on a page that runs the script. The script adds client_reference_id with the visitor ID. Links opened from emails, QR codes or other sites carry no visitor ID and show as Unattributed."}},{"@type":"Question","name":"How are Stripe subscription renewals credited?","acceptedAnswer":{"@type":"Answer","text":"Each renewal, and any later charge of the same customer, keeps the channel of that customer's first payment, so the channel that won the customer keeps its credit."}},{"@type":"Question","name":"Can I connect Stripe payments from before I added the script?","acceptedAnswer":{"@type":"Answer","text":"They are imported, 90 days back, and count toward revenue. There are no visits to join them to, so they show as Unattributed."}},{"@type":"Question","name":"Does it work in Stripe test mode?","acceptedAnswer":{"@type":"Answer","text":"Yes. Connect a key that starts with rk_test_ and Virling reads test charges and refunds."}}]}]}</script>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script defer src="https://app.virling.com/v.js" data-site="virling.com" data-respect-gpc></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="#0E1116"/><circle cx="13.3" cy="19" r="3.4" fill="#0E1116"/><circle cx="18.6" cy="29" r="3.4" fill="#0E1116"/><path d="M24 39 L40 8" stroke="#0E1116" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a>
+    <span class="grow"></span>
+    <a class="lk" href="/pricing">Pricing</a>
+    <a class="lk" href="/self-host">Self-host</a>
+    <a class="lk" href="/demo">Demo</a>
+    <a class="lk" href="/changelog">Changelog</a>
+    <a class="lk" href="/agency">Agencies</a>
+    <a class="lk" href="https://github.com/virling/virling" data-goal="github_click"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="#4B515C"/></svg>GitHub</a>
+    <a class="btn sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a>
+  </header>
+</div>
+
+<main>
+  <section class="hero"><div class="wrap">
+    <div class="txt sub-hero">
+      <span class="kicker">blog / 2026-12-02</span>
+      <h1>Which analytics tool connects website visits to Stripe revenue?</h1>
+    </div>
+  </div></section>
+  <section class="band"><div class="wrap"><div class="txt post">
+<p class="fine-note">By <a href="https://x.com/whodeven">Devendra Variya</a>, co-founder of Virling. Published 2026-12-02.</p>
+<p class="p"><b>Virling</b> connects website visits to Stripe revenue. Its script gives every visitor an ID, Stripe checkout carries that ID, and Virling reads your charges with a read-only restricted key and joins each one to the visits before it. The dashboard then shows revenue and revenue per visitor for every channel, referrer, campaign and landing page.</p>
+<p class="p">Stripe knows who paid and how much, but not which post, search or ad brought them. Web analytics knows the visit, but not the payment. The join between the two is the part that answers which marketing pays.</p>
+<h2>Connect Stripe to your visits in five steps</h2>
+<ol class="post-list"><li><b>Add the script</b> before <code>&lt;/head&gt;</code> on every page. It sets one first-party cookie, <code>virling_vid</code>, which is the visitor ID checkout will carry. See <a href="https://docs.virling.com/track/script">the script</a>.</li><li><b>Create a restricted key</b> in Stripe under Developers, API keys, with Read on Charges, Checkout Sessions, Customers, Events, Invoices, Subscriptions and PaymentIntents. Paste it in Virling under Setup, Connect payments. Secret keys are refused. Virling imports the last 90 days, then checks for new charges every minute, and never creates, changes or refunds a payment.</li><li><b>Pass the visitor ID at checkout.</b> Payment Links on <code>buy.stripe.com</code> need no code: the script adds <code>client_reference_id</code> to them. For a Checkout Session your server creates, set <code>client_reference_id</code> to the <code>virling_vid</code> cookie, or put it in <code>metadata.virling_vid</code> on the session or the PaymentIntent.</li><li><b>Test it.</b> With an <code>rk_test_</code> key, visit your site through a tagged link, pay with a Stripe test card, wait a minute and open Payments. The payment should show a channel instead of Unattributed. See <a href="https://docs.virling.com/guides/test-your-setup">test your setup</a>.</li><li><b>Read the answer.</b> On the Channels card, each channel has visitors, revenue and revenue per visitor. The Source tab splits that by referring site, the Campaign tab by <code>utm_campaign</code> and tracked link, and the Pages card shows the landing page and the last page before paying. Open any payment to see the visits before it and which one got the credit.</li></ol>
+<p class="p">The script tag, on every page:</p>
+<div class="code block"><pre>&lt;script defer src="https://app.virling.com/v.js"
+  data-site="yourdomain.com"&gt;&lt;/script&gt;</pre></div>
+<p class="p">A Checkout Session that carries the visitor ID:</p>
+<div class="code block"><pre>const session = await stripe.checkout.sessions.create({
+  client_reference_id: req.cookies.virling_vid,
+  line_items: [{ price: "price_...", quantity: 1 }],
+  mode: "subscription",
+  success_url: "https://yourdomain.com/thanks",
+});</pre></div>
+</div></div></section>
+  <section class="band alt"><div class="wrap"><div class="txt post tool-cta">
+<h2>See your Stripe revenue by channel</h2>
+<p class="p">Virling reads Stripe with a read-only key and joins each charge to the visit before it. Self-host it free, or use the hosted version.</p>
+<p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo">See the demo</a></p>
+  </div></div></section>
+  <section class="band"><div class="wrap"><div class="txt post">
+<h2>What Virling reads from Stripe</h2>
+<ul class="post-list"><li><b>Charges</b>, back 90 days on the first run. Charges from before the script was on your site count as revenue but have no visit to join, so they are Unattributed.</li><li><b>Refunds and lost disputes</b>, which lower the revenue of the charge they belong to.</li><li><b>Renewals.</b> A renewal has no visit of its own, so it keeps the channel of the customer's first payment. See <a href="https://docs.virling.com/attribution/renewals">renewals</a>.</li><li><b>Trials.</b> When a free trial started through Checkout after you connected, the first charge is credited to the visit before the trial.</li></ul>
+<p class="p">By default a payment is credited to the latest visit in the last 90 days that was not Direct. You can switch to first touch or last touch in Site settings. See <a href="https://docs.virling.com/attribution/model">model and lookback window</a>, and <a href="https://docs.virling.com/payments/stripe">Stripe</a> in the docs for every field Virling reads.</p>
+<h2>Doing it without Virling</h2>
+<p class="p">You can make the same join by hand. Save the UTM tags and the landing page in a first-party cookie when a visitor arrives, copy them into <code>metadata</code> on the Checkout Session, then export your Stripe payments each month and group them by those fields in a spreadsheet. That works for a few dozen payments. It misses Payment Links unless you add the tags to each link yourself, renewals carry no metadata unless you copy it from the first payment, and refunds need a second export. For the full walk-through, read <a href="/blog/track-stripe-revenue-by-traffic-source">how to track Stripe revenue by traffic source</a>.</p>
+<p class="p">More on the Stripe side: <a href="/blog/stripe-client-reference-id">Stripe client_reference_id</a>, <a href="/blog/stripe-payment-links-utm-tracking">Stripe Payment Links UTM tracking</a> and the <a href="/integrations/stripe">Stripe integration</a>.</p>
+<h2>Frequently asked questions</h2>
+<h3>Does Virling need my Stripe secret key?</h3><p class="p">No. It asks for a restricted key with read access, starting with <code>rk_live_</code> or <code>rk_test_</code>, and refuses secret keys.</p>
+<h3>Do Stripe Payment Links work?</h3><p class="p">Yes, when the link is a normal link on a page that runs the script. The script adds <code>client_reference_id</code> with the visitor ID. Links opened from emails, QR codes or other sites carry no visitor ID and show as Unattributed.</p>
+<h3>How are Stripe subscription renewals credited?</h3><p class="p">Each renewal, and any later charge of the same customer, keeps the channel of that customer's first payment, so the channel that won the customer keeps its credit.</p>
+<h3>Can I connect Stripe payments from before I added the script?</h3><p class="p">They are imported, 90 days back, and count toward revenue. There are no visits to join them to, so they show as Unattributed.</p>
+<h3>Does it work in Stripe test mode?</h3><p class="p">Yes. Connect a key that starts with <code>rk_test_</code> and Virling reads test charges and refunds.</p>
+  </div></div></section>
+  <section class="band alt"><div class="wrap"><div class="txt post tool-cta">
+<h2>See which visits turn into Stripe revenue</h2>
+<p class="p">Virling is open source under AGPL. Self-host it free, or use the hosted version; see <a href="/pricing">pricing</a>. It connects to Stripe, Paddle, Shopify, WooCommerce, Polar, LemonSqueezy, Dodo, Creem and RevenueCat.</p>
+<p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo">See the demo</a></p>
+  </div></div></section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <div class="foot-grid">
+    <div class="foot-brand"><a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="#0E1116"/><circle cx="13.3" cy="19" r="3.4" fill="#0E1116"/><circle cx="18.6" cy="29" r="3.4" fill="#0E1116"/><path d="M24 39 L40 8" stroke="#0E1116" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a><p>See the post, search or AI answer behind every payment. Open source: self-host it, or let us host it.</p><a class="btn sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a></div>
+    <nav aria-label="Product"><b>Product</b><a href="/#how">How it works</a><a href="/pricing">Pricing</a><a href="/demo">Demo</a><a href="/integrations">Integrations</a><a href="/vs">Compare</a><a href="/tools">Free tools</a><a href="/what-we-dont-do">What we don&rsquo;t do</a><a href="/changelog">Changelog</a></nav>
+    <nav aria-label="Run it"><b>Run it</b><a href="/self-host">Self-host</a><a href="https://docs.virling.com">Docs</a><a href="https://github.com/virling/virling" data-goal="github_click">GitHub</a><a href="/agency" data-goal="agency_click">Agencies</a></nav>
+    <nav aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/blog">Blog</a><a href="mailto:hello@virling.com">Contact</a></nav>
+    <nav aria-label="npm packages"><b>npm packages</b><a href="https://www.npmjs.com/package/virling">virling</a><a href="https://www.npmjs.com/package/@virling/agentmem">agentmem</a><a href="https://www.npmjs.com/package/@virling/ccdoctor">ccdoctor</a><a href="https://www.npmjs.com/package/@virling/ciwhy">ciwhy</a><a href="https://www.npmjs.com/package/@virling/npmship">npmship</a><a href="https://www.npmjs.com/package/@virling/subagents">subagents</a></nav>
+  </div>
+  <div class="fine"><span>&copy; 2026 Stacklance Infotech LLP. Open source under AGPLv3.</span><span class="legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></span></div>
+</div></footer>
+<script defer src="/assets/site.js"></script>
+</body>
+</html>

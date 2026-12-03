@@ -45,6 +45,7 @@
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
 a { color: var(--link); text-decoration: none; }
 a:hover { color: #1d3fb8; }
+:is(p, li > span) a:not([class]) { text-decoration: underline; text-underline-offset: 2px; }
 button, input { font: inherit; }
 .wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

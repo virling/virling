@@ -20,6 +20,10 @@ pub(super) type VisitSums = FastMap<u32, (i64, u64)>;
 pub(super) struct Kept {
     /// Per (lo, hi): distinct visitors at `value * 16 + column` over first pageviews in range.
     counts: HashMap<(i64, i64), Vec<u32>>,
+    /// Per (lo, hi): each visitor's first pageview time in range.
+    pub(super) firsts: HashMap<(i64, i64), FastMap<u32, i64>>,
+    /// Per (lo, hi): named goals in range by name, until a session with one changes channel.
+    pub(super) goals: HashMap<(i64, i64), FastMap<u32, super::goals::GoalRows>>,
     /// Per (lo, hi): distinct visitors per path id.
     pages: HashMap<(i64, i64), Vec<i64>>,
     /// Per (lo, hi): distinct visitors per (channel, referrer) of first pageviews in range.
@@ -32,7 +36,60 @@ pub(super) struct Kept {
     pub(super) visits: HashMap<(i64, i64), VisitSums>,
     /// Per (lo, hi): payment rows of every column, until a credited session or the payments change.
     pub(super) tpay: HashMap<(i64, i64), Arc<ColumnPays>>,
+    /// Per (lo, hi): payment rows of money pages, until a payer's pageview or the payments change.
+    money: HashMap<(i64, i64), Arc<MoneyRows>>,
+    /// Per (lo, hi, zone): weekday and hour counts, until a credited session or the payments change.
+    week: HashMap<(i64, i64, String), Week>,
 }
+
+/// Payment rows keyed by (unattributed, weekday or cell).
+type WeekPays = HashMap<(bool, Option<usize>), Agg>;
+
+/// Distinct visitors per weekday (0 Monday) and per weekday hour of visits' first pageviews, and their payments.
+pub(super) struct Week {
+    /// (start, UTC offset) of the zone's spans the times were read with.
+    segs: Vec<(i64, i64)>,
+    days: [i64; 7],
+    cells: [i64; 168],
+    pays: [WeekPays; 2],
+}
+
+impl Week {
+    /// The weekday (0 Monday) and hour of a time in the zone.
+    fn at(&self, ts: i64) -> (usize, usize) {
+        let segs = &self.segs;
+        let local = ts + segs[segs.partition_point(|s| s.0 <= ts).saturating_sub(1)].1;
+        (
+            (local.div_euclid(DAY_US) + 3).rem_euclid(7) as usize,
+            local.div_euclid(HOUR_US).rem_euclid(24) as usize,
+        )
+    }
+
+    /// Weekday rows (key 1 Monday to 7) and cell rows (key "weekday|hour", hour "00" to "23").
+    pub(super) fn rows(&self) -> (Vec<RawRow>, Vec<RawRow>) {
+        let day = |k: usize| Some((k + 1).to_string());
+        let cell = |k: usize| Some(format!("{}|{:02}", k / 24 + 1, k % 24));
+        let rows = |seen: &[i64], pays: &WeekPays, name: &dyn Fn(usize) -> Option<String>| {
+            let mut rows: Vec<RawRow> = seen
+                .iter()
+                .enumerate()
+                .filter(|(_, n)| **n > 0)
+                .map(|(k, &n)| (false, name(k), n, 0, 0.0, 0, 0))
+                .collect();
+            rows.extend(pays.iter().map(|(&(u, k), (n, r, c, f))| {
+                (u, k.and_then(name), 0, *n, *r, c.len() as i64, *f)
+            }));
+            rows
+        };
+        (
+            rows(&self.days, &self.pays[0], &day),
+            rows(&self.cells, &self.pays[1], &cell),
+        )
+    }
+}
+
+/// Per path: payments, revenue and customers who viewed it before paying.
+pub(super) type MoneyRows = HashMap<u32, (u64, f64, u64)>;
 
 /// Whole seconds plus one, so 0 means none; `same <= lo / 1e6` holds exactly when the earlier one is before `lo`.
 fn secs(us: i64) -> u32 {
@@ -119,19 +176,43 @@ impl SiteIndex {
 
     /// Adds touched session `s` to kept counts, or drops them when `add` is false.
     pub(super) fn kept_touch(&mut self, s: u32, add: bool) {
+        let others: Vec<i64> = match self.kept.get_mut().unwrap().week.is_empty() || !add {
+            true => Vec::new(),
+            false => self
+                .sessions_of(self.sessions[s as usize].visitor)
+                .filter(|&o| o != s)
+                .map(|o| self.sessions[o as usize].touch)
+                .collect(),
+        };
         let kept = self.kept.get_mut().unwrap();
         if self
             .pays_by_session
             .contains_key(&self.sessions[s as usize].id.key())
         {
             kept.tpay.clear();
+            kept.week.clear();
         }
         if !add {
             kept.counts.clear();
             kept.sources.clear();
+            kept.week.clear();
             return;
         }
         let sess = &self.sessions[s as usize];
+        for ((lo, hi, _), w) in kept.week.iter_mut() {
+            if sess.touch < *lo || sess.touch >= *hi {
+                continue;
+            }
+            let (d, h) = w.at(sess.touch);
+            let (mut day, mut cell) = (true, true);
+            for &t in others.iter().filter(|&&t| t >= *lo && t < *hi) {
+                let (od, oh) = w.at(t);
+                day &= od != d;
+                cell &= (od, oh) != (d, h);
+            }
+            w.days[d] += day as i64;
+            w.cells[d * 24 + h] += cell as i64;
+        }
         let n = self.strings.names.len() * 16;
         for (&(lo, hi), counts) in kept.counts.iter_mut() {
             if sess.touch < lo || sess.touch >= hi {
@@ -193,6 +274,85 @@ impl SiteIndex {
         t
     }
 
+    /// `money_rows` over every payment, kept across appends.
+    pub(super) fn kept_money(&self, lo: i64, hi: i64) -> Arc<MoneyRows> {
+        let mut kept = self.kept.lock().unwrap();
+        if kept.money.len() >= RANGES_KEPT && !kept.money.contains_key(&(lo, hi)) {
+            kept.money.clear();
+        }
+        kept.money
+            .entry((lo, hi))
+            .or_insert_with(|| Arc::new(self.money_rows(lo, hi, &Scope(None, String::new()))))
+            .clone()
+    }
+
+    /// `count_week` over every session, kept across appends while the zone's spans stay the same.
+    pub(super) fn kept_week(
+        &self,
+        lo: i64,
+        hi: i64,
+        tz: &str,
+        segs: Vec<(i64, i64)>,
+    ) -> (Vec<RawRow>, Vec<RawRow>) {
+        let mut kept = self.kept.lock().unwrap();
+        let key = (lo, hi, tz.to_string());
+        if kept.week.get(&key).is_none_or(|w| w.segs != segs) {
+            if kept.week.len() >= RANGES_KEPT {
+                kept.week.clear();
+            }
+            let all = Scope(None, String::new());
+            kept.week
+                .insert(key.clone(), self.count_week(lo, hi, &all, segs));
+        }
+        kept.week[&key].rows()
+    }
+
+    /// Weekday and hour counts of sessions in scope whose first pageview is in [lo, hi), read with `segs`.
+    pub(super) fn count_week(
+        &self,
+        lo: i64,
+        hi: i64,
+        scope: &Scope,
+        segs: Vec<(i64, i64)>,
+    ) -> Week {
+        let mut w = Week {
+            segs,
+            days: [0; 7],
+            cells: [0; 168],
+            pays: Default::default(),
+        };
+        // Sessions come ordered by visitor, so a key's last visitor tells whether it counted already.
+        let (mut last_day, mut last_cell) = ([NONE; 7], [NONE; 168]);
+        for &s in self.touched(lo, hi, scope).iter() {
+            let sess = &self.sessions[s as usize];
+            let (d, h) = w.at(sess.touch);
+            if last_day[d] != sess.visitor {
+                last_day[d] = sess.visitor;
+                w.days[d] += 1;
+            }
+            if last_cell[d * 24 + h] != sess.visitor {
+                last_cell[d * 24 + h] = sess.visitor;
+                w.cells[d * 24 + h] += 1;
+            }
+        }
+        for p in self.pays(lo, hi, scope) {
+            let touch = self
+                .pay_session(p)
+                .map(|s| self.sessions[s as usize].touch)
+                .filter(|&t| t != i64::MAX)
+                .map(|t| w.at(t));
+            let keys = [touch.map(|(d, _)| d), touch.map(|(d, h)| d * 24 + h)];
+            for (pays, k) in w.pays.iter_mut().zip(keys) {
+                let e = pays.entry((!p.credited, k)).or_default();
+                e.0 += 1;
+                e.1 += p.net.unwrap_or(0.0);
+                e.2.insert(p.customer);
+                e.3 += i64::from(p.row.refunded > 0);
+            }
+        }
+        w
+    }
+
     /// Moves a session's visit from `old` to `new` in kept visit sums.
     pub(super) fn kept_visit(
         &mut self,
@@ -240,6 +400,7 @@ impl SiteIndex {
         ];
         for i in keys.into_iter().flatten().flatten() {
             self.last_page_of[*i as usize].store(UNKNOWN, Ordering::Relaxed);
+            self.kept.get_mut().unwrap().money.clear();
         }
     }
 
@@ -259,6 +420,8 @@ impl SiteIndex {
                 self.pays_by_session.entry(s).or_default().push(i as u32);
             }
         }
+        self.kept.get_mut().unwrap().money.clear();
+        self.kept.get_mut().unwrap().week.clear();
     }
 
     /// `last_page` of payment `i`, kept until a pageview may change it.

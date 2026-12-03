@@ -40,7 +40,7 @@ virling serve [OPTIONS]
 | `--applications-url <URL>`<br>`VIRLING_APPLICATIONS_URL` | unset | Applications feed listed in the admin panel. |
 | `--applications-token <TOKEN>`<br>`VIRLING_APPLICATIONS_TOKEN` | unset | Bearer token for the applications feed. |
 | `--ai-answers-budget-usd <USD>`<br>`VIRLING_AI_ANSWERS_BUDGET_USD` | unset | Estimated monthly spend after which AI answer runs pause. |
-| `--turnstile-site-key <KEY>`<br>`VIRLING_TURNSTILE_SITE_KEY` | unset | Cloudflare Turnstile site key for the sign-in form. Used only with the secret. |
+| `--turnstile-site-key <KEY>`<br>`VIRLING_TURNSTILE_SITE_KEY` | unset | Cloudflare Turnstile site key for the sign-in form and the free AI checker. Used only with the secret. |
 | `--turnstile-secret <KEY>`<br>`VIRLING_TURNSTILE_SECRET` | unset | Cloudflare Turnstile secret key. Used only with the site key. |
 | `--marketing`<br>`VIRLING_MARKETING` | off | Serve the virling.com landing pages and waitlist. Not needed when self-hosting. |
 | `--waitlist-from <ADDR>`<br>`VIRLING_WAITLIST_FROM` | `Rahul at Virling <hello@virling.com>` | Sender for waitlist emails. Only used with `--marketing`. |
@@ -49,6 +49,8 @@ virling serve [OPTIONS]
 | `--dodo-webhook-secret <SECRET>`<br>`VIRLING_DODO_WEBHOOK_SECRET` | unset | Signing secret of the Dodo webhook at `/api/webhooks/dodo`. |
 | `--dodo-personal-product <ID>`<br>`VIRLING_DODO_PERSONAL_PRODUCT` | unset | Dodo product for Personal. |
 | `--dodo-agency-product <ID>`<br>`VIRLING_DODO_AGENCY_PRODUCT` | unset | Dodo product for Agency. |
+| `--dodo-personal-old-product <ID>`<br>`VIRLING_DODO_PERSONAL_OLD_PRODUCT` | unset | The old $19 Personal product, whose subscribers move to the new price at their next renewal. |
+| `--dodo-agency-old-product <ID>`<br>`VIRLING_DODO_AGENCY_OLD_PRODUCT` | unset | The old $79 Agency product, whose subscribers move to the new price at their next renewal. |
 | `--dodo-seat-addon <ID>`<br>`VIRLING_DODO_SEAT_ADDON` | unset | Dodo add-on for each Agency user past the 3 included. |
 | `--dodo-personal-founding-product <ID>`<br>`VIRLING_DODO_PERSONAL_FOUNDING_PRODUCT` | unset | Dodo product for Personal at the founding price. |
 | `--dodo-agency-founding-product <ID>`<br>`VIRLING_DODO_AGENCY_FOUNDING_PRODUCT` | unset | Dodo product for Agency at the founding price. |

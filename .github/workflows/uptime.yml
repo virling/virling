@@ -19,7 +19,7 @@ jobs:
         id: check
         run: |
           failed=""
-          for url in https://virling.com/ https://virling.com/agency https://virling.com/api/preorder/status; do
+          for url in https://virling.com/ https://virling.com/agency; do
             code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 --retry 2 --retry-delay 5 "$url" || echo 000)
             echo "$url $code"
             if [ "$code" != "200" ]; then failed="$failed\n- $url returned $code"; fi

@@ -30,5 +30,17 @@ uuid = { version = "1.28.0", features = ["v4"] }
 tempfile = "3.27.0"
 tower = { version = "0.5.3", features = ["util"] }
 
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 [profile.dev.package.libduckdb-sys]
 opt-level = 2
+
+[profile.release.package.virling]
+overflow-checks = true
+
+[lints.rust]
+unsafe_code = "deny"
