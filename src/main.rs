@@ -2228,7 +2228,11 @@ mod tests {
         assert!(!script.contains("Payments</li>") && !script.contains("Checkout</li>"));
         send("/app/example.com/settings/revenue", "track_revenue=on").await;
         assert_eq!(shown(&page("/app/example.com").await), [true; 3]);
-        assert!(page("/app/example.com/setup/script").await.contains("Checkout</li>"));
+        assert!(
+            page("/app/example.com/setup/script")
+                .await
+                .contains("Checkout</li>")
+        );
     }
 
     #[tokio::test]
