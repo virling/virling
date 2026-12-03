@@ -20,7 +20,7 @@ impl PayCard {
             .map(|r| [r.within_1, r.within_7, r.within_30][col])
             .max()
             .unwrap_or(0);
-        if top == 0 { 0 } else { v * 100 / top }
+        (v * 100).checked_div(top).unwrap_or(0)
     }
 }
 
