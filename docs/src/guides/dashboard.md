@@ -6,9 +6,9 @@ The dashboard shows what each channel earns, not only how many visitors it sends
 
 Two views show what visitor counts miss: how AI assistants find and send you buyers, and which channels bring customers who stay. The numbers below come from the [live demo](https://virling.com/demo/), a sample invoicing tool, over its last 90 days.
 
-**AI visibility.** AI is a channel like any other, so visits from ChatGPT, Claude, Perplexity and Gemini count with their revenue; in the demo, AI sends 21% of visitors and 29% of revenue. On the AI card, **Crawls** shows which AI companies' bots read your pages; OpenAI's read 5,004 of them. **Answers** asks your buyer questions to the assistants every week and shows how often they name you; Claude named the demo site in 47 of 72 answers, ChatGPT in 34. See [AI crawlers](../track/ai-crawlers.md) and [AI answers](../track/ai-answers.md).
+**AI visibility.** AI is a channel like any other, so visits from ChatGPT, Claude, Perplexity and Gemini count with their revenue; in the demo, AI sends 22% of visitors and 31% of revenue. On the AI card, **Crawls** shows which AI companies' bots read your pages; OpenAI's read 5,004 of them. **Answers** asks your buyer questions to the assistants every week and shows how often they name you; Claude named the demo site in 47 of 72 answers, ChatGPT in 34. See [AI crawlers](../track/ai-crawlers.md) and [AI answers](../track/ai-answers.md).
 
-**Retention by first-payment channel.** The Retention page groups customers by the channel of their first payment, so you see which channels bring customers who keep paying. In the demo, 48 of the 57 customers who first came from AI still pay, and 30-day churn is 5% for AI against 36% for Email. See [Retention by channel](../attribution/retention.md).
+**Retention by first-payment channel.** The Retention page groups customers by the channel of their first payment, so you see which channels bring customers who keep paying. In the demo, 51 of the 56 customers who first came from AI still pay, and 30-day churn is 0% for AI against 22% for Email. See [Retention by channel](../attribution/retention.md).
 
 ## The range
 
