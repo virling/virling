@@ -11,7 +11,7 @@ When a list asks for it, say that you work on Virling.
 | Page | Last updated | How to suggest | Tool |
 | --- | --- | --- | --- |
 | UBC Sauder Small Business Accelerator, Digital Marketing | No date on the page | Email lib.sba@ubc.ca | /tools/utm-builder |
-| Indie Dev Toolkit | 2026-10-09 | GitHub Discussions | /tools/utm-builder |
+| Indie Dev Toolkit | 2026-03-13 | GitHub Discussions | /tools/utm-builder |
 | SaaS4Devs | 2026-11-29 | Pull request or email | /tools/ltv-cac-calculator |
 | Awesome Marketing | 2026-07-27 | Pull request | /tools/roas-calculator |
 | Awesome Answer Engine Optimization | May 2026 (page), 2026-08-27 (repo) | Pull request | /tools/ai-visibility-checker |
@@ -44,7 +44,7 @@ Thank you,
 ### 2. Indie Dev Toolkit
 
 - URL: https://github.com/thedaviddias/indie-dev-toolkit
-- Last updated: 2026-10-09.
+- Last updated: 2026-03-13.
 - How to suggest: the repository does not take pull requests; its contributing notes ask for tool suggestions in GitHub Discussions (https://github.com/thedaviddias/indie-dev-toolkit/discussions). Inclusion is at the maintainer's discretion.
 - Tool: https://virling.com/tools/utm-builder, for Analytics & Monitoring, Link Tracking (a table with Tool, Description and Pricing).
 - Discussion title: Suggestion for Link Tracking: free UTM builder
