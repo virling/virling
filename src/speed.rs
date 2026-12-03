@@ -181,6 +181,8 @@ pub struct SpeedView {
     pub load: &'static str,
     /// Revenue against the card's top page, in percent.
     pub share: f64,
+    /// Conversion against the card's best page, in percent.
+    pub conv_w: f64,
 }
 
 pub struct SpeedCard {
@@ -221,6 +223,14 @@ pub fn card(s: &Speed) -> Option<SpeedCard> {
         String::new()
     };
     let top = s.rows.iter().map(|r| r.revenue_usd).fold(0.0, f64::max);
+    let conv = |r: &SpeedRow| {
+        if r.visitors > 0 {
+            r.buyers as f64 / r.visitors as f64
+        } else {
+            0.0
+        }
+    };
+    let best = s.rows.iter().map(conv).fold(0.0, f64::max);
     Some(SpeedCard {
         rows: s
             .rows
@@ -247,6 +257,11 @@ pub fn card(s: &Speed) -> Option<SpeedCard> {
                 },
                 share: if top > 0.0 {
                     r.revenue_usd.max(0.0) / top * 100.0
+                } else {
+                    0.0
+                },
+                conv_w: if best > 0.0 {
+                    conv(r) / best * 100.0
                 } else {
                     0.0
                 },

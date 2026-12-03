@@ -125,8 +125,8 @@ pub struct ProfitCard {
     pub rows: Vec<ProfitRow>,
     /// Costs include payment fees.
     pub fees: bool,
-    /// Revenue of all rows, for the share bars behind them.
-    pub total: f64,
+    /// Revenue of the top row, for the bars under the revenue column.
+    pub top: f64,
 }
 
 pub struct ProfitRow {
@@ -181,10 +181,10 @@ pub fn profit_card(
         })
         .collect();
     rows.sort_by(|a, b| b.profit.total_cmp(&a.profit));
-    let total = rows.iter().map(|r| r.revenue.max(0.0)).sum();
+    let top = rows.iter().map(|r| r.revenue).fold(0.0, f64::max);
     (!rows.is_empty()).then_some(ProfitCard {
         rows,
-        total,
+        top,
         fees: fees.is_some(),
     })
 }

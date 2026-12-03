@@ -254,7 +254,7 @@ pub struct BarRow {
     /// Logos of the top sources inside the row, and how many other sources it has.
     pub(super) logos: Vec<String>,
     pub(super) others: usize,
-    /// Share of all revenue, in percent, for the bar behind the row.
+    /// Revenue against the panel's top row, in percent, for the bar under it.
     pub(super) share: f64,
 }
 
@@ -963,7 +963,7 @@ fn panel(
             }
         })
         .collect();
-    let rows: Vec<BarRow> = items
+    let mut rows: Vec<BarRow> = items
         .iter()
         .zip(nested)
         .enumerate()
@@ -1015,6 +1015,15 @@ fn panel(
             row
         })
         .collect();
+    let top = rows.iter().map(|r| r.share).fold(0.0, f64::max);
+    if top > 0.0 {
+        for r in &mut rows {
+            r.share = r.share / top * 100.0;
+            for k in &mut r.kids {
+                k.share = (k.share / top * 100.0).min(100.0);
+            }
+        }
+    }
     let foot = match tab {
         Tab::Source | Tab::City | Tab::Language if total > LISTED => {
             format!("Top {LISTED} of {total}. {}", tab.foot())
@@ -1454,7 +1463,7 @@ pub struct CashRow {
     pub(super) named: String,
     pub(super) visitors: String,
     pub(super) revenue: String,
-    /// Share of all revenue, in percent.
+    /// Revenue against the top row, in percent.
     pub(super) share: f64,
 }
 
@@ -1490,7 +1499,14 @@ pub fn ai_cash(ai: &AiCard) -> Vec<CashRow> {
             });
         }
     }
-    rows.into_iter().take(SHOWN).collect()
+    rows.truncate(SHOWN);
+    let top = rows.iter().map(|r| r.share).fold(0.0, f64::max);
+    if top > 0.0 {
+        for r in &mut rows {
+            r.share = r.share / top * 100.0;
+        }
+    }
+    rows
 }
 
 fn ai_revenue(days: &[DayPoint]) -> f64 {
