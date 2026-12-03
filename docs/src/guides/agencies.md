@@ -35,7 +35,7 @@ On a self-hosted server, the `src` is your own server's address. `data-site` mus
 
 Each site has its own payment connections, so every client's revenue stays on their site.
 
-1. Ask the client for a read-only key from their provider, such as a Stripe restricted key with read access. [Which key to create](../payments/index.md#which-key-to-create) lists what each provider needs.
+1. Ask the client for a read-only key from their provider, such as a Stripe restricted key with read access. [Which key to create](../payments/index.md#which-key-to-create) lists what each provider needs. For setup by what the client sells, see [Stripe for agencies](https://virling.com/integrations/stripe-agencies) for SaaS clients, [Shopify for agencies](https://virling.com/integrations/shopify-agencies) for Shopify stores and [WooCommerce for agencies](https://virling.com/integrations/woocommerce-agencies) for WooCommerce stores.
 2. Open `/app/clientshop.com/setup/payments`, pick the provider, paste the key and click **Connect and backfill**.
 3. Pass the visitor ID into the client's checkout so payments link to visits. See [Link checkout to visits](../payments/checkout.md).
 
