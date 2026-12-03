@@ -49,7 +49,7 @@
 
   <section class="band alt"><div class="wrap">
     <div class="txt post">
-<p class="p">Virling reads Stripe charges with a restricted key and attributes them through Checkout Sessions, PaymentIntents and Payment Links.</p>
+<p class="p">Virling reads Stripe charges with a restricted key and attributes them through Checkout Sessions, PaymentIntents and Payment Links. Still choosing a setup? See <a href="/blog/analytics-tool-for-stripe-revenue">which analytics tool connects website visits to Stripe revenue</a>.</p>
 <h2>Create a restricted key</h2>
 <ol class="post-list"><li>In the Stripe Dashboard, open Developers, API keys, then <b>Create restricted key</b>. Stripe's guide: <a href="https://docs.stripe.com/keys/restricted-api-keys">restricted API keys</a>.</li><li>Give it a name such as "Virling".</li><li>Set <b>Read</b> on these resources and leave everything else at None:<ul class="post-list sub"><li>Charges</li><li>Checkout Sessions</li><li>Customers</li><li>Events</li><li>Invoices</li><li>Subscriptions</li><li>PaymentIntents</li></ul></li><li>Create the key and paste it into Virling. It starts with <code>rk_live_</code>, or <code>rk_test_</code> for test mode.</li></ol>
 <p class="p">Secret keys (<code>sk_live_</code>, <code>sk_test_</code>) are refused: Virling asks for a key that cannot write. If the key cannot read Charges or PaymentIntents, connecting fails with a message listing the resources it needs.</p>
