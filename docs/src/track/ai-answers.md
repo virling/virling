@@ -31,7 +31,7 @@ Answers change from run to run, so the dashboard shows a rate, such as "7 of 32"
 
 Once your site has visits, Virling writes 8 buyer questions from your homepage title, your top landing pages and search keywords, and picks the names to look for from your domain and title. The first run follows within the hour, then every week. In settings, **How often** switches it to every day or every month.
 
-To change them, open **Site settings > AI answers**. Keep 5 to 20 questions, each what a buyer would ask without your name: "best invoicing app for freelancers", not "is Tallybird good". **Run now** asks them again right away, once a day. The runs happen in the background and never while a page loads.
+To change them, open **Site settings > AI answers**. Keep 5 to 20 questions, each what a buyer would ask without your name: "best invoicing app for freelancers", not "is Tallybird good". **Run now** asks them again right away, once a day. If every assistant fails, for example a key is wrong or a provider account is out of credits, settings and the AI card say which one and why, and Run now stays available. The runs happen in the background and never while a page loads.
 
 ### Hosted plan
 

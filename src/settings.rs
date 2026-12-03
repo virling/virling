@@ -22,7 +22,7 @@ const RETURNS: [i64; 3] = [1, 5, 30];
 
 type IntegrationRow = (String, Option<i64>, Option<String>, Option<String>);
 type AiKeyRow = (String, Vec<u8>, Vec<u8>, Option<String>);
-type AiSettingsRow = (String, String, Option<i64>, i64, i64, i64);
+type AiSettingsRow = (String, String, Option<i64>, i64, i64, i64, String, bool);
 
 /// One assistant in the AI answers settings: its saved key's last four characters, or a key form.
 pub struct AiKeyView {
@@ -413,7 +413,7 @@ async fn ai_settings(
         .await?
     };
     let saved: Option<AiSettingsRow> = sqlx::query_as(
-        "SELECT questions, names, last_run_at, run_day, manual_runs, every_days FROM ai_settings WHERE site_id = ?",
+        "SELECT questions, names, last_run_at, run_day, manual_runs, every_days, run_errors, run_failed FROM ai_settings WHERE site_id = ?",
     )
     .bind(site_id)
     .fetch_optional(&state.db)
@@ -424,13 +424,15 @@ async fn ai_settings(
             .fetch_optional(&state.db)
             .await?
             .flatten();
-    let (questions, names, last_run, run_day, manual, every) = saved.unwrap_or((
+    let (questions, names, last_run, run_day, manual, every, errors, failed) = saved.unwrap_or((
         String::new(),
         String::new(),
         None,
         0,
         0,
         answers::EVERY_DAYS,
+        String::new(),
+        false,
     ));
     let often = answers::FREQUENCIES
         .iter()
@@ -526,10 +528,15 @@ async fn ai_settings(
     };
     let now = OffsetDateTime::now_utc();
     let next = (run_day + every - today).max(0);
+    let errors = answers::failures(&errors);
     let run = match last_run.and_then(|t| OffsetDateTime::from_unix_timestamp(t).ok()) {
         _ if !paid => "Mentions are included on paid plans.".into(),
         _ if usable.is_empty() && hosted => "AI answers are not set up on this server.".into(),
         _ if usable.is_empty() => format!("Add a key to start. Questions run every {often}."),
+        Some(t) if failed => format!(
+            "Runs every {often}. Last run failed {}: {errors}.",
+            ago(t, now)
+        ),
         Some(t) if next > 0 && next <= every => format!(
             "Runs every {often}. Last run {}; the next in {}.",
             ago(t, now),
@@ -537,6 +544,11 @@ async fn ai_settings(
         ),
         Some(t) => format!("Runs every {often}. Last run {}.", ago(t, now)),
         None => format!("Runs every {often}. The first run starts once the site has visits."),
+    };
+    let run = if errors.is_empty() || failed {
+        run
+    } else {
+        format!("{run} Failed: {errors}.")
     };
     Ok(AiSettings {
         keys: views,

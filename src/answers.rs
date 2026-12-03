@@ -1031,6 +1031,7 @@ async fn ask_all(
     let day = today();
     let (mut asked, mut reused, mut cost) = (0, 0, 0.0);
     let mut routed: Option<Option<String>> = None;
+    let (mut tried, mut failed) = (0, Vec::new());
     'keys: for (a, key, router) in keys_for(state, site_id).await? {
         let price = if router { a.router_cost() } else { a.cost() };
         let url = base((!router).then_some(a));
@@ -1077,6 +1078,10 @@ async fn ask_all(
             let mut conn = state.db.acquire().await?;
             save(&mut conn, site_id, day, a, &q, &found, &reply.text).await?;
         }
+        tried += 1;
+        if let Some(err) = &error {
+            failed.push(format!("{}\t{}", a.as_str(), reason(err)));
+        }
         if router {
             routed = Some(routed.flatten().or(error));
             continue;
@@ -1096,15 +1101,130 @@ async fn ask_all(
             .execute(&state.db)
             .await?;
     }
+    let all = tried > 0 && failed.len() == tried;
+    // A run where every assistant failed gives back the day's run now.
+    sqlx::query(
+        "UPDATE ai_settings SET run_errors = ?, run_failed = ?,
+           manual_runs = CASE WHEN ? THEN max(manual_runs - 1, 0) ELSE manual_runs END WHERE site_id = ?",
+    )
+    .bind(failed.join("\n"))
+    .bind(all)
+    .bind(all)
+    .bind(site_id)
+    .execute(&state.db)
+    .await?;
+    if state.config.hosted {
+        credits_alert(state, &failed, asked > 0).await?;
+    }
     let month_usd = spent(&state.db).await?;
     tracing::info!(
         site = %site_id,
         asked,
         reused,
+        failed = failed.len(),
         est_usd = cost,
         month_usd,
         "AI answers run done"
     );
+    Ok(())
+}
+
+const CREDITS: &str = "provider out of credits";
+
+/// Plain words for a provider's error; customers never see the raw message.
+pub fn reason(err: &str) -> &'static str {
+    let e = err.to_ascii_lowercase();
+    let has = |words: &[&str]| words.iter().any(|w| e.contains(w));
+    if has(&["credit", "quota", "balance", "billing", "payment", "402"]) {
+        CREDITS
+    } else if has(&["key", "auth", "permission", "401", "403"]) {
+        "invalid key"
+    } else if has(&["rate limit", "too many", "429"]) {
+        "rate limited"
+    } else {
+        "provider error"
+    }
+}
+
+/// "ChatGPT, Gemini (provider out of credits), Claude (invalid key)" from a run's stored errors.
+pub fn failures(stored: &str) -> String {
+    let mut groups: Vec<(&str, Vec<&str>)> = Vec::new();
+    for (provider, why) in stored.lines().filter_map(|l| l.split_once('\t')) {
+        let name = Assistant::parse(provider).map_or(provider, |a| a.name());
+        match groups.iter_mut().find(|g| g.0 == why) {
+            Some(g) => g.1.push(name),
+            None => groups.push((why, vec![name])),
+        }
+    }
+    groups
+        .iter()
+        .map(|(why, names)| format!("{} ({why})", names.join(", ")))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// The dashboard's line about the last run's failures, empty when every assistant answered.
+pub async fn last_failed(db: &SqlitePool, site_id: &str) -> sqlx::Result<String> {
+    let row: Option<(String, bool)> =
+        sqlx::query_as("SELECT run_errors, run_failed FROM ai_settings WHERE site_id = ?")
+            .bind(site_id)
+            .fetch_optional(db)
+            .await?;
+    Ok(match row {
+        Some((errors, all)) if !errors.is_empty() => format!(
+            "Last run {}failed: {}.",
+            if all { "" } else { "partly " },
+            failures(&errors)
+        ),
+        _ => String::new(),
+    })
+}
+
+/// Emails the operators once when the server's provider credits run out, again only after a run gets answers.
+async fn credits_alert(state: &AppState, failed: &[String], answered: bool) -> anyhow::Result<()> {
+    if answered {
+        sqlx::query("DELETE FROM ai_alerts WHERE reason = ?")
+            .bind(CREDITS)
+            .execute(&state.db)
+            .await?;
+        return Ok(());
+    }
+    let out: Vec<&str> = failed
+        .iter()
+        .filter_map(|f| f.split_once('\t'))
+        .filter(|f| f.1 == CREDITS)
+        .map(|f| f.0)
+        .collect();
+    if out.is_empty() {
+        return Ok(());
+    }
+    let new = sqlx::query("INSERT OR IGNORE INTO ai_alerts (reason, sent_at) VALUES (?, ?)")
+        .bind(CREDITS)
+        .bind(OffsetDateTime::now_utc().unix_timestamp())
+        .execute(&state.db)
+        .await?;
+    if new.rows_affected() == 0 {
+        return Ok(());
+    }
+    let text = format!(
+        "AI answers runs are failing because the server's provider account is out of credits: {}.\n\nTop up the account; runs pick up again on their own. This email is sent once until a run gets answers again.\n",
+        out.join(", ")
+    );
+    let html = format!("<p>{}</p>", text.trim().replace("\n\n", "</p><p>"));
+    for to in crate::admin::admin_emails(&state.db).await? {
+        if let Err(err) = state
+            .mailer
+            .send(
+                &to,
+                "AI answers: provider out of credits",
+                text.clone(),
+                html.clone(),
+            )
+            .await
+        {
+            tracing::error!(%err, "emailing the AI credits alert failed");
+        }
+    }
     Ok(())
 }
 
@@ -1627,11 +1747,27 @@ mod tests {
         save_key(state, &site, ROUTER, "sk-or-wrong").await.unwrap();
         let fresh: Vec<String> = (1..=5).map(|i| format!("Wrong {i}?")).collect();
         save_settings(db, &site, &fresh, "").await.unwrap();
+        assert!(claim(db, &site, true).await.unwrap());
         run_site(state, &site, &|_| base.clone()).await;
         assert_eq!(
             bodies.lock().unwrap().len(),
             4,
             "each assistant stops at once"
+        );
+        let (errors, all): (String, bool) =
+            sqlx::query_as("SELECT run_errors, run_failed FROM ai_settings WHERE site_id = ?")
+                .bind(&site)
+                .fetch_one(db)
+                .await
+                .unwrap();
+        assert!(all);
+        assert_eq!(
+            failures(&errors),
+            "ChatGPT, Claude, Perplexity, Gemini (invalid key)"
+        );
+        assert!(
+            claim(db, &site, true).await.unwrap(),
+            "a run where every assistant failed gives run now back"
         );
         let error: Option<String> =
             sqlx::query_scalar("SELECT last_error FROM ai_keys WHERE provider = ?")
@@ -1644,6 +1780,38 @@ mod tests {
             Some("No auth credentials found for Bearer [key]")
         );
         assert_eq!(spent(db).await.unwrap(), spent_once);
+    }
+
+    #[tokio::test]
+    async fn out_of_credits_emails_the_operators_once() {
+        assert_eq!(reason("Your credit balance is too low"), CREDITS);
+        assert_eq!(reason("You exceeded your current quota"), CREDITS);
+        assert_eq!(reason("Invalid API key"), "invalid key");
+        assert_eq!(reason("Rate limit reached"), "rate limited");
+        assert_eq!(reason("Gemini answered HTTP 500"), "provider error");
+        assert_eq!(
+            failures(
+                "openai\tprovider out of credits\nanthropic\tinvalid key\ngemini\tprovider out of credits"
+            ),
+            "ChatGPT, Gemini (provider out of credits), Claude (invalid key)"
+        );
+        let f = crate::api::tests::fixture().await;
+        sqlx::query("INSERT INTO admins (email, created_at) VALUES ('ops@example.com', 0)")
+            .execute(&f.state.db)
+            .await
+            .unwrap();
+        let sent = || match &*f.state.mailer {
+            crate::mail::Mailer::Capture(m) => m.lock().unwrap().len(),
+            _ => unreachable!(),
+        };
+        let before = sent();
+        let out = [format!("openai\t{CREDITS}")];
+        credits_alert(&f.state, &out, false).await.unwrap();
+        credits_alert(&f.state, &out, false).await.unwrap();
+        assert_eq!(sent(), before + 1, "once, not every run");
+        credits_alert(&f.state, &[], true).await.unwrap();
+        credits_alert(&f.state, &out, false).await.unwrap();
+        assert_eq!(sent(), before + 2, "again after a run got answers");
     }
 
     #[tokio::test]
