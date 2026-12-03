@@ -1,14 +1,13 @@
-//! Pure pre-order logic: Dodo checkout session body, webhook verification and event filtering.
+//! Pure founding pre-order logic: webhook verification and event filtering.
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
 use sha2::Sha256;
 
 pub const AGENCY_PRODUCT_ID: &str = "pdt_0NpivoyuFRZUf0fvEylOg";
 pub const PERSONAL_PRODUCT_ID: &str = "pdt_0NqDoRZUoz8LY0PbCgNu8";
-pub const FOUNDING_SPOTS: u64 = 50;
 const TOLERANCE_SECS: i64 = 5 * 60;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
@@ -20,14 +19,6 @@ pub enum Plan {
 }
 
 impl Plan {
-    pub fn parse(s: &str) -> Option<Plan> {
-        match s {
-            "agency" => Some(Plan::Agency),
-            "personal" => Some(Plan::Personal),
-            _ => None,
-        }
-    }
-
     pub fn product_id(self) -> &'static str {
         match self {
             Plan::Agency => AGENCY_PRODUCT_ID,
@@ -39,20 +30,6 @@ impl Plan {
         [Plan::Agency, Plan::Personal]
             .into_iter()
             .find(|p| p.product_id() == id)
-    }
-
-    fn return_url(self) -> &'static str {
-        match self {
-            Plan::Agency => "https://virling.com/agency?preorder=done",
-            Plan::Personal => "https://virling.com/pricing?preorder=done",
-        }
-    }
-
-    fn source(self) -> &'static str {
-        match self {
-            Plan::Agency => "virling.com/agency",
-            Plan::Personal => "virling.com/pricing",
-        }
     }
 
     /// KV key of the founder counter; the agency key predates plans and stays as it was.
@@ -76,59 +53,6 @@ impl Plan {
             Plan::Personal => "preorder_personal",
         }
     }
-}
-
-pub fn session_body(
-    plan: Plan,
-    email: Option<&str>,
-    visitor_id: Option<&str>,
-    code: Option<&str>,
-) -> Value {
-    let mut body = json!({
-        "product_cart": [{ "product_id": plan.product_id(), "quantity": 1 }],
-        "return_url": plan.return_url(),
-        "metadata": { "source": plan.source() },
-        "feature_flags": {
-            "redirect_immediately": true,
-            "allow_discount_code": true,
-            "allow_phone_number_collection": false,
-            "allow_tax_id": false
-        },
-        "customization": {
-            "theme": "light",
-            "theme_config": {
-                "radius": "10px",
-                "light": {
-                    "bg_primary": "#FFFFFF",
-                    "border_primary": "#D6D7D1",
-                    "text_primary": "#0E1116",
-                    "text_secondary": "#4B515C",
-                    "input_focus_border": "#0E1116",
-                    "button_primary": "#0E1116",
-                    "button_primary_hover": "#23272F",
-                    "button_text_primary": "#FFFFFF"
-                }
-            }
-        }
-    });
-    if let Some(email) = email {
-        body["customer"] = json!({ "email": email });
-    }
-    if let Some(vid) = visitor_id {
-        body["metadata"]["virling_vid"] = json!(vid);
-    }
-    if let Some(code) = code {
-        body["discount_codes"] = json!([code]);
-    }
-    body
-}
-
-/// The `virling_vid` cookie from a `Cookie` header, for when the page script didn't send one.
-pub fn cookie_visitor(header: &str) -> Option<String> {
-    header
-        .split(';')
-        .find_map(|c| c.trim().strip_prefix("virling_vid="))
-        .map(str::to_string)
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -243,13 +167,10 @@ pub fn plan_of_key(key: &str) -> Option<Plan> {
     }
 }
 
-pub fn spots_left(founders: u64) -> u64 {
-    FOUNDING_SPOTS.saturating_sub(founders)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     const SECRET: &str = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
 
@@ -408,54 +329,8 @@ mod tests {
     }
 
     #[test]
-    fn session_body_prefills_email_only_when_given() {
-        let body = session_body(
-            Plan::Agency,
-            Some("a@agency.com"),
-            Some("vid-12345678"),
-            Some("VIRLINGTEST96"),
-        );
-        assert_eq!(body["product_cart"][0]["product_id"], AGENCY_PRODUCT_ID);
-        assert_eq!(body["product_cart"][0]["quantity"], 1);
-        assert_eq!(body["customer"]["email"], "a@agency.com");
-        assert_eq!(body["metadata"]["source"], "virling.com/agency");
-        assert_eq!(body["metadata"]["virling_vid"], "vid-12345678");
-        assert_eq!(body["discount_codes"][0], "VIRLINGTEST96");
-        assert_eq!(body["feature_flags"]["allow_discount_code"], true);
-        let bare = session_body(Plan::Agency, None, None, None);
-        assert!(bare.get("customer").is_none());
-        assert!(bare["metadata"].get("virling_vid").is_none());
-        assert!(bare.get("discount_codes").is_none());
-    }
-
-    #[test]
-    fn session_body_follows_the_plan() {
-        let agency = session_body(Plan::Agency, None, None, None);
-        assert_eq!(
-            agency["return_url"],
-            "https://virling.com/agency?preorder=done"
-        );
-        let personal = session_body(Plan::Personal, Some("a@me.com"), Some("vid-12345678"), None);
-        assert_eq!(
-            personal["product_cart"][0]["product_id"],
-            PERSONAL_PRODUCT_ID
-        );
-        assert_eq!(personal["product_cart"][0]["quantity"], 1);
-        assert_eq!(
-            personal["return_url"],
-            "https://virling.com/pricing?preorder=done"
-        );
-        assert_eq!(personal["metadata"]["source"], "virling.com/pricing");
-        assert_eq!(personal["metadata"]["virling_vid"], "vid-12345678");
-        assert_eq!(personal["customer"]["email"], "a@me.com");
-    }
-
-    #[test]
     fn plans_parse_and_default_to_agency() {
         assert_eq!(Plan::default(), Plan::Agency);
-        assert_eq!(Plan::parse("agency"), Some(Plan::Agency));
-        assert_eq!(Plan::parse("personal"), Some(Plan::Personal));
-        assert_eq!(Plan::parse("team"), None);
         assert_eq!(
             serde_json::from_str::<Plan>(r#""personal""#).unwrap(),
             Plan::Personal
@@ -477,15 +352,6 @@ mod tests {
     }
 
     #[test]
-    fn reads_visitor_from_cookie_header() {
-        assert_eq!(
-            cookie_visitor("a=1; virling_vid=vabc123; b=2").as_deref(),
-            Some("vabc123")
-        );
-        assert_eq!(cookie_visitor("a=1"), None);
-    }
-
-    #[test]
     fn founder_keys_name_their_plan() {
         assert_eq!(
             plan_of_key(&Plan::Agency.founder_key("pay_1")),
@@ -497,13 +363,5 @@ mod tests {
         );
         assert_eq!(plan_of_key(Plan::Agency.count_key()), None);
         assert_eq!(plan_of_key("signup:agency:a@b.co"), None);
-    }
-
-    #[test]
-    fn spots_never_go_negative() {
-        assert_eq!(spots_left(0), 50);
-        assert_eq!(spots_left(49), 1);
-        assert_eq!(spots_left(60), 0);
-        assert_eq!(spots_left(FOUNDING_SPOTS), 0);
     }
 }
