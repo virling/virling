@@ -121,6 +121,8 @@ pub struct SetupCard {
     warning: String,
     /// Hides the card for good; empty while the site has no data or checkout is not linked.
     dismiss: String,
+    /// The first step still to do.
+    next_href: String,
 }
 
 pub struct Waiting {
@@ -144,7 +146,6 @@ struct DashboardPage {
     shell: Shell,
     title: &'static str,
     view: &'static str,
-    views: Vec<Opt>,
     live_href: String,
     matching: Matching,
     range: RangeMenu,
@@ -259,7 +260,7 @@ fn matching(split: &[ProviderSplit], sync: Option<bool>, domain: &str, window: i
     } else {
         (
             format!("{:.0}%", matched as f64 / total as f64 * 100.0),
-            " of payments matched".to_string(),
+            " matched".to_string(),
         )
     };
     let checkout = sites::app_path(domain, "setup/checkout");
@@ -1069,23 +1070,6 @@ async fn page(
         .collect::<Vec<_>>()
         .join(", ");
     let site_url = |page: &str| sites::app_path(&ctx.site.domain, page);
-    let views_opts: Vec<Opt> = VIEWS
-        .iter()
-        .map(|(k, label)| Opt {
-            label: label.to_string(),
-            href: href(&[("view", k), ("gtab", ""), ("vtab", ""), ("ret", "")]),
-            on: *k == view,
-            count: match *k {
-                "goals" => cur
-                    .conversion
-                    .map(|c| format!("{:.1}%", c * 100.0))
-                    .unwrap_or_default(),
-                "visitors" if ctx.shell.live > 0 => format!("{} live", ctx.shell.live),
-                "payments" if cur.payments > 0 => group(cur.payments),
-                _ => String::new(),
-            },
-        })
-        .collect();
     let chips: Vec<FilterChip> = filters
         .iter()
         .map(|(k, v)| FilterChip {
@@ -1170,10 +1154,12 @@ async fn page(
     let mut shell = ctx.shell;
     shell.usage = picked.usage(cur.visitors);
     shell.keep = picked.query();
+    if view == "goals" {
+        shell.nav = "goals";
+    }
     let mut page = DashboardPage {
         title: "Dashboard",
         view,
-        views: views_opts,
         live_href: href(&[("view", "visitors"), ("vtab", "")]),
         matching: matching(
             &split,
@@ -1355,6 +1341,11 @@ async fn page(
             if public.is_none()
                 && (fresh || !linked || (age <= 14 && !dismissed && done < steps.len()))
             {
+                let next_href = steps
+                    .iter()
+                    .find(|s| !s.done && !s.href.is_empty())
+                    .map(|s| s.href.clone())
+                    .unwrap_or_default();
                 page.setup = Some(SetupCard {
                     title: if fresh {
                         format!("Get {} tracking", ctx.site.domain)
@@ -1369,6 +1360,7 @@ async fn page(
                     } else {
                         site_url("setup/dismiss")
                     },
+                    next_href,
                 });
             }
 
@@ -2159,10 +2151,7 @@ mod tests {
             ..Default::default()
         }];
         let m = matching(&split, Some(false), "x.com", 30);
-        assert_eq!(
-            (m.bold.as_str(), m.label.as_str()),
-            ("94%", " of payments matched")
-        );
+        assert_eq!((m.bold.as_str(), m.label.as_str()), ("94%", " matched"));
         assert_eq!(m.fixes.len(), 2);
         assert_eq!(
             m.fixes[0].code,
