@@ -160,6 +160,14 @@ pub struct ChartPanel {
     on: bool,
 }
 
+/// A plain-language finding with a link to the visitors behind it.
+pub struct WorthCard {
+    title: String,
+    text: String,
+    link: String,
+    href: String,
+}
+
 /// The trend chart for one KPI; the cards switch between them.
 pub struct TrendPanel {
     key: &'static str,
@@ -202,6 +210,8 @@ struct DashboardPage {
     waiting: Option<Waiting>,
     setup: Option<SetupCard>,
     insight: Option<(String, String)>,
+    /// Worth knowing cards at the bottom of the Overview.
+    worth: Vec<WorthCard>,
     kpis: Vec<Kpi>,
     /// Revenue in range that came from visits before it.
     earlier: String,
@@ -242,6 +252,8 @@ struct PublicPage {
     range_label: String,
     ranges: Vec<Opt>,
     insight: Option<(String, String)>,
+    /// Worth knowing cards at the bottom of the Overview.
+    worth: Vec<WorthCard>,
     kpis: Vec<Kpi>,
     earlier: String,
     unmatched: String,
@@ -1266,6 +1278,7 @@ async fn page(
         waiting: None,
         setup: None,
         insight: None,
+        worth: Vec::new(),
         kpis: Vec::new(),
         earlier: String::new(),
         unmatched: String::new(),
@@ -1446,6 +1459,23 @@ async fn page(
                 });
             }
 
+            if public.is_none() && filters.is_empty() && !empty {
+                page.worth = insight::cards(
+                    cur,
+                    avg,
+                    &report.channels,
+                    &insight::ai_rows(&sources),
+                    &report.landing_pages,
+                )
+                .into_iter()
+                .map(|c| WorthCard {
+                    href: filter_href(&[(c.filter.0, c.filter.1)]),
+                    title: c.title,
+                    text: c.text,
+                    link: c.link,
+                })
+                .collect();
+            }
             page.insight = if !filters.is_empty() {
                 let pv = cur.revenue_per_visitor;
                 Some((
@@ -1463,7 +1493,7 @@ async fn page(
                         _ => "Remove the filter to see everything again.".into(),
                     },
                 ))
-            } else if empty {
+            } else if empty || !page.worth.is_empty() {
                 None
             } else {
                 insight::summary(
@@ -1634,7 +1664,7 @@ async fn page(
                         " The dashed line is {}.",
                         match vs_dates {
                             Some((a, b)) => span(a, b),
-                            None => format!("the previous {} {unit}s", s.points.len()),
+                            None => format!("the previous {} {unit}s", prev.points.len()),
                         }
                     )
                 } else {
@@ -2017,6 +2047,7 @@ async fn page(
         range_label: page.range.label,
         ranges: page.range.ranges,
         insight: page.insight,
+        worth: Vec::new(),
         kpis: page.kpis,
         earlier: page.earlier,
         unmatched: String::new(),

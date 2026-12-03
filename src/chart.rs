@@ -954,13 +954,14 @@ pub fn trend(
             short(a),
             short(b)
         ));
-    } else if prev_vals.is_some() {
+    } else if let Some(p) = prev.filter(|_| prev_vals.is_some()) {
+        let days = p.points.len().max(pts.len());
         legend.push(format!(
             r#"<i class="sw ln dash"></i>Previous {}"#,
-            if pts.len() == 1 {
+            if days == 1 {
                 unit.to_string()
             } else {
-                format!("{} {unit}s", pts.len())
+                format!("{days} {unit}s")
             }
         ));
     }
@@ -1105,6 +1106,20 @@ mod tests {
         let t = trend(&s, Some(&before), Metric::Revenue, None, false, false, None);
         assert!(t.contains("stroke-dasharray") && t.contains("Previous 7 days"));
         assert!(t.contains("Previous period"));
+        let short = series(&d[..6]);
+        let t = trend(
+            &short,
+            Some(&before),
+            Metric::Revenue,
+            None,
+            false,
+            false,
+            None,
+        );
+        assert!(
+            t.contains("Previous 7 days"),
+            "a trimmed today keeps the range"
+        );
         let other = series(&(-40..-33).map(|i| day(i, 1, 1.0)).collect::<Vec<_>>());
         let t = trend(&s, Some(&other), Metric::Revenue, None, false, false, None);
         assert!(t.contains("Aug 6 to Aug 12") && !t.contains("Previous"));
