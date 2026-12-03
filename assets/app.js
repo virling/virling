@@ -483,6 +483,30 @@ const toggle = (id, open) => {
   for (const b of document.querySelectorAll(`[data-toggle="${id}"]`)) b.setAttribute("aria-expanded", String(!el.hidden));
 };
 document.addEventListener("click", (e) => {
+  const card = e.target.closest("a[data-metric]");
+  if (!card || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  for (const c of document.querySelectorAll("a[data-metric]")) c.toggleAttribute("aria-current", c === card);
+  let title = "";
+  for (const p of document.querySelectorAll("[data-metric-panel]")) {
+    p.hidden = p.dataset.metricPanel !== card.dataset.metric;
+    if (!p.hidden) title = p.dataset.title;
+  }
+  const trend = document.getElementById("chart-p0");
+  trend.dataset.title = title;
+  const tab = document.querySelector('a[data-tab="chart-p0"]');
+  if (tab.classList.contains("on")) tab.closest("[data-key]").querySelector("h2").textContent = title;
+  else tab.click();
+  for (const a of document.querySelectorAll("a[href]")) {
+    const u = new URL(a.href);
+    if (u.pathname !== location.pathname || a.dataset.metric) continue;
+    u.searchParams.set("metric", card.dataset.metric);
+    a.setAttribute("href", u.pathname + u.search + u.hash);
+  }
+  const next = new URL(card.href);
+  history.replaceState(null, "", next.pathname + next.search);
+});
+document.addEventListener("click", (e) => {
   const dots = e.target.closest("[data-dots]");
   for (const b of document.querySelectorAll("[data-dots][aria-expanded=true]")) {
     if (b !== dots) b.setAttribute("aria-expanded", "false"), (b.nextElementSibling.hidden = true);

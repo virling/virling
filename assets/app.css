@@ -600,7 +600,7 @@ a.ctl { text-decoration: none; }
 .d3-chart { padding: 16px 20px 14px; }
 .d3-ch-head, .d3-bc-head, .d3-sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .d3-chart .legend { margin-top: 10px; gap: 6px 16px; color: var(--ink-2); }
-.d3-chart .chart { height: 232px; margin-top: 12px; }
+.d3-chart .chart { height: 184px; margin-top: 12px; }
 .d3-chart .chart .ya span { font-family: var(--mono); }
 .d3-chart .chart .xa span { font-family: var(--mono); }
 .chart { position: relative; }
@@ -1702,6 +1702,47 @@ body.r2-page { min-height: 100vh; background: var(--ground); line-height: normal
 .d3-kpi:nth-child(2) { padding-left: 0; border-left: 0; }
 .d3-kpi > b { font-size: 22px; font-weight: 600; }
 .d3-kpi .n { font-size: 12px; color: var(--ink-4); }
+.d3-kpis.ov { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }
+.d3-kpis.ov .d3-kpi, .d3-kpis.ov .d3-kpi:first-child, .d3-kpis.ov .d3-kpi:nth-child(2) { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 16px; overflow: hidden; border: 1px solid var(--rule); border-left-width: 1px; color: inherit; text-decoration: none; transition: transform .15s, border-color .15s, box-shadow .15s; }
+.d3-kpis.ov a.d3-kpi:hover { transform: translateY(-1px); border-color: var(--field); box-shadow: 0 4px 12px -6px rgba(14,17,22,.12); }
+.d3-kpis.ov .d3-kpi[aria-current] { border-color: var(--ink-4); box-shadow: inset 0 0 0 1px var(--ink-4); }
+.d3-kpis.ov .k { font-size: 13px; font-weight: 500; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d3-kpis.ov .v { display: block; margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; }
+.d3-kpis.ov .pill { flex: none; display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--chip); font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.d3-kpis.ov .pill.up { background: var(--up-wash); color: var(--up-deep); }
+.d3-kpis.ov .pill.down { background: var(--rev-wash-2); color: var(--rev-deep); }
+.d3-kpis.ov .kside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 16px; }
+.d3-kpis.ov .kside .d3-kpi { justify-content: space-between; gap: 8px; }
+.d3-kpis.ov .kside .d3-kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.d3-kpis.ov .kv { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.d3-kpis.ov .hero, .d3-kpis.ov .hero:first-child { padding: 24px 24px 20px; }
+.d3-kpis.ov .hero .kh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.d3-kpis.ov .hero .k { font-size: 14px; }
+.d3-kpis.ov .hero .v { margin-top: 8px; font-size: 44px; letter-spacing: -0.035em; line-height: 1.05; }
+.d3-kpis.ov .hero .aw { position: relative; flex: 1 0 88px; min-height: 88px; margin: 16px -24px 0; color: var(--revenue); }
+.d3-kpis.ov .hero .area { position: absolute; inset: 0; width: 100%; height: 100%; }
+.d3-kpis.ov .hero[data-metric=visitors] .aw { color: var(--visitors); }
+.d3-kpis.ov .ht { position: absolute; top: 0; bottom: 0; }
+.d3-kpis.ov .ht::before { content: ""; position: absolute; left: var(--x); bottom: var(--y); width: 8px; height: 8px; margin: 0 0 -4px -4px; border: 2px solid currentColor; border-radius: 50%; background: var(--paper); opacity: 0; }
+.d3-kpis.ov .ht::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(var(--y) + 12px); z-index: 3; padding: 4px 8px; border-radius: 6px; background: var(--tip); color: #fff; font-size: 12px; font-weight: 500; white-space: nowrap; transform: translateX(-50%); opacity: 0; pointer-events: none; }
+.d3-kpis.ov .ht:first-of-type::after { left: 0; transform: none; }
+.d3-kpis.ov .ht:last-of-type::after { left: auto; right: 0; transform: none; }
+.d3-kpis.ov .ht:hover::before, .d3-kpis.ov .ht:hover::after { opacity: 1; }
+.d3-kpis.ov .dates { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--ink-4); }
+.d3-kpis.ov .kside .d3-kpi:has(.spk) { padding-bottom: 0; }
+.d3-kpis.ov .kside .spk { display: block; flex: none; width: calc(100% + 32px); height: 18px; margin: 2px -16px 0; color: var(--ink-3); }
+.d3-kpis.ov .kside [data-metric=visitors] .spk { color: var(--visitors); }
+.d3-kpis.ov .kside [data-metric=rpv] .spk { color: var(--revenue); }
+.d3-kpis.ov .hero[data-metric=visitors] .area { color: var(--visitors); }
+.d3-kpis.ov .hero .n { margin-top: 12px; font-size: 13px; color: var(--ink-4); }
+.d3-kpis.ov .hero[aria-current] { border-color: color-mix(in srgb, var(--revenue) 45%, var(--rule)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--revenue) 45%, var(--rule)); }
+.d3-body:has(> .d3-kpis.ov) { gap: 24px; }
+.d3-chart .d3-ch-head { padding-bottom: 8px; border-bottom: 0; }
+.d3-chart .legend { margin-top: 0; }
+.d3-notes:empty { display: none; }
+.d3-notes { display: flex; flex-direction: column; gap: 4px; margin-top: -8px; }
+.d3-notes .d3-earlier { margin: 0; }
+.chart.trend .plot rect { shape-rendering: crispEdges; }
 .d3-insight { padding: 4px 0 4px 18px; border-left: 2px solid var(--revenue); }
 .d3-insight .bulb { display: none; }
 .d3-insight b { font-size: 15px; }
@@ -1716,7 +1757,20 @@ body.r2-page { min-height: 100vh; background: var(--ground); line-height: normal
   .d3-kpi { flex: 1 1 50%; padding: 14px 0 14px 16px; }
   .d3-kpi:nth-child(2n) { padding-left: 0; border-left: 0; }
   .d3-kpi:first-child > b { font-size: 48px; }
+  .d3-kpis.ov { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .d3-kpis.ov .kside { gap: 8px; }
+  .d3-kpis.ov .hero, .d3-kpis.ov .hero:first-child { padding: 16px 16px 12px; }
+  .d3-kpis.ov .hero .v { font-size: 36px; }
+  .d3-kpis.ov .hero .aw { flex-basis: 72px; min-height: 72px; margin: 12px -16px 0; }
+  .d3-kpis.ov .v { font-size: 20px; }
 }
+}
+}
+@media (min-width: 721px) and (max-width: 1180px) {
+  .d3-kpis.ov { grid-template-columns: minmax(0, 1fr); }
+  .d3-kpis.ov .kside { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 .d3-trend { flex: none; padding: 12px 4px 4px; }
 .d3-trend svg { flex: none; height: 48px; min-height: 0; }
 .d3-body > .d3-earlier { margin-top: -28px; }
