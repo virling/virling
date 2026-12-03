@@ -260,6 +260,10 @@ pub fn router(state: AppState) -> Router {
             .route("/app/{domain}/setup/stack", get(onboarding::stack))
             .route("/app/{domain}/latest-event", get(onboarding::latest_event))
             .route(
+                "/app/{domain}/setup/revenue",
+                get(onboarding::revenue_step).post(onboarding::save_revenue),
+            )
+            .route(
                 "/app/{domain}/setup/payments",
                 get(onboarding::payments_step).post(onboarding::connect_payments),
             )
@@ -370,6 +374,10 @@ pub fn router(state: AppState) -> Router {
             )
             .route("/app/{domain}/settings/report", post(settings::save_brand))
             .route("/app/{domain}/settings/public", post(settings::save_public))
+            .route(
+                "/app/{domain}/settings/revenue",
+                post(settings::save_revenue),
+            )
             .route(
                 "/app/{domain}/settings/timezone",
                 post(settings::save_timezone),

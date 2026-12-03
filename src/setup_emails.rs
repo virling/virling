@@ -25,7 +25,7 @@ type Row = (String, String, String, bool, bool, bool);
 pub async fn tick(state: &AppState, now: OffsetDateTime) -> anyhow::Result<usize> {
     let rows: Vec<Row> = sqlx::query_as(
         "SELECT s.id, s.domain, a.email, coalesce(e.script_sent, 0), coalesce(e.payments_sent, 0),
-                EXISTS (SELECT 1 FROM integrations i WHERE i.site_id = s.id)
+                s.track_revenue = 0 OR EXISTS (SELECT 1 FROM integrations i WHERE i.site_id = s.id)
          FROM sites s JOIN accounts a ON a.id = s.account_id
          LEFT JOIN setup_emails e ON e.site_id = s.id
          WHERE s.sample_data = 0 AND CAST(s.created_at AS INTEGER) BETWEEN ? AND ?",

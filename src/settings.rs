@@ -1019,6 +1019,41 @@ pub struct PublicInput {
     hide_revenue: Option<String>,
 }
 
+#[derive(Deserialize)]
+pub struct RevenueInput {
+    track_revenue: Option<String>,
+}
+
+/// Turns revenue tracking on, which opens the Connect payments step, or off.
+pub async fn save_revenue(
+    State(state): State<AppState>,
+    account: Account,
+    Path(domain): Path<String>,
+    Form(input): Form<RevenueInput>,
+) -> Response {
+    let ctx = match load(&state, &account, &domain, "settings").await {
+        Ok(ctx) => ctx,
+        Err(code) => return code.into_response(),
+    };
+    let on = input.track_revenue.is_some();
+    if let Err(err) = sqlx::query("UPDATE sites SET track_revenue = ? WHERE id = ?")
+        .bind(on)
+        .bind(&ctx.site.id)
+        .execute(&state.db)
+        .await
+    {
+        tracing::error!(%err, "saving revenue tracking failed");
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    }
+    state.sites.invalidate(&ctx.site.domain);
+    let next = if on && !ctx.site.track_revenue {
+        "setup/payments"
+    } else {
+        "settings#payments"
+    };
+    Redirect::to(&app_path(&ctx.site.domain, next)).into_response()
+}
+
 /// Turns the public dashboard on or off; off is a 404 on the next request.
 pub async fn save_public(
     State(state): State<AppState>,

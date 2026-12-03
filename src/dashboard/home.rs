@@ -1355,7 +1355,9 @@ async fn page(
                     String::new(),
                 )]
             };
-            steps.push(match provider {
+            // Off with nothing connected: no payments or checkout steps.
+            let revenue = ctx.site.track_revenue || provider.is_some();
+            steps.extend(revenue.then(|| match provider {
                 Some(name) => step(
                     true,
                     "Payments connected",
@@ -1370,8 +1372,8 @@ async fn page(
                     "Connect",
                     site_url("setup/payments"),
                 ),
-            });
-            steps.push(match &setup.first_match {
+            }));
+            steps.extend(revenue.then(|| match &setup.first_match {
                 Some(_) if paid_total > 0 => step(
                     true,
                     "Checkout linked to visitors",
@@ -1397,8 +1399,8 @@ async fn page(
                     "How it works",
                     site_url("setup/checkout"),
                 ),
-            });
-            let linked = setup.first_match.is_some();
+            }));
+            let linked = setup.first_match.is_some() || !revenue;
             let warning = match (linked, paid_total) {
                 (true, _) => String::new(),
                 (false, 0) => "Required: until checkout is linked, payments cannot be credited to the visit that brought them.".into(),
@@ -1501,6 +1503,11 @@ async fn page(
                 "yesterday" => ("yesterday", "yesterday".to_string()),
                 _ => ("in this range", day(from)),
             };
+            if !ctx.site.track_revenue && !page.matching.connected {
+                for k in page.kpis.iter_mut().filter(|k| k.label == "Revenue") {
+                    k.note = "revenue tracking is off".into();
+                }
+            }
             if cur.visitors == 0 && cur.payments > 0 {
                 for k in page
                     .kpis
@@ -1965,7 +1972,7 @@ async fn page(
                 &q.rest,
                 &href,
                 page.shell.live,
-                page.matching.connected,
+                page.matching.connected || !ctx.site.track_revenue,
             ));
         }
         Data::Payments(v) => {
@@ -2160,6 +2167,7 @@ pub async fn public(
             agency: false,
             sample: None,
             banner: String::new(),
+            revenue: true,
         },
         site: Site {
             id,
@@ -2172,6 +2180,7 @@ pub async fn public(
             return_minutes: 5,
             sample_data: false,
             ignore_ips: String::new(),
+            track_revenue: true,
         },
         today: OffsetDateTime::now_utc().to_offset(offset).date(),
         first_day: first.map(|t| t.to_offset(offset).date()),

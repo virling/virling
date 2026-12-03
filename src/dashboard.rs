@@ -78,6 +78,8 @@ pub struct Shell {
     pub sample: Option<bool>,
     /// A billing line above the page, such as the days left in the trial.
     pub banner: String,
+    /// Off when the site does not track revenue, which hides the Connect payments prompts.
+    pub revenue: bool,
 }
 
 /// A site in the switcher.
@@ -278,6 +280,7 @@ async fn load_in(
         agency: account_type == "agency",
         sample: site.sample_data.then_some(account.owner),
         banner: String::new(),
+        revenue: site.track_revenue,
     };
     if shell.banner.is_empty() && state.config.hosted && account.owner {
         shell.banner = crate::usage::banner(&state.db, &account.id, &account_type)
