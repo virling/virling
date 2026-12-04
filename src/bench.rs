@@ -34,7 +34,24 @@ pub struct BenchArgs {
     /// Only routes whose name contains this
     #[arg(long)]
     only: Option<String>,
+    /// Seconds to read the main dashboard routes while events keep arriving, after the other routes
+    #[arg(long, default_value_t = 0)]
+    live: u64,
+    /// Milliseconds between events during --live
+    #[arg(long, default_value_t = 1000)]
+    every_ms: u64,
 }
+
+/// Routes read during --live, as an open dashboard and its API would.
+const LIVE: [&str; 7] = [
+    "page.dashboard",
+    "page.dashboard.7d",
+    "page.dashboard.90d",
+    "api.overview.30d",
+    "api.breakdown.channel",
+    "api.breakdown.page",
+    "api.breakdown.country",
+];
 
 /// How a route authenticates.
 #[derive(Clone, Copy)]
@@ -45,6 +62,7 @@ enum Auth {
     None,
 }
 
+#[derive(Clone)]
 struct Route {
     name: String,
     path: String,
@@ -132,10 +150,11 @@ pub async fn run(dir: &Path, args: BenchArgs) -> anyhow::Result<()> {
     let opened = Instant::now();
     let store = DuckStore::open(&dir.join("events.duckdb"))?;
     eprintln!("opened the event store in {:.0} ms", ms(opened.elapsed()));
-    let events: Arc<dyn EventStore> = if args.no_cache {
-        Arc::new(store)
+    let (events, cached): (Arc<dyn EventStore>, _) = if args.no_cache {
+        (Arc::new(store), None)
     } else {
-        Arc::new(Cached::new(store))
+        let cached = Arc::new(Cached::profiled(store));
+        (cached.clone(), Some(cached))
     };
     let (site_id, domain, account): (String, String, String) =
         sqlx::query_as("SELECT id, domain, account_id FROM sites ORDER BY created_at LIMIT 1")
@@ -548,6 +567,11 @@ pub async fn run(dir: &Path, args: BenchArgs) -> anyhow::Result<()> {
             ..get(name, path, auth)
         });
     }
+    let live: Vec<Route> = routes
+        .iter()
+        .filter(|r| LIVE.contains(&r.name.as_str()))
+        .cloned()
+        .collect();
     if let Some(only) = &args.only {
         routes.retain(|r| r.name.contains(only.as_str()));
     }
@@ -631,6 +655,10 @@ pub async fn run(dir: &Path, args: BenchArgs) -> anyhow::Result<()> {
         Ok(out)
     };
 
+    if let Some(c) = &cached {
+        c.timings();
+    }
+    let counted = cached.as_ref().map_or((0, 0), |c| c.counts());
     let mut timings = Vec::new();
     for r in &routes {
         if r.visitors > 0 {
@@ -712,8 +740,96 @@ pub async fn run(dir: &Path, args: BenchArgs) -> anyhow::Result<()> {
             budget.map_or_else(|| "-".into(), |b| format!("{b}"))
         );
     }
+    if let Some(c) = &cached {
+        report_reads(c, counted);
+    }
+    if args.live > 0 {
+        let counted = cached.as_ref().map_or((0, 0), |c| c.counts());
+        let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let feed = tokio::spawn({
+            let (client, url, stop) = (client.clone(), format!("{base}/api/event"), stop.clone());
+            async move {
+                let mut n = 0u64;
+                while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                    n += 1;
+                    let body = json!({ "n": "pageview", "u": format!("https://{domain}/p{}", n % 7),
+                        "s": domain, "v": format!("benchlive{:04}", n % 40), "w": 1280 });
+                    client
+                        .post(&url)
+                        .header("user-agent", "Mozilla/5.0 (Macintosh) Firefox/130.0")
+                        .json(&body)
+                        .send()
+                        .await?;
+                    tokio::time::sleep(Elapsed::from_millis(args.every_ms)).await;
+                }
+                anyhow::Ok(n)
+            }
+        });
+        let until = Instant::now() + Elapsed::from_secs(args.live);
+        let mut seen: Vec<Vec<f64>> = vec![Vec::new(); live.len()];
+        while Instant::now() < until {
+            for (r, times) in live.iter().zip(seen.iter_mut()) {
+                times.push(ms(send(r).await?));
+                tokio::time::sleep(Elapsed::from_millis(100)).await;
+            }
+        }
+        stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        let events = feed.await??;
+        println!(
+            "\nlive: {events} events, one every {} ms, over {} s",
+            args.every_ms, args.live
+        );
+        println!(
+            "{:<36} {:>9} {:>9} {:>9}",
+            "route", "reads", "p50 ms", "p95 ms"
+        );
+        for (r, mut times) in live.iter().zip(seen) {
+            times.sort_by(f64::total_cmp);
+            let at = |q: f64| {
+                times[((times.len() as f64 * q).ceil() as usize).clamp(1, times.len()) - 1]
+            };
+            println!(
+                "{:<36} {:>9} {:>9.2} {:>9.2}",
+                r.name,
+                times.len(),
+                at(0.5),
+                at(0.95)
+            );
+        }
+        if let Some(c) = &cached {
+            report_reads(c, counted);
+        }
+    }
     anyhow::ensure!(over.is_empty(), "over budget: {}", over.join(", "));
     Ok(())
+}
+
+/// Prints the cache hit rate since `before` and the store reads by kind, slowest total first.
+fn report_reads(cached: &Cached<DuckStore>, before: (u64, u64)) {
+    let (hits, misses) = cached.counts();
+    let (hits, misses) = (hits - before.0, misses - before.1);
+    println!(
+        "cache: {hits} hits, {misses} misses, {:.1}% hit rate",
+        100.0 * hits as f64 / (hits + misses).max(1) as f64
+    );
+    let mut reads = cached.timings();
+    reads.sort_by(|a, b| b.1.iter().sum::<f64>().total_cmp(&a.1.iter().sum()));
+    println!(
+        "{:<36} {:>9} {:>9} {:>9} {:>9}",
+        "store read", "calls", "p50 ms", "p95 ms", "total ms"
+    );
+    for (kind, mut t) in reads {
+        t.sort_by(f64::total_cmp);
+        let at = |q: f64| t[((t.len() as f64 * q).ceil() as usize).clamp(1, t.len()) - 1];
+        println!(
+            "{:<36} {:>9} {:>9.2} {:>9.2} {:>9.1}",
+            kind,
+            t.len(),
+            at(0.5),
+            at(0.95),
+            t.iter().sum::<f64>()
+        );
+    }
 }
 
 /// "route ms" per line; a trailing * matches a prefix and "*" alone any route; # starts a comment.
