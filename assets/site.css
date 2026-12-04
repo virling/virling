@@ -396,7 +396,7 @@ a.more:hover svg { transform: translateX(2px); }
   .pm-hero { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .pm-kpis { flex-direction: row; gap: 8px; }
   .pm-kpi { min-width: 0; padding-top: 8px; }
-  .pm-kpi > span { overflow: hidden; text-overflow: ellipsis; }
+  .pm-kpi > span { white-space: normal; line-height: 1.25; }
   .pm-kpi > div { flex-wrap: wrap; row-gap: 2px; }
   .pm-kpi b { font-size: 15px; }
   .pm-list { padding: 10px 12px 8px; }
