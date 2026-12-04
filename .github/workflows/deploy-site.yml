@@ -50,7 +50,7 @@ jobs:
 
       # No-op when the cached binary already matches this version.
       - name: Install worker-build
-        run: cargo install worker-build --version 0.8.7 --locked
+        run: cargo install worker-build --version 0.9.0 --locked
 
       - name: Deploy
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
