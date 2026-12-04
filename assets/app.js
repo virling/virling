@@ -119,6 +119,8 @@ if (poll) {
     const res = await fetch(location.href);
     if (!res.ok) throw res.status;
     const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+    const ver = (d) => d.querySelector('script[src^="/assets/app.js"]')?.getAttribute("src");
+    if (ver(doc) && ver(doc) !== ver(document)) return location.reload();
     const open = [...document.querySelectorAll("[data-sync] .d3-kids:not([hidden])")].map((el) => el.id);
     const focus = document.activeElement?.closest("[data-sync]") && document.activeElement.getAttribute("href");
     const anchor = links().find((a) => a.closest("[data-sync]").getBoundingClientRect().top < 0 && a.getBoundingClientRect().top >= 0);

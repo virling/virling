@@ -55,6 +55,8 @@ struct SetupPage {
     script_host: String,
     /// Whether to offer sample data.
     sample: bool,
+    /// The "Track revenue?" answer on the add-site step.
+    track: bool,
 }
 
 /// The timezone menu; a zone outside the short list is added at the top.
@@ -134,6 +136,7 @@ pub async fn site_form(_account: Account) -> Response {
         error: None,
         script_host: String::new(),
         sample: false,
+        track: true,
     })
 }
 
@@ -141,6 +144,7 @@ pub async fn site_form(_account: Account) -> Response {
 pub struct SiteInput {
     domain: String,
     timezone: String,
+    track: Option<String>,
 }
 
 pub async fn create_site(
@@ -153,6 +157,7 @@ pub async fn create_site(
     } else {
         "UTC".into()
     };
+    let track = input.track.as_deref() != Some("no");
     let retry = |error| {
         render(SetupPage {
             step: 1,
@@ -163,6 +168,7 @@ pub async fn create_site(
             error: Some(error),
             script_host: String::new(),
             sample: false,
+            track,
         })
     };
     let Some(domain) = sites::normalize_domain(&input.domain) else {
@@ -170,6 +176,14 @@ pub async fn create_site(
     };
     match sites::create_site(&state.db, &account.id, &domain, &timezone).await {
         Ok(id) => {
+            if !track
+                && let Err(err) = sqlx::query("UPDATE sites SET track_revenue = 0 WHERE id = ?")
+                    .bind(&id)
+                    .execute(&state.db)
+                    .await
+            {
+                tracing::error!(%err, "saving revenue tracking failed");
+            }
             state.sites.invalidate(&domain);
             crate::favicon::refresh(&state, &id, &domain, None);
             Redirect::to(&sites::app_path(&domain, "setup/script")).into_response()
@@ -258,6 +272,7 @@ pub async fn script_step(
         timezones: Vec::new(),
         error: None,
         script_host: state.config.base_url.clone(),
+        track: site.track_revenue,
     })
 }
 

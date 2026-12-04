@@ -2,3 +2,5 @@
 virling-data/
 .DS_Store
 .env.local
+
+marketing/

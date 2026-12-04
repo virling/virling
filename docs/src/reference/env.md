@@ -1,6 +1,6 @@
 # Environment variables
 
-Every setting can be given as a flag or an environment variable. See [CLI](cli.md) for the flags.
+Every setting can be given as a flag or an environment variable. See [CLI](cli.md) for the flags. [`.env.example`](https://github.com/virling/virling/blob/main/.env.example) in the repo lists them all with their defaults.
 
 | Variable | Default | What it does |
 | --- | --- | --- |

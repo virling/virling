@@ -1044,8 +1044,8 @@ mod tests {
     use crate::app::Config;
     use crate::mail::Mailer;
 
-    /// The Standard Webhooks spec's public test vector, not a real secret.
-    const SECRET: &str = concat!("whsec_", "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw");
+    /// A made-up webhook secret for tests only; any 32 base64 chars work.
+    const FAKE_TEST_SECRET: &str = "FakeTestSecretForUnitTestsOnly00";
     const NOV_1: i64 = 1793527200;
     const DAY: i64 = 86400;
 
@@ -1133,7 +1133,7 @@ mod tests {
             billing: Some(Dodo {
                 api_url: url,
                 api_key: "test_key".into(),
-                webhook_secret: SECRET.into(),
+                webhook_secret: FAKE_TEST_SECRET.into(),
                 personal: "pdt_personal".into(),
                 agency: "pdt_agency".into(),
                 seat: "adn_seat".into(),
@@ -1258,27 +1258,29 @@ mod tests {
     fn verifies_standard_webhooks_signatures() {
         let body = br#"{"test": 2432232314}"#;
         let (id, ts) = ("msg_p5jXN8AQM9LWM0D4loKWxJek", "1614265330");
-        let sig = "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE=";
-        assert!(verify(SECRET, id, ts, body, sig, 1614265330));
+        let sig = "v1,Hz8Ma++DC4x3pxZY5Wubp3yfJQ6GOX0UTf4qLGF5PXc=";
+        let secret = &format!("whsec_{FAKE_TEST_SECRET}");
+        assert!(verify(FAKE_TEST_SECRET, id, ts, body, sig, 1614265330));
+        assert!(verify(secret, id, ts, body, sig, 1614265330));
         assert!(verify(
-            SECRET,
+            secret,
             id,
             ts,
             body,
             &format!("v1,AAAA {sig}"),
             1614265400
         ));
-        assert!(!verify(SECRET, id, ts, br#"{"test": 1}"#, sig, 1614265330));
-        assert!(!verify(SECRET, "msg_other", ts, body, sig, 1614265330));
+        assert!(!verify(secret, id, ts, br#"{"test": 1}"#, sig, 1614265330));
+        assert!(!verify(secret, "msg_other", ts, body, sig, 1614265330));
         assert!(
-            !verify(SECRET, id, ts, body, sig, 1614265330 + 301),
+            !verify(secret, id, ts, body, sig, 1614265330 + 301),
             "stale"
         );
-        assert!(!verify(SECRET, id, "nope", body, sig, 1614265330));
-        assert!(!verify(SECRET, id, ts, body, "", 1614265330));
+        assert!(!verify(secret, id, "nope", body, sig, 1614265330));
+        assert!(!verify(secret, id, ts, body, "", 1614265330));
         assert_eq!(
-            encode(&base64("g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE=").unwrap()),
-            "g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE="
+            encode(&base64("Hz8Ma++DC4x3pxZY5Wubp3yfJQ6GOX0UTf4qLGF5PXc=").unwrap()),
+            "Hz8Ma++DC4x3pxZY5Wubp3yfJQ6GOX0UTf4qLGF5PXc="
         );
     }
 
@@ -1309,7 +1311,7 @@ mod tests {
         let ts = now().to_string();
         let mut msg = format!("msg_1.{ts}.").into_bytes();
         msg.extend_from_slice(&body);
-        let key = base64(&SECRET[6..]).unwrap();
+        let key = base64(FAKE_TEST_SECRET).unwrap();
         let good = format!("v1,{}", encode(&crate::crypto::hmac_sha256(&key, &msg)));
         for (sig, want) in [
             ("v1,AAAA", StatusCode::UNAUTHORIZED),
