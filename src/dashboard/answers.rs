@@ -34,6 +34,8 @@ pub struct Inputs {
     pub cited: Vec<(String, String, i64)>,
     /// (answer-time bot, path, hits)
     pub pages: Vec<(String, String, i64)>,
+    /// Why the last run failed, empty when it did not.
+    pub failed: String,
 }
 
 impl Inputs {
@@ -54,6 +56,7 @@ impl Inputs {
             prev: answers::tallies(db, site_id, a - len, a - 1).await?,
             cited: answers::cited(db, site_id, a, b).await?,
             pages: crawlers::answer_pages(db, site_id, from_ts, to_ts).await?,
+            failed: answers::last_failed(db, site_id).await?,
         })
     }
 }
@@ -174,6 +177,8 @@ pub struct AnswersTab {
     pub(super) link: &'static str,
     /// The empty state's last sentence about mentions.
     pub(super) note: &'static str,
+    /// Why the last run failed, empty when it did not.
+    pub(super) failed: String,
     pub(super) settings: String,
 }
 
@@ -242,6 +247,11 @@ pub fn tab(
             }
             (false, true) if !i.paid => "Mentions are included on paid plans.",
             (false, true) => "",
+        },
+        failed: if keyed {
+            i.failed.clone()
+        } else {
+            String::new()
         },
         settings,
     }
@@ -582,6 +592,7 @@ mod tests {
                 ("Claude-User".into(), "/docs".into(), 4),
                 ("GPTBot".into(), "/".into(), 90),
             ],
+            failed: "Last run partly failed: Claude (invalid key).".into(),
         };
         let hit = |bot: &str, hits| BotHits {
             bot: bot.into(),
@@ -637,6 +648,7 @@ mod tests {
             ("4", "\u{2013}", "Opened /docs")
         );
         assert!(tab.link == "Questions" && gpt.href == "/a/openai");
+        assert_eq!(tab.failed, "Last run partly failed: Claude (invalid key).");
         let none = super::tab(
             &Inputs {
                 keyed: Vec::new(),
@@ -645,6 +657,7 @@ mod tests {
                 prev: Vec::new(),
                 cited: Vec::new(),
                 pages: Vec::new(),
+                failed: String::new(),
             },
             &[],
             &[],
@@ -661,6 +674,7 @@ mod tests {
                 prev: Vec::new(),
                 cited: Vec::new(),
                 pages: Vec::new(),
+                failed: String::new(),
             },
             &[],
             &[],
