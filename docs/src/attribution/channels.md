@@ -84,6 +84,8 @@ Build a link with these tags in the [UTM builder](https://virling.com/tools/utm-
 
 For naming advice, see [UTM parameters for revenue tracking](https://virling.com/blog/utm-parameters-for-revenue-tracking).
 
+For developer sites, see [tracking dev.to and Medium posts](https://virling.com/blog/dev-to-medium-revenue-tracking) and [revenue from GitHub repo visits](https://virling.com/blog/github-revenue-tracking).
+
 ## Examples
 
 | Landing | Channel |
