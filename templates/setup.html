@@ -45,6 +45,21 @@
           <span class="hint">Days in your reports start at midnight in this timezone.</span>
         </div>
       </div>
+      <div class="field">
+        <span id="track-label">Track revenue?</span>
+        <fieldset class="cards" aria-labelledby="track-label">
+          <label class="card">
+            <input type="radio" name="track" value="yes"{% if track %} checked{% endif %}>
+            <b>Yes, track revenue</b>
+            <span>Connect payments, then link checkout to visits</span>
+          </label>
+          <label class="card">
+            <input type="radio" name="track" value="no"{% if !track %} checked{% endif %}>
+            <b>No, only traffic</b>
+            <span>Skip the payment steps. Turn it on later in Settings.</span>
+          </label>
+        </fieldset>
+      </div>
       <div class="actions end"><button class="btn lg" type="submit">Continue</button></div>
     </form>
     </div>
@@ -144,7 +159,7 @@ export default {
     {% if sample %}<form method="post" action="/app/{{ domain }}/sample" class="actions"><button class="btn ghost" type="submit">Try with sample data</button></form>{% endif %}
     <div class="actions">
       <a class="btn ghost" href="/app/setup">Add a different site</a>
-      <a class="btn lg" href="/app/{{ domain }}/setup/revenue" data-stack-next>Continue</a>
+      {% if done.skip %}<a class="btn lg" href="/app/{{ domain }}">Continue</a>{% else %}<a class="btn lg" href="/app/{{ domain }}/setup/payments" data-stack-next>Continue</a>{% endif %}
     </div>
     </div>
   {% endif %}

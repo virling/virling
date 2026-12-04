@@ -2179,21 +2179,20 @@ mod tests {
             script.contains(r#"<a href="/app/example.com/settings"><span>&#10003;</span>Site"#)
         );
         assert!(script.contains(r#"<li class="on" aria-current="step"><span>2</span>Script"#));
-        assert!(!script.contains(r#"href="/app/example.com/setup/payments"><span>"#));
+        assert!(!script.contains(r#"href="/app/example.com/setup/revenue"><span>"#));
         let site = site_id(&state).await;
         connect_fake(&state, &site, "stripe", "rk_test_abcdefgh1234").await;
         let checkout = page("checkout").await;
         assert!(
             checkout.contains(
-                r#"<a href="/app/example.com/setup/payments"><span>&#10003;</span>Payments"#
+                r#"<a href="/app/example.com/setup/revenue"><span>&#10003;</span>Revenue"#
             ),
-            "going back keeps the Payments checkmark"
+            "going back keeps the Revenue checkmark"
         );
         assert!(checkout.contains("<span>2</span>Script"), "no pageview yet");
         let payments = page("payments").await;
         assert!(
-            payments
-                .contains(r#"<li class="on" aria-current="step"><span>&#10003;</span>Payments"#)
+            payments.contains(r#"<li class="on" aria-current="step"><span>&#10003;</span>Revenue"#)
         );
     }
 
@@ -2225,7 +2224,7 @@ mod tests {
         assert_eq!(shown(&dash), [false; 3], "revenue off");
         assert!(dash.contains(r#"<span class="k">Visitors</span>"#));
         let script = page("/app/example.com/setup/script").await;
-        assert!(!script.contains("Payments</li>") && !script.contains("Checkout</li>"));
+        assert!(!script.contains("Revenue</li>") && !script.contains("Checkout</li>"));
         send("/app/example.com/settings/revenue", "track_revenue=on").await;
         assert_eq!(shown(&page("/app/example.com").await), [true; 3]);
         assert!(
@@ -2254,7 +2253,7 @@ mod tests {
         assert!(
             page("/app/example.com/setup/script")
                 .await
-                .contains(r#"href="/app/example.com/setup/revenue" data-stack-next>Continue</a>"#)
+                .contains(r#"href="/app/example.com/setup/payments" data-stack-next>Continue</a>"#)
         );
         assert!(page("/app/example.com").await.contains(connect));
         let ask = page("/app/example.com/setup/revenue").await;
@@ -2285,6 +2284,51 @@ mod tests {
             .await,
             "/app/example.com/setup/payments?provider=paddle"
         );
+    }
+
+    #[tokio::test]
+    async fn add_site_step_asks_track_revenue() {
+        let (_dir, state, _store) = setup().await;
+        let cookie = sign_in(&state, "me%40example.com").await;
+        let page = |uri: &'static str| {
+            let (state, cookie) = (state.clone(), cookie.clone());
+            async move { body_text(call(&state, get(uri, Some(&cookie))).await).await }
+        };
+        let ask = page("/app/setup").await;
+        assert!(ask.contains("Track revenue?"));
+        assert!(ask.contains(r#"value="yes" checked"#), "defaults to yes");
+        let stored = |domain: &'static str| {
+            let db = state.db.clone();
+            async move {
+                sqlx::query_scalar::<_, bool>("SELECT track_revenue FROM sites WHERE domain = ?")
+                    .bind(domain)
+                    .fetch_one(&db)
+                    .await
+                    .unwrap()
+            }
+        };
+        for body in [
+            "domain=yes.dev&timezone=UTC&track=yes",
+            "domain=no.dev&timezone=UTC&track=no",
+        ] {
+            call(&state, form("/app/setup", body.into(), Some(&cookie))).await;
+        }
+        assert!(stored("yes.dev").await);
+        assert!(!stored("no.dev").await);
+        let connect = r#"href="/app/no.dev/setup/payments">Connect</a>"#;
+        let dash = page("/app/no.dev").await;
+        assert!(!dash.contains(connect) && !dash.contains("Link checkout"));
+        let script = page("/app/no.dev/setup/script").await;
+        assert!(!script.contains("Revenue</li>") && !script.contains("Checkout</li>"));
+        assert!(script.contains(r#"<a class="btn lg" href="/app/no.dev">Continue</a>"#));
+        assert!(
+            page("/app/yes.dev")
+                .await
+                .contains(r#"href="/app/yes.dev/setup/payments">Connect</a>"#)
+        );
+        let script = page("/app/yes.dev/setup/script").await;
+        assert!(script.contains("Revenue</li>") && script.contains("Checkout</li>"));
+        assert!(!script.contains("Payments</li>"));
     }
 
     #[tokio::test]
