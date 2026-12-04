@@ -1843,6 +1843,7 @@ mod tests {
             foot: "",
             link: "",
             note: "",
+            failed: String::new(),
             settings: String::new(),
         });
         let rows = ai_cash(&ai);

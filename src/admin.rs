@@ -76,7 +76,7 @@ async fn is_admin(db: &sqlx::SqlitePool, email: &str) -> bool {
         .is_ok_and(|r| r.is_some())
 }
 
-async fn admin_emails(db: &sqlx::SqlitePool) -> sqlx::Result<Vec<String>> {
+pub(crate) async fn admin_emails(db: &sqlx::SqlitePool) -> sqlx::Result<Vec<String>> {
     sqlx::query_scalar("SELECT email FROM admins ORDER BY email")
         .fetch_all(db)
         .await
