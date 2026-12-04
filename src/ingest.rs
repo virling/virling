@@ -18,6 +18,8 @@ use crate::{channel, crawlers};
 
 const SESSION_IDLE: Duration = Duration::minutes(30);
 const MAX_BATCH: usize = 50;
+/// Event writes in flight at once, across all sites.
+pub const WRITES: usize = 64;
 /// Most browser errors stored from one request.
 const MAX_ERRORS: usize = 5;
 
@@ -789,8 +791,12 @@ pub async fn collect(
     }
 
     if !events.is_empty() || !bots.is_empty() || !reads.is_empty() || !errors.is_empty() {
+        let Ok(permit) = state.writes.clone().try_acquire_owned() else {
+            return busy();
+        };
         let store = state.events.clone();
         let result = tokio::task::spawn_blocking(move || {
+            let _permit = permit;
             store.insert_bots(&bots)?;
             store.insert_reads(&reads)?;
             store.insert_errors(&errors)?;
@@ -806,6 +812,19 @@ pub async fn collect(
         }
     }
     accepted()
+}
+
+/// Too many writes in flight: the tracker drops the event instead of queueing it.
+fn busy() -> Response {
+    (
+        StatusCode::SERVICE_UNAVAILABLE,
+        [
+            (header::RETRY_AFTER, "1"),
+            (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*"),
+        ],
+        "busy",
+    )
+        .into_response()
 }
 
 fn accepted() -> Response {
