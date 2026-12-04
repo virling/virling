@@ -53,6 +53,8 @@ if (vid) url.searchParams.set("metadata_virling_vid", vid);
 location.href = url.href;
 ```
 
+Framework walkthrough: [Next.js Dodo Payments UTM tracking](https://virling.com/blog/nextjs-dodo-payments-utm-tracking).
+
 ## Check that it works
 
 1. Connect a test mode key.

@@ -53,6 +53,8 @@ export default function App({ Component, pageProps }) {
 }
 ```
 
+To pass the visitor ID to checkout, read the `virling_vid` cookie in the route handler or server action that creates the checkout. See [Link checkout to visits](../payments/checkout.md) and [Next.js Stripe UTM tracking](https://virling.com/blog/nextjs-stripe-utm-tracking).
+
 ## Astro
 
 Use `is:inline` so Astro leaves the tag as it is instead of bundling it. The script reads its own attributes, which only works on the original tag.
@@ -166,7 +168,7 @@ Paste the tag before `</head>` in the Blade layout every page extends, usually `
   data-site="yourdomain.com"></script>
 ```
 
-To pass the visitor ID to checkout, read it in the controller with `$request->cookie('virling_vid')`. Laravel encrypts cookies by default and returns nothing for one it did not set, so leave this one out: in Laravel 11 and later add `$middleware->encryptCookies(except: ['virling_vid']);` in `bootstrap/app.php`, and in older versions add `'virling_vid'` to `$except` in `app/Http/Middleware/EncryptCookies.php`. See [Link checkout to visits](../payments/checkout.md).
+To pass the visitor ID to checkout, read it in the controller with `$request->cookie('virling_vid')`. Laravel encrypts cookies by default and returns nothing for one it did not set, so leave this one out: in Laravel 11 and later add `$middleware->encryptCookies(except: ['virling_vid']);` in `bootstrap/app.php`, and in older versions add `'virling_vid'` to `$except` in `app/Http/Middleware/EncryptCookies.php`. See [Link checkout to visits](../payments/checkout.md) and [Laravel Stripe UTM tracking](https://virling.com/blog/laravel-stripe-utm-tracking).
 
 ## Ruby on Rails
 
