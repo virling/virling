@@ -19,6 +19,7 @@ pub struct Metrics {
     busy_us: AtomicU64,
     pub events_stored: AtomicU64,
     pub ingest_failures: AtomicU64,
+    pub ingest_busy: AtomicU64,
 }
 
 /// Counts each response and the time it took.
@@ -85,6 +86,13 @@ pub async fn serve(State(state): State<AppState>, _admin: Admin) -> Response {
         "counter",
         "Ingest requests whose events could not be stored.",
         &[("", n(&m.ingest_failures))],
+    );
+    write(
+        &mut out,
+        "virling_ingest_busy_total",
+        "counter",
+        "Ingest requests turned away with 503 because every write slot was taken.",
+        &[("", n(&m.ingest_busy))],
     );
     if let Some((hits, misses)) = state.events.cache_counts() {
         write(

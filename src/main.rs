@@ -613,6 +613,33 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn ingest_answers_busy_when_every_write_slot_is_taken() {
+        let (_dir, state, store) = setup().await;
+        let slots = state
+            .writes
+            .clone()
+            .acquire_many_owned(crate::ingest::WRITES as u32)
+            .await
+            .unwrap();
+        let body = r#"{"n":"pageview","u":"https://example.com/","s":"example.com","v":"vbusy0001","w":1280}"#;
+        let app = router(state.clone())
+            .layer(MockConnectInfo(SocketAddr::from(([162, 158, 0, 7], 5555))));
+        let req = Request::post("/api/event")
+            .header("user-agent", UA)
+            .body(Body::from(body))
+            .unwrap();
+        let res = app.oneshot(req).await.unwrap();
+        assert_eq!(res.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(res.headers()["retry-after"], "1");
+        assert_eq!(res.headers()["access-control-allow-origin"], "*");
+        let site = site_id(&state).await;
+        assert_eq!(store.count_events(&site).unwrap(), 0);
+        drop(slots);
+        assert_eq!(post(&state, body, UA).await, StatusCode::ACCEPTED);
+        assert_eq!(store.count_events(&site).unwrap(), 1);
+    }
+
+    #[tokio::test]
     async fn reads_carry_web_vitals_of_the_page_load() {
         let (_dir, state, store) = setup().await;
         let read = |path: &str, p: &str| {

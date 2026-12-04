@@ -101,6 +101,8 @@ pub struct AppState {
     pub pins: Arc<crate::live::Pins>,
     pub admin: Arc<crate::admin::Settings>,
     pub metrics: Arc<crate::metrics::Metrics>,
+    /// Event writes allowed in flight; past it ingest answers 503 at once.
+    pub writes: Arc<tokio::sync::Semaphore>,
 }
 
 impl AppState {
@@ -134,6 +136,7 @@ impl AppState {
             pins: Arc::default(),
             admin: Arc::default(),
             metrics: Arc::default(),
+            writes: Arc::new(tokio::sync::Semaphore::new(crate::ingest::WRITES)),
         }
     }
 }
