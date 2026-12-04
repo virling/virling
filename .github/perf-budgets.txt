@@ -3,3 +3,4 @@
 * 10
 page.dashboard* 20
 fresh.page.dashboard* 20
+page.dashboard.view_* 10
