@@ -2,7 +2,7 @@ use std::any::Any;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use time::{OffsetDateTime, UtcOffset};
 use tokio::sync::broadcast;
@@ -21,6 +21,8 @@ use crate::visitors::{Facets, Timeline, VisitorFilter, VisitorPage};
 
 /// Entries kept before the cache starts over.
 const CAPACITY: usize = 2000;
+/// Live events wait at most this long before a site's cached reads are dropped.
+const LIVE: Duration = Duration::from_secs(5);
 
 type Entry = (u64, Arc<dyn Any + Send + Sync>);
 
@@ -28,13 +30,25 @@ type Entry = (u64, Arc<dyn Any + Send + Sync>);
 struct State {
     /// Bumped whenever a site's data changes.
     generations: HashMap<String, u64>,
+    /// When each site's generation last moved, and whether live events wait for the next move.
+    moved: HashMap<String, (Instant, bool)>,
     entries: HashMap<(String, String), Entry>,
 }
 
-/// Read results per site and arguments, dropped the moment that site's data changes.
+impl State {
+    fn bump(&mut self, changes: &broadcast::Sender<String>, site: &str) {
+        *self.generations.entry(site.to_string()).or_default() += 1;
+        self.moved.insert(site.to_string(), (Instant::now(), false));
+        self.entries.retain(|(s, _), _| s != site);
+        changes.send(site.to_string()).ok();
+    }
+}
+
+/// Read results per site and arguments, dropped when that site's data changes; live events at most once per `window`.
 pub struct Cached<S> {
     inner: S,
-    state: Mutex<State>,
+    state: Arc<Mutex<State>>,
+    window: Duration,
     /// Announces each site whose data changed.
     changes: broadcast::Sender<String>,
     hits: AtomicU64,
@@ -47,7 +61,8 @@ impl<S: EventStore> Cached<S> {
     pub fn new(inner: S) -> Self {
         Self {
             inner,
-            state: Mutex::default(),
+            state: Arc::default(),
+            window: LIVE,
             changes: broadcast::channel(256).0,
             hits: AtomicU64::new(0),
             misses: AtomicU64::new(0),
@@ -136,9 +151,45 @@ impl<S: EventStore> Cached<S> {
     fn changed<'a>(&self, sites: impl IntoIterator<Item = &'a str>) {
         let mut state = self.state.lock().unwrap();
         for site in sites {
-            *state.generations.entry(site.to_string()).or_default() += 1;
-            state.entries.retain(|(s, _), _| s != site);
-            self.changes.send(site.to_string()).ok();
+            state.bump(&self.changes, site);
+        }
+    }
+
+    /// Like `changed` for live events: a site moves at once if it has not moved within the window, else when the window ends.
+    fn arrived<'a>(&self, sites: impl IntoIterator<Item = &'a str>) {
+        let mut sites: Vec<&str> = sites.into_iter().collect();
+        sites.sort_unstable();
+        sites.dedup();
+        let mut state = self.state.lock().unwrap();
+        for site in sites {
+            let Some((at, waiting)) = state.moved.get_mut(site) else {
+                state.bump(&self.changes, site);
+                continue;
+            };
+            let left = self.window.saturating_sub(at.elapsed());
+            if left.is_zero() {
+                state.bump(&self.changes, site);
+                continue;
+            }
+            if std::mem::replace(waiting, true) {
+                continue;
+            }
+            // Weak, so a dropped cache ends the wait without a change.
+            let (weak, changes, site) = (
+                Arc::downgrade(&self.state),
+                self.changes.clone(),
+                site.to_string(),
+            );
+            std::thread::spawn(move || {
+                std::thread::sleep(left);
+                let Some(state) = weak.upgrade() else {
+                    return;
+                };
+                let mut state = state.lock().unwrap();
+                if state.moved.get(&site).is_some_and(|m| m.1) {
+                    state.bump(&changes, &site);
+                }
+            });
         }
     }
 }
@@ -146,7 +197,7 @@ impl<S: EventStore> Cached<S> {
 impl<S: EventStore> EventStore for Cached<S> {
     fn insert_events(&self, events: &[Event]) -> anyhow::Result<()> {
         let result = self.inner.insert_events(events);
-        self.changed(events.iter().map(|e| e.site_id.as_str()));
+        self.arrived(events.iter().map(|e| e.site_id.as_str()));
         result
     }
 
@@ -287,7 +338,7 @@ impl<S: EventStore> EventStore for Cached<S> {
 
     fn insert_reads(&self, reads: &[Read]) -> anyhow::Result<()> {
         let result = self.inner.insert_reads(reads);
-        self.changed(reads.iter().map(|r| r.site_id.as_str()));
+        self.arrived(reads.iter().map(|r| r.site_id.as_str()));
         result
     }
 
@@ -621,7 +672,10 @@ mod tests {
     #[test]
     fn cached_reads_match_the_store_and_follow_new_data() {
         let dir = tempfile::tempdir().unwrap();
-        let cached = Cached::new(DuckStore::open(&dir.path().join("e.duckdb")).unwrap());
+        let cached = Cached {
+            window: Duration::ZERO,
+            ..Cached::new(DuckStore::open(&dir.path().join("e.duckdb")).unwrap())
+        };
         cached.insert_events(&[view("v1", 0)]).unwrap();
         let p = period();
         let first = cached.report("s", &p).unwrap();
@@ -679,5 +733,35 @@ mod tests {
         let state = cached.state.lock().unwrap();
         assert!(state.entries.keys().any(|(site, _)| site == "other"));
         assert_eq!(state.generations.get("s"), Some(&1));
+    }
+
+    #[tokio::test]
+    async fn live_events_move_a_site_once_per_window() {
+        let dir = tempfile::tempdir().unwrap();
+        let cached = Cached {
+            window: Duration::from_millis(300),
+            ..Cached::new(DuckStore::open(&dir.path().join("e.duckdb")).unwrap())
+        };
+        let mut changes = cached.subscribe().unwrap();
+        let p = period();
+        cached.insert_events(&[view("v1", 0)]).unwrap();
+        assert_eq!(cached.generation("s"), 1, "the first event shows at once");
+        assert_eq!(cached.overview("s", &p).unwrap().current.visitors, 1);
+        cached.insert_events(&[view("v2", 5)]).unwrap();
+        cached.insert_events(&[view("v3", 6)]).unwrap();
+        assert_eq!(cached.generation("s"), 1);
+        assert_eq!(cached.overview("s", &p).unwrap().current.visitors, 1);
+        assert_eq!(changes.try_recv().unwrap(), "s");
+        assert!(
+            changes.try_recv().is_err(),
+            "later events wait for the window"
+        );
+        let moved = tokio::time::timeout(Duration::from_secs(2), changes.recv())
+            .await
+            .expect("the window ends with one change")
+            .unwrap();
+        assert_eq!(moved, "s");
+        assert_eq!(cached.generation("s"), 2);
+        assert_eq!(cached.overview("s", &p).unwrap().current.visitors, 3);
     }
 }
