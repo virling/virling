@@ -22,9 +22,9 @@ cargo run -- serve --app
 
 Sign-in links are printed to the terminal when no SMTP server is configured.
 
-The tracking script source is `assets/v.src.js`. Run `scripts/build-tracker.sh` after editing it; it writes the minified `assets/v.js`, which must stay under 1 KB gzipped (CI checks).
+The tracking script source is `assets/v.src.js`. Run `scripts/build-tracker.sh` after editing it; it writes the minified `assets/v.js`, which must stay at or under 2,150 bytes gzipped (CI checks).
 
-`worker/` holds the Cloudflare Worker that serves virling.com during the waitlist phase.
+`worker/` holds the Cloudflare Worker that serves virling.com.
 
 ## Pull requests
 
