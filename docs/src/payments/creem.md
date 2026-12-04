@@ -45,6 +45,8 @@ const res = await fetch("https://api.creem.io/v1/checkouts", {
 
 Use `https://test-api.creem.io` with a test mode key.
 
+Framework walkthrough: [Next.js Creem UTM tracking](https://virling.com/blog/nextjs-creem-utm-tracking).
+
 ## Check that it works
 
 1. Connect a key that starts with `creem_test_`. Virling must be reachable over https.
