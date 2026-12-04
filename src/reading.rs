@@ -1,9 +1,9 @@
 //! How long and how far visitors read each page, and whether those who paid read differently.
 
+use std::collections::HashMap;
+
 use duckdb::{Connection, named_params};
 use serde::Serialize;
-
-use crate::stats::{BOUNDS, Period};
 
 /// Pages listed on the card.
 const SHOWN: usize = 6;
@@ -30,58 +30,71 @@ pub struct ReadRow {
     pub others: Option<Depth>,
 }
 
+/// Reads of [lo, hi) in UTC micros, summed per page and buyer in SQL and split into rows here.
 pub(crate) fn reading(
     conn: &Connection,
     site_id: &str,
-    period: &Period,
+    (lo, hi): (i64, i64),
 ) -> anyhow::Result<Vec<ReadRow>> {
-    let mut stmt = conn.prepare(&format!(
-        "WITH {BOUNDS},
-        payers AS (
+    let mut stmt = conn.prepare_cached(&format!(
+        "WITH payers AS (
             SELECT DISTINCT hash(visitor_id) AS vh FROM payments
             WHERE site_id = $site AND visitor_id IS NOT NULL AND status <> 'failed'
-        ),
-        r AS (
-            SELECT path, secs, scroll, (scroll >= {END})::INTEGER AS ended,
-                vh IN (SELECT vh FROM payers) AS buyer
-            FROM reads, bounds WHERE site_id = $site AND ts >= lo AND ts < hi
         )
-        SELECT path,
-            count(*), avg(secs), avg(scroll), avg(ended) * 100,
-            count(*) FILTER (WHERE buyer), avg(secs) FILTER (WHERE buyer),
-            avg(scroll) FILTER (WHERE buyer), avg(ended) FILTER (WHERE buyer) * 100,
-            count(*) FILTER (WHERE NOT buyer), avg(secs) FILTER (WHERE NOT buyer),
-            avg(scroll) FILTER (WHERE NOT buyer), avg(ended) FILTER (WHERE NOT buyer) * 100
-        FROM r GROUP BY path ORDER BY count(*) DESC, path LIMIT {SHOWN}"
+        SELECT path, vh IN (SELECT vh FROM payers), count(*), sum(secs)::DOUBLE,
+            sum(scroll)::DOUBLE, count(*) FILTER (WHERE scroll >= {END})
+        FROM reads
+        WHERE site_id = $site AND ts >= to_timestamp(CAST($lo AS DOUBLE) / 1e6)
+            AND ts < to_timestamp(CAST($hi AS DOUBLE) / 1e6)
+        GROUP BY ALL"
     ))?;
-    let rows = stmt.query_map(
-        named_params! {
-            "site": site_id,
-            "tz": period.tz,
-            "from": period.from.to_string(),
-            "to": period.to.to_string(),
-        },
-        |r| {
-            let depth = |i: usize| -> duckdb::Result<Option<Depth>> {
-                let views = r.get::<_, i64>(i)? as u64;
-                let avg =
-                    |j: usize| Ok::<_, duckdb::Error>(r.get::<_, Option<f64>>(j)?.unwrap_or(0.0));
-                Ok((views > 0).then_some(Depth {
-                    views,
-                    secs: avg(i + 1)?,
-                    scroll: avg(i + 2)?,
-                    ended: avg(i + 3)?,
-                }))
-            };
-            Ok(ReadRow {
-                path: r.get(0)?,
-                all: depth(1)?.unwrap_or_default(),
-                buyers: depth(5)?,
-                others: depth(9)?,
-            })
-        },
-    )?;
-    Ok(rows.collect::<Result<_, _>>()?)
+    // Everyone, buyers and others per page, each as (views, seconds, scroll, ended).
+    let mut pages: HashMap<String, [(u64, f64, f64, u64); 3]> = HashMap::new();
+    let rows = stmt.query_map(named_params! { "site": site_id, "lo": lo, "hi": hi }, |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, bool>(1)?,
+            r.get::<_, i64>(2)? as u64,
+            r.get::<_, f64>(3)?,
+            r.get::<_, f64>(4)?,
+            r.get::<_, i64>(5)? as u64,
+        ))
+    })?;
+    for row in rows {
+        let (path, buyer, views, secs, scroll, ended) = row?;
+        let sums = pages.entry(path).or_default();
+        for i in [0, if buyer { 1 } else { 2 }] {
+            sums[i].0 += views;
+            sums[i].1 += secs;
+            sums[i].2 += scroll;
+            sums[i].3 += ended;
+        }
+    }
+    let depth = |(views, secs, scroll, ended): (u64, f64, f64, u64)| {
+        (views > 0).then(|| Depth {
+            views,
+            secs: secs / views as f64,
+            scroll: scroll / views as f64,
+            ended: ended as f64 / views as f64 * 100.0,
+        })
+    };
+    let mut out: Vec<ReadRow> = pages
+        .into_iter()
+        .map(|(path, [all, buyers, others])| ReadRow {
+            path,
+            all: depth(all).unwrap_or_default(),
+            buyers: depth(buyers),
+            others: depth(others),
+        })
+        .collect();
+    out.sort_by(|a, b| {
+        b.all
+            .views
+            .cmp(&a.all.views)
+            .then_with(|| a.path.cmp(&b.path))
+    });
+    out.truncate(SHOWN);
+    Ok(out)
 }
 
 pub struct ReadCard {
@@ -173,6 +186,7 @@ mod tests {
 
     use super::*;
     use crate::events::{DuckStore, EventStore, Payment, Read};
+    use crate::stats::Period;
 
     fn read(visitor: &str, path: &str, secs: u16, scroll: u8) -> Read {
         Read {
