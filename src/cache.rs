@@ -1,6 +1,8 @@
 use std::any::Any;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use time::{OffsetDateTime, UtcOffset};
 use tokio::sync::broadcast;
@@ -35,6 +37,10 @@ pub struct Cached<S> {
     state: Mutex<State>,
     /// Announces each site whose data changed.
     changes: broadcast::Sender<String>,
+    hits: AtomicU64,
+    misses: AtomicU64,
+    /// Milliseconds of each store read by kind, kept only when profiling.
+    timings: Option<Mutex<HashMap<String, Vec<f64>>>>,
 }
 
 impl<S: EventStore> Cached<S> {
@@ -43,7 +49,53 @@ impl<S: EventStore> Cached<S> {
             inner,
             state: Mutex::default(),
             changes: broadcast::channel(256).0,
+            hits: AtomicU64::new(0),
+            misses: AtomicU64::new(0),
+            timings: None,
         }
+    }
+
+    /// Like `new`, also keeping the time of every store read for `timings`.
+    pub fn profiled(inner: S) -> Self {
+        Self {
+            timings: Some(Mutex::default()),
+            ..Self::new(inner)
+        }
+    }
+
+    /// Reads served from the cache and reads that went to the store.
+    pub fn counts(&self) -> (u64, u64) {
+        (
+            self.hits.load(Ordering::Relaxed),
+            self.misses.load(Ordering::Relaxed),
+        )
+    }
+
+    /// Takes the store read times kept since the last call, by kind.
+    pub fn timings(&self) -> Vec<(String, Vec<f64>)> {
+        let Some(t) = &self.timings else {
+            return Vec::new();
+        };
+        let mut all: Vec<_> = std::mem::take(&mut *t.lock().unwrap())
+            .into_iter()
+            .collect();
+        all.sort_by(|a, b| a.0.cmp(&b.0));
+        all
+    }
+
+    fn timed<T>(&self, site_id: &str, kind: &str, read: impl FnOnce() -> T) -> T {
+        let started = Instant::now();
+        let value = read();
+        let ms = started.elapsed().as_secs_f64() * 1000.0;
+        tracing::debug!(site_id, kind, ms, "store read");
+        if let Some(t) = &self.timings {
+            t.lock()
+                .unwrap()
+                .entry(kind.to_string())
+                .or_default()
+                .push(ms);
+        }
+        value
     }
 
     fn get<T: Clone + Send + Sync + 'static>(
@@ -60,11 +112,14 @@ impl<S: EventStore> Cached<S> {
                 && *g == generation
                 && let Some(v) = value.downcast_ref::<T>()
             {
+                self.hits.fetch_add(1, Ordering::Relaxed);
                 return Ok(v.clone());
             }
             generation
         };
-        let value = read()?;
+        self.misses.fetch_add(1, Ordering::Relaxed);
+        let kind = entry.1.split(' ').next().unwrap_or_default();
+        let value = self.timed(site_id, kind, read)?;
         let mut state = self.state.lock().unwrap();
         if state.generations.get(site_id).copied().unwrap_or(0) == generation {
             if state.entries.len() >= CAPACITY {
@@ -161,7 +216,9 @@ impl<S: EventStore> EventStore for Cached<S> {
         period: &Period,
         now: OffsetDateTime,
     ) -> anyhow::Result<Retention> {
-        self.inner.retention(site_id, period, now)
+        self.timed(site_id, "retention", || {
+            self.inner.retention(site_id, period, now)
+        })
     }
 
     fn payback(
@@ -170,7 +227,9 @@ impl<S: EventStore> EventStore for Cached<S> {
         period: &Period,
         now: OffsetDateTime,
     ) -> anyhow::Result<Vec<crate::payback::PaybackRow>> {
-        self.inner.payback(site_id, period, now)
+        self.timed(site_id, "payback", || {
+            self.inner.payback(site_id, period, now)
+        })
     }
 
     fn mrr(
@@ -179,7 +238,7 @@ impl<S: EventStore> EventStore for Cached<S> {
         period: &Period,
         now: OffsetDateTime,
     ) -> anyhow::Result<Option<Mrr>> {
-        self.inner.mrr(site_id, period, now)
+        self.timed(site_id, "mrr", || self.inner.mrr(site_id, period, now))
     }
 
     #[cfg(test)]
@@ -572,6 +631,7 @@ mod tests {
             first,
             "a repeat read is served"
         );
+        assert_eq!(cached.counts(), (1, 1));
 
         cached.insert_events(&[view("v2", 5)]).unwrap();
         assert_eq!(cached.overview("s", &p).unwrap().current.visitors, 2);
