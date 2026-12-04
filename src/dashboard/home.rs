@@ -1668,16 +1668,35 @@ async fn page(
                 .filter(|m| metrics.contains(m))
                 .unwrap_or(Metric::Visitors);
             page.trend_on = picked == 0;
-            for m in metrics {
-                let svg = chart::trend(
-                    &s,
-                    show_prev.then_some(&prev),
-                    m,
-                    hatch.as_ref().map(|(f, l)| (*f, l.as_str())),
-                    partial,
-                    hide,
-                    day_link,
-                );
+            let hatched = hatch.as_ref().map(|(f, l)| (*f, l.as_str()));
+            let against = show_prev.then_some(&prev);
+            let only = (!filters.is_empty()).then_some(filter_label.as_str());
+            // The seven charts render at once, one thread each.
+            let (trends, revenues): (Vec<String>, Vec<String>) = std::thread::scope(|sc| {
+                let trends: Vec<_> = metrics
+                    .iter()
+                    .map(|&m| {
+                        let s = &s;
+                        sc.spawn(move || {
+                            chart::trend(s, against, m, hatched, partial, hide, day_link)
+                        })
+                    })
+                    .collect();
+                let revenues: Vec<_> = kinds
+                    .iter()
+                    .map(|&(_, _, kind)| {
+                        let s = &s;
+                        sc.spawn(move || {
+                            chart::revenue(s, against, kind, hatched, only, hide, day_link)
+                        })
+                    })
+                    .collect();
+                let done = |h: Vec<std::thread::ScopedJoinHandle<'_, String>>| {
+                    h.into_iter().map(|h| h.join().unwrap()).collect()
+                };
+                (done(trends), done(revenues))
+            });
+            for (m, svg) in metrics.into_iter().zip(trends) {
                 let title = match (m, hours.is_some()) {
                     (Metric::Revenue, true) => "Revenue per hour".to_string(),
                     (Metric::Visitors, true) => "Visitors per hour".to_string(),
@@ -1739,17 +1758,8 @@ async fn page(
                 on: picked == 0,
                 count: String::new(),
             });
-            for (i, (k, label, kind)) in kinds.into_iter().enumerate() {
+            for (i, ((k, label, kind), svg)) in kinds.into_iter().zip(revenues).enumerate() {
                 let i = i + 1;
-                let svg = chart::revenue(
-                    &s,
-                    show_prev.then_some(&prev),
-                    kind,
-                    hatch.as_ref().map(|(f, l)| (*f, l.as_str())),
-                    (!filters.is_empty()).then_some(filter_label.as_str()),
-                    hide,
-                    day_link,
-                );
                 let title = match kind {
                     Kind::Channel => "Revenue by channel",
                     Kind::Total => "Revenue so far this period",
