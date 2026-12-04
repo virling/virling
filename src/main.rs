@@ -38,6 +38,7 @@ mod live;
 mod mail;
 mod markdown;
 mod mcp;
+mod metrics;
 mod oauth;
 mod onboarding;
 mod partners;

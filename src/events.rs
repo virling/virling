@@ -166,6 +166,11 @@ pub trait EventStore: Send + Sync {
         0
     }
     /// Site ids as their data changes; None for stores that do not announce writes.
+    /// Result cache hits and misses, when reads go through one.
+    fn cache_counts(&self) -> Option<(u64, u64)> {
+        None
+    }
+
     fn subscribe(&self) -> Option<tokio::sync::broadcast::Receiver<String>> {
         None
     }

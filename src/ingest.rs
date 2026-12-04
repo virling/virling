@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::sync::atomic::Ordering::Relaxed;
 use std::sync::{LazyLock, Mutex};
 
 use axum::body::Bytes;
@@ -792,9 +793,11 @@ pub async fn collect(
 
     if !events.is_empty() || !bots.is_empty() || !reads.is_empty() || !errors.is_empty() {
         let Ok(permit) = state.writes.clone().try_acquire_owned() else {
+            state.metrics.ingest_busy.fetch_add(1, Relaxed);
             return busy();
         };
         let store = state.events.clone();
+        let stored = events.len() as u64;
         let result = tokio::task::spawn_blocking(move || {
             let _permit = permit;
             store.insert_bots(&bots)?;
@@ -807,9 +810,11 @@ pub async fn collect(
         })
         .await;
         if !matches!(result, Ok(Ok(()))) {
+            state.metrics.ingest_failures.fetch_add(1, Relaxed);
             tracing::error!(?result, "failed to store events");
             return (StatusCode::SERVICE_UNAVAILABLE, "try again").into_response();
         }
+        state.metrics.events_stored.fetch_add(stored, Relaxed);
     }
     accepted()
 }
