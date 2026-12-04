@@ -64,4 +64,4 @@ Before consent, visitors are counted with the daily hash, exactly as above. On c
 | **Until consent** | One day before consent, one year after | Only for visitors who accept | You ask for consent and still want revenue by channel |
 | **Cookieless** | One day, or until a server restart | No, except by email match | You would rather not ask for consent and revenue attribution does not matter for that site |
 
-This is not legal advice. Whether your site needs a consent banner depends on where you and your visitors are. See [Privacy and consent](privacy.md) for what Virling stores, and the [privacy policy](https://virling.com/privacy) for the hosted service.
+This is not legal advice. Whether your site needs a consent banner depends on where you and your visitors are. See [Privacy and consent](privacy.md) for what Virling stores, [revenue per visitor with privacy-friendly analytics](https://virling.com/blog/privacy-friendly-analytics-revenue-per-visitor) for what each mode means for revenue by channel, and the [privacy policy](https://virling.com/privacy) for the hosted service.

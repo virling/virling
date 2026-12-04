@@ -79,7 +79,7 @@ Referrer-Policy: no-referrer</pre>
 <pre>curl -sIL http://example.com | grep -iE '^(HTTP|location|referrer-policy)'
 curl -sIL https://www.example.com | grep -iE '^(HTTP|location|referrer-policy)'</pre>
 <p class="p">A <code>referrer-policy: no-referrer</code> or <code>same-origin</code> line next to a 301 or 302 means that redirect hides the source of visits that pass through it. Then search your templates for <code>noreferrer</code> and for <code>name="referrer"</code>, and look for a security plugin or CDN setting that adds the header for you.</p>
-<p class="p">To see how a visit would be classified with and without a referrer, paste its landing address into the <a href="/tools/traffic-source-checker">traffic source checker</a> and leave the referrer blank.</p>
+<p class="p">To see how a visit would be classified with and without a referrer, paste its landing address into the <a href="/tools/traffic-source-checker">traffic source checker</a> and leave the referrer blank. Once referrers arrive, <a href="/blog/revenue-by-referrer-and-utm-campaign">revenue by referrer and UTM campaign</a> shows which of them lead to payments.</p>
 <h2>What to set</h2>
 <p class="p">Set <code>strict-origin-when-cross-origin</code> yourself, on pages and on redirects. It matches the default, it is the value <a href="https://web.dev/articles/referrer-best-practices">web.dev suggests considering</a>, and an explicit header does not depend on the browser.</p>
 <pre># Nginx
