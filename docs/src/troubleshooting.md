@@ -14,7 +14,7 @@ The setup checklist on the dashboard turns **Script installed** green with the f
 
 ## Payments show as Unattributed
 
-A payment is Unattributed when no visitor ID reached checkout, or the visitor's sessions are outside the lookback window. The usual fix is to pass `virling_vid` into checkout: see [Link checkout to visits](payments/checkout.md). Every cause is listed in [Unattributed revenue](attribution/unattributed.md).
+A payment is Unattributed when no visitor ID reached checkout, or the visitor's sessions are outside the lookback window. The usual fix is to pass `virling_vid` into checkout: see [Link checkout to visits](payments/checkout.md). Every cause is listed in [Unattributed revenue](attribution/unattributed.md), and [how to trace one unattributed payment](https://virling.com/blog/why-is-my-revenue-unattributed) walks through finding its cause.
 
 ## Payments do not appear at all
 

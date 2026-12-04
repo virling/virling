@@ -2,6 +2,8 @@
 
 An Unattributed payment counts toward revenue but is not credited to any visit. In charts it is listed last.
 
+Read more: [Why is my revenue unattributed? Causes and fixes](https://virling.com/blog/why-is-my-revenue-unattributed).
+
 ## Why a payment is Unattributed
 
 - **No visitor ID reached checkout.** The most common cause. Pass `virling_vid` into checkout: see [Link checkout to visits](../payments/checkout.md). Check that your server reads the cookie on the request that creates the checkout.
