@@ -119,6 +119,7 @@ pub fn routes() -> Router<AppState> {
         .route("/admin/applications/invite", post(invite))
         .route("/admin/audit", get(audit_page))
         .route("/admin/stop", post(stop))
+        .route("/metrics", get(crate::metrics::serve))
         .layer(axum::middleware::map_response(private))
 }
 
@@ -1438,6 +1439,38 @@ mod tests {
             call(&f.state, get("/admin", Some(&f.admin))).await.status(),
             StatusCode::NOT_FOUND
         );
+    }
+
+    #[tokio::test]
+    async fn metrics_are_for_admins_only() {
+        let f = setup().await;
+        let user = Request::get("/metrics")
+            .header("cookie", &f.user_cookie)
+            .body(Body::empty())
+            .unwrap();
+        assert_eq!(send(&f.state, user).await.status(), StatusCode::NOT_FOUND);
+        assert_eq!(
+            send(&f.state, get("/metrics", None)).await.status(),
+            StatusCode::NOT_FOUND
+        );
+        let res = send(&f.state, get("/metrics", Some(&f.admin))).await;
+        assert_eq!(res.status(), StatusCode::OK);
+        assert!(
+            res.headers()["content-type"]
+                .to_str()
+                .unwrap()
+                .starts_with("text/plain")
+        );
+        let body = axum::body::to_bytes(res.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let text = String::from_utf8(body.to_vec()).unwrap();
+        assert!(
+            text.contains("virling_http_responses_total{class=\"4xx\"} 2"),
+            "{text}"
+        );
+        assert!(text.contains("# TYPE virling_ingest_events_total counter"));
+        assert!(text.contains("virling_http_request_duration_seconds_count 2"));
     }
 
     #[tokio::test]

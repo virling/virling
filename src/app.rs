@@ -100,6 +100,7 @@ pub struct AppState {
     pub presence: Arc<crate::live::Presence>,
     pub pins: Arc<crate::live::Pins>,
     pub admin: Arc<crate::admin::Settings>,
+    pub metrics: Arc<crate::metrics::Metrics>,
 }
 
 impl AppState {
@@ -132,6 +133,7 @@ impl AppState {
             presence: Arc::default(),
             pins: Arc::default(),
             admin: Arc::default(),
+            metrics: Arc::default(),
         }
     }
 }
@@ -553,6 +555,10 @@ pub fn router(state: AppState) -> Router {
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             mcp_host_only,
+        ))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::metrics::count,
         ))
         .with_state(state)
 }

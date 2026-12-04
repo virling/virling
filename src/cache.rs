@@ -281,6 +281,10 @@ impl<S: EventStore> EventStore for Cached<S> {
         state.generations.get(site_id).copied().unwrap_or(0)
     }
 
+    fn cache_counts(&self) -> Option<(u64, u64)> {
+        Some(self.counts())
+    }
+
     fn subscribe(&self) -> Option<broadcast::Receiver<String>> {
         Some(self.changes.subscribe())
     }
