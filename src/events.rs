@@ -1760,7 +1760,9 @@ impl EventStore for DuckStore {
     }
 
     fn reading(&self, site_id: &str, period: &Period) -> anyhow::Result<Vec<ReadRow>> {
-        crate::reading::reading(&*self.read()?, site_id, period)
+        let conn = self.reader()?;
+        let bounds = self.zones.bounds(&conn, period)?;
+        crate::reading::reading(&conn, site_id, bounds)
     }
 
     fn goals_since(
