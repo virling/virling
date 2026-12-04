@@ -3302,7 +3302,7 @@ mod tests {
             assert_eq!(res.status(), StatusCode::OK, "{query}");
         }
         let body = body_text(call(&state, get("/app/example.com", Some(&cookie))).await).await;
-        assert!(body.contains(">Weekly email</a>") && !body.contains("Client report"));
+        assert!(body.contains("aria-label=\"Weekly email\"") && !body.contains("Client report"));
         let res = call(
             &state,
             form(
@@ -3317,7 +3317,10 @@ mod tests {
             "/app/example.com/account?saved=plan#plan"
         );
         let body = body_text(call(&state, get("/app/example.com", Some(&cookie))).await).await;
-        assert!(body.contains(">Client report</a>") && !body.contains(">Weekly email</a>"));
+        assert!(
+            body.contains("aria-label=\"Client report\"")
+                && !body.contains("aria-label=\"Weekly email\"")
+        );
         assert!(
             body.contains("<span>Agency</span>"),
             "the menu shows the plan"
