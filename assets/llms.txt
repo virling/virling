@@ -8,6 +8,14 @@ Releases are on GitHub and can be self-hosted today. Hosted plans start with a 1
 
 Every page on virling.com also has a Markdown copy at its address plus .md, such as https://virling.com/pricing.md, and https://virling.com/index.md for the home page.
 
+## Who builds it
+
+- Built and run by Stacklance Infotech LLP in Surat, Gujarat, India. Co-founders: Devendra Variya (https://x.com/whodeven) and Rahul (https://x.com/rahulbhatix).
+- Source code, releases and issues: https://github.com/virling/virling (organization: https://github.com/virling)
+- npm package: https://www.npmjs.com/package/virling
+- Documentation: https://docs.virling.com
+- [About Virling](https://virling.com/about): who builds it, why it exists and how to reach us
+
 ## Product
 
 - [Home](https://virling.com/): what Virling does, how attribution works, and the self-host spec
