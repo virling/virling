@@ -77,7 +77,19 @@
     <div class="center"><a class="btn" href="/demo/" data-goal="demo_open">Open the live demo</a></div>
   </div></section>
 
-  <section class="band alt"><div class="wrap">
+  <section class="band alt" id="faq"><div class="wrap"><div class="faq">
+    <span class="kicker">questions</span>
+    <h2>Questions after the demo.</h2>
+    <div class="faq-list">
+      <div><h3>Is the demo real data?</h3><p class="p">It is the real app, the same open-source code that runs hosted and self-hosted Virling, on made-up data for a small invoicing tool. The customers, payments and numbers in it are not real.</p></div>
+      <div><h3>How long until my own dashboard shows payments?</h3><p class="p">Sign in, add your site, paste the script and connect your payment provider. Connecting imports the last 90 days right away (Shopify gives 60 days), and those earlier payments are usually Unattributed because the script was not on your site yet. From then on, Virling checks for new payments every minute, and each one shows the visit that brought it once the visitor ID reaches checkout. See the <a href="https://docs.virling.com/hosted">hosted plan</a> guide.</p></div>
+      <div><h3>Which payment providers work?</h3><p class="p">Nine: Stripe, Dodo Payments, Polar, LemonSqueezy, Creem, RevenueCat, Paddle, WooCommerce and Shopify. You can connect more than one to the same site, and Virling only uses the key to read payments, refunds and subscriptions.</p></div>
+      <div><h3>Can I self-host the same dashboard?</h3><p class="p">Yes. Self-hosting runs the same open-source code with every feature, free, on your own Linux or macOS server or with Docker. See the <a href="https://docs.virling.com/quickstart">Quickstart</a>.</p></div>
+    </div>
+  </div></div></section>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is the demo real data?","acceptedAnswer":{"@type":"Answer","text":"It is the real app, the same open-source code that runs hosted and self-hosted Virling, on made-up data for a small invoicing tool. The customers, payments and numbers in it are not real."}},{"@type":"Question","name":"How long until my own dashboard shows payments?","acceptedAnswer":{"@type":"Answer","text":"Sign in, add your site, paste the script and connect your payment provider. Connecting imports the last 90 days right away (Shopify gives 60 days), and those earlier payments are usually Unattributed because the script was not on your site yet. From then on, Virling checks for new payments every minute, and each one shows the visit that brought it once the visitor ID reaches checkout. See the hosted plan guide."}},{"@type":"Question","name":"Which payment providers work?","acceptedAnswer":{"@type":"Answer","text":"Nine: Stripe, Dodo Payments, Polar, LemonSqueezy, Creem, RevenueCat, Paddle, WooCommerce and Shopify. You can connect more than one to the same site, and Virling only uses the key to read payments, refunds and subscriptions."}},{"@type":"Question","name":"Can I self-host the same dashboard?","acceptedAnswer":{"@type":"Answer","text":"Yes. Self-hosting runs the same open-source code with every feature, free, on your own Linux or macOS server or with Docker. See the Quickstart."}}]}</script>
+
+  <section class="band"><div class="wrap">
     <div class="txt">
     <h2>Seen enough? Connect your own data.</h2>
     <p class="p">Add one tag to your site and connect your payment provider with a read-only key. Hosted plans start with a 14-day free trial.</p>
