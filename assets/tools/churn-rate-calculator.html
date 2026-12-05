@@ -100,23 +100,7 @@
 <p class="p">These tools estimate. Virling measures: it links every visit to the payment it led to, so you see the customers, revenue and retention each channel brings from your real numbers. 14 days free.</p>
 <p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo">See the demo</a></p>
   </div></div></section>
-<script>
-const f = document.getElementById("churn"), out = document.getElementById("churn-out");
-const pct = (n) => (n * 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "%";
-const months = (n) => (n < 100 ? n.toFixed(1) : Math.round(n).toLocaleString("en-US")) + " months";
-const calc = () => {
-  const s = +f.start.value, l = +f.lost.value, m = +f.mrr.value, ml = +f.mrrlost.value;
-  const c = s > 0 && l <= s ? l / s : NaN, r = m > 0 && ml <= m && f.mrrlost.value !== "" ? ml / m : NaN;
-  const rows = [];
-  rows.push(["Customer churn rate", c >= 0 ? pct(c) : "No data"]);
-  rows.push(["Customer retention rate", c >= 0 ? pct(1 - c) : "No data"]);
-  rows.push(["Revenue churn rate", r >= 0 ? pct(r) : "No data"]);
-  rows.push(["Implied average lifetime", c > 0 ? months(1 / c) : c === 0 ? "No churn" : "No data"]);
-  out.innerHTML = rows.map(([k, x]) => `<div><span class="dim">${k}</span><b>${x}</b></div>`).join("");
-};
-f.addEventListener("input", calc);
-calc();
-</script>
+<script src="/tools/churn-rate-calculator.js"></script>
 </main>
 
 <footer class="foot"><div class="wrap">

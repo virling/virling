@@ -35,6 +35,9 @@
 /assets/app.js
   Cache-Control: public, max-age=31536000, immutable
 
+/tools/*.js
+  Cache-Control: public, max-age=31536000, immutable
+
 /assets/fonts/*
   Cache-Control: public, max-age=31536000, immutable
 

@@ -1,0 +1,26 @@
+const f = document.getElementById("bp-form"), ch = document.querySelector("#bp-ch tbody"), msg = document.getElementById("bp-status"), sh = document.getElementById("bp-short"), lg = document.getElementById("bp-long");
+const fill = (i) => i.value.trim() || "[" + (i.getAttribute("aria-label") || i.placeholder) + "]";
+const num = (s) => { const n = parseFloat(s.replace(/[^\d.-]/g, "")); return isFinite(n) ? n : 0; };
+const build = () => {
+  const cur = f.cur.value.trim(), money = (v) => (/^-?[\d.,]+$/.test(v) && cur ? (cur.length > 1 ? v + " " + cur : cur + v) : v);
+  const hide = f.pct.checked, kind = f.kind.value.trim() || "MRR", prod = fill(f.prod), month = fill(f.month), cust = fill(f.cust);
+  const c = [...ch.querySelectorAll("tr")].map((tr) => ({ name: tr.querySelector("[data-k=name]").value.trim(), raw: tr.querySelector("[data-k=rev]").value.trim() })).filter((r) => r.name && r.raw).map((r) => ({ ...r, n: num(r.raw) })).sort((a, b) => b.n - a.n);
+  const total = c.reduce((s, r) => s + r.n, 0), pct = (r) => (total > 0 ? Math.round((r.n / total) * 100) + "%" : "[share]");
+  const amt = (r) => (hide ? pct(r) : money(r.raw) + (total > 0 && c.length > 1 ? " (" + pct(r) + ")" : ""));
+  const head = (hide ? "" : money(fill(f.amt)) + " " + kind + ", ") + cust + " new customers";
+  const top = c[0] ? " Top channel: " + c[0].name + ", " + (hide ? pct(c[0]) + " of revenue" : money(c[0].raw)) + "." : "";
+  const link = f.link.value.trim(), worked = f.worked.value.trim(), next = f.next.value.trim();
+  sh.value = prod + " " + month + " update: " + head + "." + top + (link ? "\nLive numbers: " + link : "") + "\n#buildinpublic\n";
+  const l = [prod + " revenue update, " + month, "", ...(hide ? [] : [kind + ": " + money(fill(f.amt))]), "New customers: " + cust];
+  if (c.length) l.push("", hide ? "Share of revenue by channel:" : "Revenue by channel:", ...c.map((r) => "- " + r.name + ": " + amt(r)));
+  if (worked) l.push("", "What worked: " + worked);
+  if (next) l.push("", "Next month: " + next);
+  if (link) l.push("", "Live numbers: " + link);
+  lg.value = l.join("\n") + "\n";
+};
+const copyBtn = (id, ta, label) => { const b = document.getElementById(id); b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(ta.value); msg.textContent = ""; b.textContent = "Copied"; } catch { ta.select(); msg.textContent = "Copy is blocked here; the text is selected, copy it with your keyboard."; } setTimeout(() => (b.textContent = label), 1500); }); };
+copyBtn("bp-copy-short", sh, "Copy short post");
+copyBtn("bp-copy-long", lg, "Copy long post");
+document.querySelector(".bp").addEventListener("input", build);
+document.querySelector(".bp").addEventListener("change", build);
+build();

@@ -83,13 +83,7 @@
 <p class="p">Virling measures: it links every visit to the payment it led to, so you see the customers and revenue each channel brings from your real numbers, in the dashboard or in your assistant. 14 days free.</p>
 <p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo">See the demo</a></p>
   </div></div></section>
-<script>
-const qs = [...document.querySelectorAll("#qs .q")].map((q) => q.textContent);
-const flash = (b, t) => { b.textContent = "Copied"; setTimeout(() => (b.textContent = t), 1500); };
-document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => { await navigator.clipboard.writeText(b.parentNode.querySelector(".q").textContent); flash(b, "Copy"); }));
-const all = document.getElementById("q-all");
-all.addEventListener("click", async () => { await navigator.clipboard.writeText(qs.join("\n") + "\n"); flash(all, "Copy all questions"); });
-</script>
+<script src="/tools/ai-revenue-questions.js"></script>
 </main>
 
 <footer class="foot"><div class="wrap">
