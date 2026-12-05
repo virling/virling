@@ -193,3 +193,25 @@ A parameter that is already on the link is never replaced, and nothing is added 
 ## Check that it works
 
 Make a test payment from a page that runs the script, wait for the next sync, and open the payments list at `/app/yourdomain.com/payments`. The payment should show a channel instead of Unattributed. Open it to see its journey.
+
+## Common questions
+
+### Does it work when checkout is on another domain?
+
+Yes, as long as the payment carries the visitor ID. The `virling_vid` cookie is shared by subdomains such as `app.yourdomain.com`, but not by a second domain of your own, so pass the ID along in the link and add that domain under **Same-visit domains** in **Site settings**. A return from a hosted Stripe, Dodo Payments, Polar, LemonSqueezy or Paddle checkout never starts a new session. See [Checkout on another domain](../guides/ecommerce.md#checkout-on-another-domain).
+
+### Do payment links need any code?
+
+No, for links on `buy.stripe.com`, `buy.polar.sh`, `checkout.dodopayments.com` and `*.lemonsqueezy.com` that are normal links on a page running the script. The script adds the visitor ID to them, as listed in [Checkout links need no code](#checkout-links-need-no-code). A link opened from an email, a QR code or another site has no visitor ID and shows as Unattributed. See [Stripe](stripe.md) or [Polar](polar.md) for the details of each.
+
+### How do I pass the visitor ID from a server-side checkout session?
+
+Read the `virling_vid` cookie on the request that creates the session, and set it in the field your provider keeps, such as `metadata.virling_vid` or `client_reference_id` on Stripe. If your API runs on a separate domain that does not receive the cookie, send `window.virling?.vid?.()` from the browser with that call. The examples under [Per provider](#per-provider) show the field for each provider, for example [Stripe](stripe.md) or [Paddle](paddle.md).
+
+### How do I test it with a test payment?
+
+Connect your provider's test or sandbox key, visit your site from a tagged link in a private window, and pay in test mode from a page that runs the script. After the next sync the payment should show the tagged source instead of Unattributed. Test payments stay in your reports after you switch to a live key. See [Test your setup](../guides/test-your-setup.md) for each provider.
+
+### What happens to payments made before I linked checkout?
+
+They count toward revenue, but usually stay [Unattributed](../attribution/unattributed.md), since their checkout carried no visitor ID. Payments made after the change are credited. On Stripe, Shopify and WooCommerce, a payment without a visitor ID can still be [matched by email](../attribution/unattributed.md#recover-payments-by-email) when it is synced after an `identify` with the same email.
