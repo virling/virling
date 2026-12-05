@@ -21,7 +21,7 @@ Then start the server again. The import prints how many daily rows it kept.
 
 ## What is imported
 
-Virling reads five files from the folder, by name. Each needs a `date` column, and from it Virling reads `visitors`, `visits` and `pageviews`:
+Virling reads five files from the folder, by name. Each needs a `date` column, and Virling reads `visitors`, `visits` and `pageviews` from each:
 
 | File | Also reads | Shows in |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Virling reads five files from the folder, by name. Each needs a `date` column, a
 - **Visitors** come from each file. **Visits** come from the visitors file only, for the totals. **Pageviews** are read and kept, but no report shows them yet.
 - A missing file is skipped, and its reports show tracked visits only. A missing or empty number counts as zero.
 
-Ignored columns: `bounces`, `visit_duration`, `hostname`, `region`, `city`, `utm_campaign`, `utm_content` and `utm_term`. So bounce rate, visit duration, regions, cities and campaigns come from tracked visits only.
+Ignored columns include `bounces`, `visit_duration`, `hostname`, `region`, `city`, `utm_campaign`, `utm_content` and `utm_term`. So bounce rate, visit duration, regions, cities and campaigns come from tracked visits only.
 
 Ignored files: every other file in the export, such as browsers, operating systems, entry and exit pages, and custom events or goals. Plausible has no payment data, so no revenue is imported.
 
