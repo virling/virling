@@ -57,7 +57,7 @@ https://example.com/features?utm_source=example&amp;utm_medium=banner</textarea>
   </div></div></section>
   <section class="band"><div class="wrap"><div class="txt post">
 <h2>What the UTM checker looks for</h2>
-<p class="p">Each line is read as a URL. The query string after <code>?</code> is split into parameters, and every parameter starting with <code>utm_</code> is checked against these rules:</p>
+<p class="p">Each line is read as a URL. The query string after <code>?</code> is split into parameters, and every parameter starting with <code>utm_</code> is checked against these rules. Other parameters, such as the <code>srsltid</code> code Google adds to product clicks, are not checked; see <a href="/blog/srsltid-parameter">what the srsltid parameter in a URL is</a>.</p>
 <ul class="post-list">
 <li><b>Missing source or medium.</b> A tagged link needs both <code>utm_source</code> and <code>utm_medium</code>. Without a medium, paid and email links can blend into Referral.</li>
 <li><b>Mixed case.</b> Most tools treat <code>LinkedIn</code> and <code>linkedin</code> as two sources, and some do not read <code>UTM_Source</code> as <code>utm_source</code>. Values and names should be lowercase.</li>
