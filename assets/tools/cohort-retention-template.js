@@ -1,0 +1,22 @@
+const tb = document.querySelector("#co-tb tbody"), sb = document.querySelector("#co-sum tbody"), msg = document.getElementById("co-status"), dl = document.getElementById("co-csv"), M = 6;
+const num = (s) => { s = String(s).trim(); if (!s) return null; const n = parseFloat(s.replace(/[^0-9.-]/g, "")); return isFinite(n) ? n : null; };
+const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : null);
+const show = (p) => (p === null ? "-" : p.toFixed(1) + "%");
+const field = (q) => { q = String(q); return /[",\n]/.test(q) ? '"' + q.replace(/"/g, '""') + '"' : q; };
+let csv = "";
+const render = () => {
+  const rows = [...tb.querySelectorAll("tr")].map((tr) => ({ cohort: tr.querySelector("[data-k=cohort]").value.trim(), name: tr.querySelector("[data-k=name]").value.trim(), c: num(tr.querySelector("[data-k=cust]").value) || 0, m: [...tr.querySelectorAll("[data-m]")].map((i) => num(i.value)) })).filter((r) => r.name);
+  const by = new Map(), total = rows.reduce((a, r) => a + r.c, 0);
+  rows.forEach((r) => { const g = by.get(r.name) || { c: 0, k: Array(M).fill(0), b: Array(M).fill(0) }; g.c += r.c; r.m.forEach((v, i) => { if (v !== null) { g.k[i] += v; g.b[i] += r.c; } }); by.set(r.name, g); });
+  const sum = [...by].sort((a, b) => b[1].c - a[1].c);
+  sb.replaceChildren(...sum.map(([n, g]) => { const tr = document.createElement("tr"), th = document.createElement("th"); th.scope = "row"; th.textContent = n; tr.append(th); [g.c.toLocaleString("en-US"), show(pct(g.c, total)), ...g.k.map((k, i) => show(pct(k, g.b[i])))].forEach((v) => { const td = document.createElement("td"); td.className = "n"; td.textContent = v; tr.append(td); }); return tr; }));
+  const ms = [...Array(M)].map((_, i) => i + 1), blank = (p) => (p === null ? "" : p);
+  const out = [["cohort", "channel", "customers", ...ms.map((i) => "month_" + i), ...ms.map((i) => "month_" + i + "_pct")], ...rows.map((r) => [r.cohort, r.name, r.c, ...r.m.map((v) => (v === null ? "" : v)), ...r.m.map((v) => (v === null ? "" : blank(pct(v, r.c))))]), ...sum.map(([n, g]) => ["All cohorts", n, g.c, ...g.k.map(() => ""), ...g.k.map((k, i) => blank(pct(k, g.b[i])))])];
+  csv = out.map((r) => r.map(field).join(",")).join("\n") + "\n";
+  dl.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
+};
+const copy = document.getElementById("co-copy");
+copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(csv); copy.textContent = "Copied"; } catch { msg.textContent = "Copy is blocked here; use Download CSV."; } setTimeout(() => (copy.textContent = "Copy as CSV"), 1500); });
+document.getElementById("co-add").addEventListener("click", () => { const tr = tb.lastElementChild.cloneNode(true); tr.querySelectorAll("input").forEach((i) => (i.value = "")); tb.append(tr); render(); tr.querySelector("input").focus(); });
+document.getElementById("co-tb").addEventListener("input", render);
+render();

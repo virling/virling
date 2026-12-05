@@ -1,0 +1,41 @@
+const f = document.getElementById("qr"), out = document.getElementById("qr-out"), rd = document.getElementById("qr-read"), fx = document.getElementById("qr-formula");
+const cf = document.getElementById("qr-ch"), body = document.getElementById("qr-rows"), tot = document.getElementById("qr-total"), addBtn = document.getElementById("qr-add"), chk = document.getElementById("qr-check"), MAX = 12;
+const pct = (n) => (n * 100).toLocaleString("en-US", { maximumFractionDigits: 1 }) + "%";
+const num = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+const usd = (n) => { const a = Math.abs(n), d = a < 100 && a % 1 ? 2 : 0; return (n < 0 ? "-$" : "$") + a.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }); };
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const v = (x) => Math.max(0, +x.value || 0);
+const add = (name, m) => {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td><input name="name" type="text" aria-label="Channel" value="${esc(name)}"></td><td><input name="m" type="number" min="0" step="0.01" aria-label="New MRR" value="${m}"></td><td data-s></td><td data-c></td><td><button class="btn sm light" type="button" data-rm>Remove</button></td>`;
+  body.appendChild(tr);
+};
+const calc = () => {
+  const n = v(f.new), e = v(f.exp), c = v(f.con), l = v(f.churn), gain = n + e, loss = c + l, net = gain - loss, q = loss > 0 ? gain / loss : 0;
+  const stats = [["Quick ratio", loss > 0 ? num(q) : gain > 0 ? "No losses" : "No data"], ["MRR added", usd(gain)], ["MRR lost", usd(loss)], ["Net new MRR", usd(net)]];
+  out.innerHTML = stats.map(([k, x]) => `<div><span class="dim">${k}</span><b>${x}</b></div>`).join("");
+  rd.textContent = loss === 0 ? (gain > 0 ? `You lost no MRR this month, so every dollar you added went into growth. The ratio has no finite value; net new MRR is ${usd(net)}.` : "Enter the MRR you added and lost this month.") : `You added ${usd(q)} of MRR for every $1 you lost. ` + (q > 1 ? `MRR grew by ${usd(net)} this month.` : q < 1 ? `MRR shrank by ${usd(-net)} this month: you lost more than you added.` : "MRR stayed flat this month: what you added only replaced what you lost.");
+  fx.innerHTML = loss > 0 ? `<code>Quick ratio = (${usd(n)} + ${usd(e)}) / (${usd(c)} + ${usd(l)}) = ${usd(gain)} / ${usd(loss)} = ${num(q)}</code>` : "";
+  const trs = [...body.rows];
+  trs.forEach((tr) => (tr.querySelector("[data-rm]").disabled = trs.length < 2));
+  addBtn.disabled = trs.length >= MAX;
+  document.getElementById("qr-left").textContent = trs.length >= MAX ? "Up to " + MAX + " channels" : "";
+  const ms = trs.map((tr) => v(tr.querySelector("[name=m]"))), t = ms.reduce((a, b) => a + b, 0);
+  trs.forEach((tr, i) => {
+    tr.querySelector("[data-s]").textContent = t > 0 ? pct(ms[i] / t) : "No data";
+    tr.querySelector("[data-c]").textContent = loss > 0 ? pct(ms[i] / loss) : "No losses";
+  });
+  tot.innerHTML = `<tr><th scope="row">Total</th><td><b>${usd(t)}</b></td><td>${t > 0 ? "100%" : ""}</td><td><b>${loss > 0 ? pct(t / loss) : "No losses"}</b></td><td></td></tr>`;
+  const d = t - n;
+  chk.textContent = Math.abs(d) < 0.005 ? "The channels add up to the new MRR above." : `The channels add up to ${usd(t)}, ${usd(Math.abs(d))} ${d > 0 ? "more" : "less"} than the new MRR above. Shares are of the channel total.`;
+};
+body.addEventListener("click", (ev) => { const b = ev.target.closest("[data-rm]"); if (b && body.rows.length > 1) { b.closest("tr").remove(); calc(); } });
+addBtn.addEventListener("click", () => { if (body.rows.length >= MAX) return; add("", 0); calc(); body.lastElementChild.querySelector("input").focus(); });
+f.addEventListener("input", calc);
+cf.addEventListener("input", calc);
+f.addEventListener("submit", (ev) => ev.preventDefault());
+cf.addEventListener("submit", (ev) => ev.preventDefault());
+add("Search", 1800);
+add("Referrals", 1200);
+add("Social", 1000);
+calc();

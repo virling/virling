@@ -30,6 +30,10 @@ for f in site.css site.js app.css app.js; do
   v=$(cksum "public/assets/$f" | cut -d' ' -f1)
   find public -name '*.html' -exec perl -pi -e "s#/assets/$f\"#/assets/$f?v=$v\"#g" {} +
 done
+for f in public/tools/*.js; do
+  v=$(cksum "$f" | cut -d' ' -f1)
+  perl -pi -e "s#/tools/${f##*/}\"#/tools/${f##*/}?v=$v\"#" "${f%.js}.html"
+done
 # A Markdown copy of every page for AI crawlers, at the page's URL plus .md.
 rustc -O --edition 2024 ../scripts/md.rs -o "${TMPDIR:-/tmp}/virling-md"
 "${TMPDIR:-/tmp}/virling-md" public
