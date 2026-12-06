@@ -13,7 +13,9 @@ cp ../assets/404.html ../assets/500.html public/
 cp ../assets/vs.html ../assets/about.html ../assets/privacy.html ../assets/terms.html ../assets/refunds.html ../assets/what-we-dont-do.html ../assets/tools.html public/
 # The changelog is rendered from the GitHub releases at build time; CI sends GITHUB_TOKEN to avoid the rate limit.
 curl -fsSL --retry 3 ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} https://api.github.com/repos/virling/virling/releases | perl ../scripts/changelog.pl ../assets/changelog.html > public/changelog.html
-cp ../assets/site.css ../assets/site.js ../assets/app.css ../assets/app.js ../assets/email-logo.png public/assets/
+cp ../assets/site.css ../assets/site.js ../assets/email-logo.png public/assets/
+cat ../assets/app/*.css > public/assets/app.css
+cat ../assets/app/*.js > public/assets/app.js
 cp ../assets/auth.md public/auth.md
 cp ../assets/favicon.svg ../assets/favicon.ico ../assets/v.js ../assets/v-compat.js ../assets/robots.txt ../assets/2a8f55835d6896d691cddc70332b11ee.txt ../assets/sitemap.xml ../assets/llms.txt ../assets/llms-full.txt ../scripts/install.sh public/
 cp -R ../assets/art public/assets/art
@@ -23,6 +25,10 @@ mkdir -p public/assets/icons && cp ../assets/icons/stripe.svg ../assets/icons/do
 cp -R ../assets/fonts public/assets/fonts
 cp -R ../assets/dia public/assets/dia
 cp -R demo public/demo
+# The app's stylesheet and scripts, joined from their parts as the server serves them.
+cat ../assets/app/*.css > public/demo/app.css
+cat ../assets/app/*.js > public/demo/app.js
+cat ../assets/globe/*.js > public/demo/globe.js
 # Inline the landing stylesheet so the first paint needs no extra request.
 perl -0pi -e 'BEGIN { local $/; open F, "<", "public/assets/site.css"; $css = <F>; close F } s#<link rel="stylesheet" href="/assets/site.css">#<style>$css</style>#' public/index.html public/agency.html public/pricing.html public/self-host.html public/demo.html public/changelog.html public/integrations.html public/blog.html public/integrations/*.html public/blog/*.html public/vs.html public/about.html public/privacy.html public/terms.html public/refunds.html public/what-we-dont-do.html public/tools.html public/tools/*.html public/vs/*.html public/404.html public/500.html
 # Stamp CSS and JS links with a content hash so they can be cached for a year.
