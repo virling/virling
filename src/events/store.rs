@@ -504,6 +504,7 @@ impl EventStore for DuckStore {
             ) else {
                 return Ok(None);
             };
+            // The index reads of overview, breakdowns and channel_sources always return Some.
             Ok(Some(Report {
                 overview: read::overview(ix, z, c, period, f)?.unwrap(),
                 days,

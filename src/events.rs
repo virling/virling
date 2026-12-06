@@ -485,6 +485,7 @@ pub struct LatestPageview {
     pub referrer_host: Option<String>,
 }
 
+// Lock and wait unwraps below panic only if a holder panicked mid-write, when the store state is unknown.
 pub struct DuckStore {
     conn: Mutex<Connection>,
     /// Writes `touches` and `first_touches` apart from events; writes that include touch rows hold it too.
@@ -530,6 +531,7 @@ impl std::ops::Deref for Reader<'_> {
     type Target = Connection;
 
     fn deref(&self) -> &Connection {
+        // Only Drop takes the connection out.
         self.conn.as_ref().unwrap()
     }
 }

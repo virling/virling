@@ -49,7 +49,7 @@ const KEEP_CHARS: usize = 4000;
 pub const ROUTER: &str = "openrouter";
 pub const ROUTER_BASE: &str = "https://openrouter.ai/api";
 
-/// Sites with a run in progress.
+/// Sites with a run in progress; its lock unwraps fail only if a holder panicked.
 static RUNNING: Mutex<Option<HashSet<String>>> = Mutex::new(None);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
