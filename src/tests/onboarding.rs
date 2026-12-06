@@ -506,7 +506,7 @@ async fn nextjs_snippets_cover_both_routers() {
 
 #[test]
 fn api_docs_paths_match_the_router() {
-    let routes = include_str!("../app.rs");
+    let routes = include_str!("../app/routes.rs");
     let docs = include_str!("../../docs/src/reference/api.md");
     let mut documented = Vec::new();
     for line in docs.lines() {
