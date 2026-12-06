@@ -121,7 +121,7 @@ The Channels card sets no minimum, so judge the count yourself: with three custo
 
 ### Why did a channel's revenue for a past week go down?
 
-Revenue is shown after refunds and lost disputes, and a refund counts on the payment's date, not the refund's, so a refund today lowers the week the payment was made. A payment read again for a refund is also converted to USD at that day's rates, see [Currencies](../attribution/currencies.md#refunds). Changing the attribution model or window recomputes the credit for every past payment, see [Model and lookback window](../attribution/model.md#changing-either). On LemonSqueezy, Creem, Paddle and WooCommerce, a refund of a payment older than 60 days is not picked up automatically.
+Revenue is shown after refunds and lost disputes, and a refund counts on the payment's date, not the refund's, so a refund today lowers the week the payment was made. A payment read again for a refund is also converted to USD at that day's rates, see [Currencies](../attribution/currencies.md#exchange-rates). Changing the attribution model or window recomputes the credit for every past payment, see [Model and lookback window](../attribution/model.md#changing-either). On LemonSqueezy, Creem, Paddle and WooCommerce, a refund of a payment older than 60 days is not picked up automatically.
 
 ### How do I compare a channel with ad spend I track elsewhere?
 
