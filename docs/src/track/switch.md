@@ -91,3 +91,25 @@ Once payments show a channel and you no longer use the old tool, revoke the key 
 ## Later
 
 `v-compat.js` is small and optional. When you have time, switch your calls to `virling("goal", ...)` and your checkout code to the `virling_vid` cookie, as in [Link checkout to visits](../payments/checkout.md), then remove the second tag.
+
+## Common questions
+
+### Will my old reports keep working?
+
+Yes, your previous provider keeps the data it already collected, and its reports keep working for as long as you keep that account. Once you remove its tag it stops receiving new visits. While both run, leave `v-compat.js` out, or your old reports lose goals and returning visitors, as in [Run both scripts side by side](#run-both-scripts-side-by-side).
+
+### How long should I run both scripts?
+
+One full week to compare visitors and channels, two if your traffic is uneven, and longer for revenue by channel, as in the table under [Run both scripts side by side](#run-both-scripts-side-by-side). Expect the totals to differ, since each tool counts visits, bots and returning visitors in its own way. [Why GA4 revenue does not match Stripe](https://virling.com/blog/ga4-revenue-does-not-match-stripe) explains where the gaps come from.
+
+### Does history from my old tool get revenue credit?
+
+No. You can import daily traffic from [Google Analytics](import-google-analytics.md) or [Plausible](import-plausible.md), but imported days add visitors, not revenue by channel, because payments are only credited to visits Virling tracked. Payments from before the switch are synced from your payment provider and usually show as [Unattributed](../attribution/unattributed.md).
+
+### Does my cookie banner change?
+
+The cookie list does. Virling sets the `virling_vid` cookie for one year, and `v-compat.js` also sets your previous provider's visitor ID cookie to the same ID. Whether you need consent for them depends on your jurisdiction; to set no cookie before consent, use [Cookieless until consent](cookieless.md#cookieless-until-consent). See [Consent banners](privacy.md#consent-banners) for the facts to put in your cookie policy.
+
+### What if a page still has the old script cached?
+
+A cached copy of a page still carries the old tag, so its visits go to your previous provider and Virling does not count them. Clear your page cache and CDN after swapping the tags, and keep `v.js` out of combining, inlining and delaying settings. See [Page caching and CDNs](caching.md).
