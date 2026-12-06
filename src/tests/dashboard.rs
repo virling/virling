@@ -422,3 +422,159 @@ async fn viewed_pricing_appears_after_any_pricing_page() {
         )
     );
 }
+
+/// `html` without what today or other tests change: preset hints and logo gradient numbers.
+fn steady(html: &str) -> String {
+    let mut hinted = String::new();
+    let mut rest = html;
+    while let Some(i) = rest.find(r#"<span class="hint">"#) {
+        hinted.push_str(&rest[..i]);
+        rest = &rest[i..];
+        rest = &rest[rest.find("</span>").unwrap()..];
+    }
+    hinted.push_str(rest);
+    let mut kept = String::new();
+    let mut rest = hinted.as_str();
+    while let Some(i) = rest.find(['#', '"']) {
+        kept.push_str(&rest[..=i]);
+        rest = &rest[i + 1..];
+        let name = rest
+            .find(|c: char| !c.is_ascii_alphanumeric())
+            .unwrap_or(rest.len());
+        if rest[name..].starts_with('_') {
+            kept.push_str(rest[..name].trim_end_matches(|c: char| c.is_ascii_digit()));
+            rest = &rest[name..];
+        }
+    }
+    kept.push_str(rest);
+    kept
+}
+
+/// The dashboard HTML for fixed dates, with what follows today blanked out.
+async fn overview_hashes() -> Vec<u64> {
+    let (_dir, state, store) = setup().await;
+    let cookie = sign_in(&state, "me%40example.com").await;
+    let site = site_id(&state).await;
+    let now = time::macros::datetime!(2025-06-30 12:00 UTC);
+    let (mut events, payments, subscriptions) = crate::demo::seed(&site, now);
+    // Other tests fetch favicons for the demo's hosts; hosts no test fetches keep their letter tiles.
+    for e in &mut events {
+        if let Some(h) = e
+            .referrer_host
+            .as_mut()
+            .filter(|h| crate::icons::brand_slug(h).is_none())
+        {
+            *h = format!("{}.invalid", h.replace('.', "-"));
+        }
+    }
+    store.insert_events(&events).unwrap();
+    store.upsert_payments(&payments).unwrap();
+    store
+        .insert_reads(&crate::demo::reads(&events, &payments))
+        .unwrap();
+    store
+        .replace_subscriptions(&site, "stripe", &subscriptions)
+        .unwrap();
+    crate::demo::seed_answers(&state.db, &site, now, &state.vault)
+        .await
+        .unwrap();
+    crate::spend::save(&state.db, &site, "Paid 300\nFees 2.9% + 0.30")
+        .await
+        .unwrap();
+    let set = |sql: &'static str| {
+        let (db, site) = (state.db.clone(), site.clone());
+        async move { sqlx::query(sql).bind(site).execute(&db).await.unwrap() }
+    };
+    set("INSERT INTO funnels (id, site_id, name, steps, created_at) VALUES ('funnel0', ?, 'Trial path', 'page:/pricing\ngoal:signup\ngoal:trial', 1)").await;
+    set("INSERT INTO launches (site_id, name, channel, day, created_at) VALUES (?, 'New pricing page', '', '2025-06-10', 1)").await;
+    crate::sync::rebuild_attribution(&state, Some(&site)).await;
+    let account: String = sqlx::query_scalar("SELECT id FROM accounts")
+        .fetch_one(&state.db)
+        .await
+        .unwrap();
+    let empty = crate::sites::create_site(&state.db, &account, "empty.com", "UTC")
+        .await
+        .unwrap();
+    let today = time::OffsetDateTime::now_utc().date().to_string();
+    let fnv = |s: &str| {
+        s.bytes().fold(0xcbf29ce484222325u64, |h, b| {
+            (h ^ b as u64).wrapping_mul(0x100000001b3)
+        })
+    };
+    let june = "from=2025-06-01&to=2025-06-30";
+    let mut out = Vec::new();
+    let mut render = async |uri: String, cookie: Option<&str>| {
+        let res = call(&state, get(&uri, cookie)).await;
+        assert_eq!(res.status(), StatusCode::OK, "{uri}");
+        let html = body_text(res)
+            .await
+            .replace(crate::assets::asset_v(), "")
+            .replace(&today, "")
+            .replace(&site, "")
+            .replace(&empty, "");
+        if let Ok(d) = std::env::var("DUMP") {
+            std::fs::write(format!("{d}/{}.html", out.len()), steady(&html)).unwrap();
+        }
+        out.push(fnv(&steady(&html)));
+    };
+    for q in [
+        june.to_string(),
+        format!("{june}&compare=off&chart=channel&metric=revenue"),
+        "from=2025-06-15&to=2025-06-15".into(),
+        "from=2025-01-06&to=2025-06-29&chart=total&metric=conversion".into(),
+        format!("{june}&cfrom=2025-04-01&cto=2025-04-30"),
+        format!("{june}&channel=AI"),
+        format!("{june}&country=!US&device=Mobile"),
+        format!("{june}&spent_over=0&page=/pricing"),
+        format!("{june}&source=google.com&visit=returning"),
+        format!("{june}&channels=source&location=city&pages=before&ai=answers"),
+        format!("{june}&goals=list&rd=buyers&ap=pages"),
+        format!("{june}&view=goals"),
+        format!("{june}&view=goals&gtab=goals"),
+        format!("{june}&view=payments"),
+        format!("{june}&view=retention&ret=refunds"),
+    ] {
+        render(format!("/app/example.com?{q}"), Some(&cookie)).await;
+    }
+    render(format!("/app/empty.com?{june}"), Some(&cookie)).await;
+    sqlx::query("UPDATE sites SET cookieless = 1, track_revenue = 0")
+        .execute(&state.db)
+        .await
+        .unwrap();
+    render(format!("/app/empty.com?{june}"), Some(&cookie)).await;
+    render(format!("/app/example.com?{june}"), Some(&cookie)).await;
+    set("UPDATE sites SET public_dashboard = 1 WHERE id = ?").await;
+    render(format!("/share/example.com?{june}"), None).await;
+    set("UPDATE sites SET public_hide_revenue = 1 WHERE id = ?").await;
+    render(format!("/share/example.com?{june}"), None).await;
+    out
+}
+
+#[tokio::test]
+async fn overview_renders_as_before() {
+    assert_eq!(
+        overview_hashes().await,
+        [
+            1428930069282718963,
+            9406821570631892156,
+            16409291991229603570,
+            12403601125502933371,
+            13368073470027883868,
+            4760010896944495783,
+            15654407036676273889,
+            12874292682413613919,
+            13848475863243235029,
+            2619580904323777960,
+            2703855901377262062,
+            4192157987644131082,
+            14127618654086579291,
+            12911716475121809668,
+            6640199890013041285,
+            7888508880364009055,
+            11512710248355693155,
+            773065426828687497,
+            2931081150842512488,
+            9019859497810404306,
+        ]
+    );
+}

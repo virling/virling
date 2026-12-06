@@ -164,7 +164,7 @@ pub(super) async fn seeded(dir: &Path, email: &str) -> anyhow::Result<(AppState,
 }
 
 /// Reading time and scroll for a third of the pageviews, a little deeper for visitors who paid.
-fn reads(events: &[Event], payments: &[Payment]) -> Vec<Read> {
+pub(crate) fn reads(events: &[Event], payments: &[Payment]) -> Vec<Read> {
     let paid: HashSet<&str> = payments
         .iter()
         .filter_map(|p| p.visitor_id.as_deref())

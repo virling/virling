@@ -41,7 +41,7 @@ const CITED: &[&str] = &[
 ];
 
 /// Weekly answers to the demo questions from each assistant over the last 60 days, read like a real run.
-pub(super) async fn seed_answers(
+pub(crate) async fn seed_answers(
     db: &sqlx::SqlitePool,
     site: &str,
     now: OffsetDateTime,
