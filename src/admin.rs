@@ -1908,6 +1908,11 @@ mod tests {
     fn sources(dir: &std::path::Path, out: &mut Vec<(String, String)>) {
         for entry in std::fs::read_dir(dir).unwrap().flatten() {
             let path = entry.path();
+            let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+            // Test modules moved to their own files hold no server code.
+            if stem == "tests" || stem.ends_with("_tests") {
+                continue;
+            }
             if path.is_dir() {
                 sources(&path, out);
             } else if path.extension().is_some_and(|e| e == "rs") {
