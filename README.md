@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://virling.com/demo/?utm_source=github&utm_medium=readme"><img src=".github/dashboard.png" alt="Virling dashboard: revenue, revenue per visitor and the channels that bring paying customers" width="900"></a>
+  <a href="https://virling.com/demo/?utm_source=github&utm_medium=readme"><img src="assets/art/demo-dashboard.jpg" alt="Virling demo dashboard: revenue over 90 days with its trend chart, revenue per visitor, new customers, visitors, conversion and average visit time" width="900"></a>
 </p>
 
 ---
