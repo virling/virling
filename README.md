@@ -42,7 +42,7 @@ It runs as one Rust binary with embedded storage. No Postgres, no ClickHouse, no
 
 | [Start a 14-day free trial](https://app.virling.com/login?utm_source=github&utm_medium=readme) | [Self-host](#run-it) |
 | --- | --- |
-| Hosted at app.virling.com, with no server to run. Add a card, cancel before day 15 and nothing is charged. See [Hosted plan](https://docs.virling.com/hosted?utm_source=github&utm_medium=readme). | Free, with every feature, on your own server. Run the Docker image or a Linux or macOS binary. See [Install](https://docs.virling.com/install/?utm_source=github&utm_medium=readme). |
+| Hosted at app.virling.com, with no server to run. Start with 14 days free, no card needed. See [Hosted plan](https://docs.virling.com/hosted?utm_source=github&utm_medium=readme). | Free, with every feature, on your own server. Run the Docker image or a Linux or macOS binary. See [Install](https://docs.virling.com/install/?utm_source=github&utm_medium=readme). |
 
 > **Status:** young and moving fast. The list below describes the main branch; the [latest release](https://github.com/virling/virling/releases) can be behind it. If Virling is useful to you, a star helps other people find it.
 

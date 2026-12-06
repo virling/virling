@@ -1,6 +1,6 @@
 # Hosted plan
 
-Hosted Virling runs at app.virling.com. Every plan starts with a 14-day free trial: add a card, cancel before day 15 and nothing is charged.
+Hosted Virling runs at app.virling.com. Every plan starts with a 14-day free trial from the day you sign up, with no card needed. When the trial ends, add a card in **Account settings** to keep using the dashboard. Until you do, the dashboard is locked and tracking keeps collecting.
 
 It runs the same open-source code, so the [script](track/script.md), [payment connections](payments/index.md) and [checkout linking](payments/checkout.md) work the same way, without a server to run.
 
@@ -54,7 +54,7 @@ Virling does not store visitor IP addresses, or customer names, customer emails 
 ## First ten minutes
 
 1. **Sign in.** Enter your email at [app.virling.com](https://app.virling.com/login) and open the link it sends. There is no password.
-2. **Add the site.** Enter your domain and timezone at `/app/setup`. To start the trial, open **Account settings** and add a card.
+2. **Add the site.** Enter your domain and timezone at `/app/setup`.
 3. **Add the script.** Paste the tag from the setup screen before `</head>` on every page. See [Add the script](track/script.md) and the [framework guides](track/frameworks.md).
 4. **Connect payments.** Pick your provider, paste the key and click **Connect and backfill**. See [Connect a provider](payments/index.md#connect-a-provider).
 5. **Pass the visitor ID at checkout.** [Some checkout links need no code](payments/checkout.md#checkout-links-need-no-code); other checkouts need a [short snippet](payments/checkout.md#per-provider).

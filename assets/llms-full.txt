@@ -15,7 +15,7 @@ Releases are published on GitHub and run on your own server today. Hosted plans 
 ## Pricing
 
 - Self-hosted: free under AGPLv3, every feature, on your own server.
-- Hosted Personal: $9 a month after a 14-day free trial. A card is required to start the trial.
+- Hosted Personal: $9 a month after a 14-day free trial. No card is needed to start the trial. When it ends without a card, the dashboard is locked until one is added, and tracking keeps collecting.
 - Hosted Agency: $39 a month after a 14-day free trial, with a team of 3 included, then $9 a month per extra member.
 - Founding spots are closed to new customers. Customers who bought one keep $9 (Personal) or $29 (Agency) a month.
 - Both hosted plans include unlimited sites.

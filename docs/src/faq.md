@@ -20,7 +20,7 @@ Yes. Virling is licensed under AGPL-3.0 and self-hosting is free. Hosted plans a
 
 ## Is hosted Virling open today?
 
-Yes. Sign in with your email at [app.virling.com](https://app.virling.com/login) to start a 14-day free trial. You add a card, and if you cancel before day 15 nothing is charged. See [Hosted plan](hosted.md).
+Yes. Sign in with your email at [app.virling.com](https://app.virling.com/login) to start a 14-day free trial, with no card needed. When it ends, add a card to keep using the dashboard; tracking keeps collecting either way. See [Hosted plan](hosted.md).
 
 ## Do ad blockers block Virling?
 
