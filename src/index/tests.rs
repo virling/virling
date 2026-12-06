@@ -351,6 +351,12 @@ fn index_follows_out_of_order_events() {
     let funnels = [
         vec![Step::Visit, Step::Paid],
         vec![Step::Visit, Step::Goal("signup".into()), Step::Paid],
+        vec![
+            Step::Visit,
+            Step::Goal("signup".into()),
+            Step::Goal("demo_booked".into()),
+            Step::Paid,
+        ],
         vec![Step::Visit, Step::Page("/pricing".into()), Step::Visit],
     ];
     // Reads before and between the appends, so kept results must follow them.
