@@ -112,11 +112,12 @@ pub fn normalize_domain(input: &str) -> Option<String> {
 }
 
 pub async fn find_or_create_account(db: &SqlitePool, email: &str) -> anyhow::Result<String> {
-    let now = OffsetDateTime::now_utc().unix_timestamp().to_string();
-    sqlx::query("INSERT INTO accounts (id, email, created_at) VALUES (?, ?, ?) ON CONFLICT(email) DO NOTHING")
+    let now = OffsetDateTime::now_utc().unix_timestamp();
+    sqlx::query("INSERT INTO accounts (id, email, created_at, trial_ends_at) VALUES (?, ?, ?, ?) ON CONFLICT(email) DO NOTHING")
         .bind(uuid::Uuid::new_v4().to_string())
         .bind(email)
-        .bind(&now)
+        .bind(now.to_string())
+        .bind(now + crate::billing::TRIAL_DAYS * 86400)
         .execute(db)
         .await?;
     let id: String = sqlx::query_scalar("SELECT id FROM accounts WHERE email = ?")

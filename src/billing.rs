@@ -1,9 +1,9 @@
-//! Hosted plans through Dodo Payments: the 14-day card-required trial, cancel, seats and the subscription webhooks.
+//! Hosted plans through Dodo Payments: the cardless 14-day trial, cancel, seats and the subscription webhooks.
 
 use askama::Template;
 use axum::Form;
 use axum::body::Bytes;
-use axum::extract::{Path, State};
+use axum::extract::{FromRequestParts, Path, Request, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
 use reqwest::Method;
@@ -421,6 +421,52 @@ pub fn live(b: &Billing) -> bool {
     )
 }
 
+/// Accounts `a` that would need a card: no running subscription, founding spot, free access or lifetime plan.
+const NO_CARD: &str = "a.founder IS NULL AND a.plan NOT IN ('comped', 'lifetime', 'founding')
+    AND NOT EXISTS (SELECT 1 FROM billing b WHERE b.account_id = a.id
+                    AND b.status IN ('active', 'past_due', 'on_hold', 'paused'))";
+
+/// True when the trial is over and no card was added, so the app waits for one; tracking goes on.
+pub async fn locked(db: &sqlx::SqlitePool, account_id: &str, now: i64) -> sqlx::Result<bool> {
+    let locked: Option<bool> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "SELECT coalesce(a.trial_ends_at, 0) <= ? AND {NO_CARD} FROM accounts a WHERE a.id = ?"
+    )))
+    .bind(now)
+    .bind(account_id)
+    .fetch_optional(db)
+    .await?;
+    Ok(locked.unwrap_or(false))
+}
+
+/// Sends a locked account's app pages to Plan and billing, where the owner adds a card.
+pub async fn gate(
+    State(state): State<AppState>,
+    req: Request,
+    next: axum::middleware::Next,
+) -> Response {
+    let mut path = req.uri().path().split('/').skip(1);
+    let domain = match (path.next(), path.next(), path.next()) {
+        (Some("app"), Some(d), rest)
+            if state.config.billing.is_some()
+                && !matches!(d, "" | "setup" | "sites")
+                && !matches!(
+                    rest,
+                    Some("account" | "help" | "icon" | "setup" | "latest-event")
+                ) =>
+        {
+            d.to_string()
+        }
+        _ => return next.run(req).await,
+    };
+    let (mut parts, body) = req.into_parts();
+    if let Ok(account) = Account::from_request_parts(&mut parts, &state).await
+        && locked(&state.db, &account.id, now()).await.unwrap_or(false)
+    {
+        return Redirect::to(&format!("{}#plan", app_path(&domain, "account"))).into_response();
+    }
+    next.run(Request::from_parts(parts, body)).await
+}
+
 /// The Billing section of the Account page.
 pub struct View {
     /// "none", "trial", "paid", "past_due" or "lifetime".
@@ -451,31 +497,53 @@ pub async fn view(db: &sqlx::SqlitePool, account_id: &str, now: i64) -> sqlx::Re
         });
     }
     let b = load(db, account_id).await?;
-    let (founder, prepaid): (Option<String>, Option<i64>) =
-        sqlx::query_as("SELECT founder, founder_until FROM accounts WHERE id = ?")
-            .bind(account_id)
-            .fetch_one(db)
-            .await?;
-    let Some(b) = b.clone().filter(live) else {
-        let (headline, detail, button) = match (&founder, prepaid.filter(|t| now < *t), &b) {
-            (Some(f), Some(until), _) => (
+    let (founder, prepaid, trial, comped): (Option<String>, Option<i64>, Option<i64>, bool) =
+        sqlx::query_as(
+            "SELECT founder, founder_until, trial_ends_at, plan = 'comped' FROM accounts WHERE id = ?",
+        )
+        .bind(account_id)
+        .fetch_one(db)
+        .await?;
+    let Some(b) = b.filter(live) else {
+        let (headline, detail, button) = match (&founder, prepaid.filter(|t| now < *t), trial) {
+            (Some(f), until, _) => (
                 format!("Founding {} spot", crate::dashboard::plan_label(f)),
-                format!(
-                    "Your first month is paid until {}. Add a card to keep {} a month for life after that.",
-                    date(until),
-                    crate::dashboard::money(price(f, 0, true) as f64 / 100.0)
-                ),
+                match until {
+                    Some(until) => format!(
+                        "Your first month is paid until {}. Add a card to keep {} a month for life after that.",
+                        date(until),
+                        crate::dashboard::money(price(f, 0, true) as f64 / 100.0)
+                    ),
+                    None => format!(
+                        "Add a card to keep {} a month for life.",
+                        crate::dashboard::money(price(f, 0, true) as f64 / 100.0)
+                    ),
+                },
                 "Add card",
             ),
-            (_, _, None) => (
-                "Start your 14-day trial".to_string(),
-                "$0 today. Cancel anytime before day 15.".to_string(),
-                "Start 14-day trial",
-            ),
-            _ => (
-                "Choose a plan".to_string(),
-                "Your trial is used, so the first month is charged today.".to_string(),
+            _ if comped => (
+                "Free access".to_string(),
+                "Nothing to pay. Add a card only if you want to subscribe.".to_string(),
                 "Subscribe",
+            ),
+            (_, _, Some(ends)) if now < ends => {
+                let left = days_left(ends, now);
+                (
+                    format!(
+                        "Free trial, {left} day{} left",
+                        if left == 1 { "" } else { "s" }
+                    ),
+                    format!(
+                        "No card needed until {}. Add one by then to keep your dashboard; nothing is charged before that day.",
+                        date(ends)
+                    ),
+                    "Add card",
+                )
+            }
+            _ => (
+                "Your trial has ended".to_string(),
+                "Add a card to open your dashboard again. Tracking kept running, and the first month is charged today.".to_string(),
+                "Add card",
             ),
         };
         return Ok(View {
@@ -626,7 +694,7 @@ pub struct StartInput {
     plan: String,
 }
 
-/// Sends the owner to Dodo checkout: 14 days at $0 with a card, unless the account already had a trial.
+/// Sends the owner to Dodo checkout to add a card; nothing is charged before the trial ends.
 pub async fn start(
     State(state): State<AppState>,
     account: Account,
@@ -648,11 +716,18 @@ pub async fn start(
         {
             return Ok(None);
         }
-        let (email, founder, prepaid, vid): (String, Option<String>, Option<i64>, Option<String>) =
-            sqlx::query_as("SELECT email, founder, founder_until, vid FROM accounts WHERE id = ?")
-                .bind(&account.id)
-                .fetch_one(&state.db)
-                .await?;
+        let (email, founder, prepaid, trial, vid): (
+            String,
+            Option<String>,
+            Option<i64>,
+            Option<i64>,
+            Option<String>,
+        ) = sqlx::query_as(
+            "SELECT email, founder, founder_until, trial_ends_at, vid FROM accounts WHERE id = ?",
+        )
+        .bind(&account.id)
+        .fetch_one(&state.db)
+        .await?;
         let vid = match vid {
             Some(vid) => Some(vid),
             None => {
@@ -678,12 +753,8 @@ pub async fn start(
             || old
                 .as_ref()
                 .is_some_and(|b| b.founding && b.product == input.plan);
-        // A founder's prepaid month runs as the trial, so the first charge comes when it ends.
-        let days = match (founder, old.is_some()) {
-            (true, _) => days_left(prepaid.unwrap_or(0), now()),
-            (false, true) => 0,
-            (false, false) => TRIAL_DAYS,
-        };
+        // The rest of the prepaid month or cardless trial runs as Dodo's trial, so the first charge comes when it ends.
+        let days = days_left(if founder { prepaid } else { trial }.unwrap_or(0), now());
         let mut metadata = json!({ "account_id": account.id });
         if let Some(vid) = vid {
             metadata["virling_vid"] = vid.into();
@@ -932,6 +1003,58 @@ pub async fn remind(state: &AppState, now: i64) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Emails each cardless trial once, 3 days before it ends.
+pub async fn remind_trials(state: &AppState, now: i64) -> anyhow::Result<()> {
+    let due: Vec<(String, String, i64, String)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT a.id, a.email, a.trial_ends_at,
+                (SELECT domain FROM sites WHERE account_id = a.id ORDER BY created_at LIMIT 1)
+         FROM accounts a
+         WHERE NOT a.trial_reminded AND a.suspended_at IS NULL
+           AND a.trial_ends_at > ? AND a.trial_ends_at <= ?
+           AND EXISTS (SELECT 1 FROM sites WHERE account_id = a.id) AND {NO_CARD}"
+    )))
+    .bind(now)
+    .bind(now + REMIND_BEFORE.whole_seconds())
+    .fetch_all(&state.db)
+    .await?;
+    for (account, email, ends, domain) in due {
+        let day = date(ends);
+        let link = format!(
+            "{}{}#plan",
+            state.config.base_url,
+            app_path(&domain, "account")
+        );
+        let lines = [
+            format!(
+                "Your 14-day trial of Virling ends on {day}. Add a card before then to keep your dashboard open. Nothing is charged until that day."
+            ),
+            "Without a card, tracking keeps running and nothing is lost. Your dashboard opens again as soon as you add one.".to_string(),
+        ];
+        let html = Email {
+            heading: "Your trial ends in 3 days",
+            lines: &lines,
+            link: &link,
+            button: "Add card",
+        }
+        .render()?;
+        let text = format!("{}\n\n{}\n\n{link}", lines[0], lines[1]);
+        state
+            .mailer
+            .send(
+                &email,
+                &format!("Your Virling trial ends on {day}"),
+                text,
+                html,
+            )
+            .await?;
+        sqlx::query("UPDATE accounts SET trial_reminded = 1 WHERE id = ?")
+            .bind(&account)
+            .execute(&state.db)
+            .await?;
+    }
+    Ok(())
+}
+
 /// Account, email, subscription, product, extra seats, next charge and the first site's domain.
 type OldRow = (String, String, String, String, i64, i64, Option<String>);
 
@@ -1022,6 +1145,9 @@ pub async fn run(state: AppState) {
         }
         if let Err(err) = remind(&state, now()).await {
             tracing::error!(%err, "sending trial reminders failed");
+        }
+        if let Err(err) = remind_trials(&state, now()).await {
+            tracing::error!(%err, "sending cardless trial reminders failed");
         }
         if let Err(err) = expire_founders(&state.db, now()).await {
             tracing::error!(%err, "ending founding months failed");
@@ -1556,10 +1682,19 @@ mod tests {
         send(&t, "msg_3", ended).await;
         assert_eq!(plan_of(&t).await.0, "cancelled");
 
+        sqlx::query("UPDATE accounts SET trial_ends_at = ? WHERE id = ?")
+            .bind(NOV_1 + 14 * DAY)
+            .bind(&t.account)
+            .execute(&t.state.db)
+            .await
+            .unwrap();
         let v = view(&t.state.db, &t.account, NOV_1 + 15 * DAY)
             .await
             .unwrap();
-        assert_eq!((v.state, v.button), ("none", "Subscribe"));
+        assert_eq!(
+            (v.state, v.headline.as_str(), v.button),
+            ("none", "Your trial has ended", "Add card")
+        );
         post(&t, "/app/agency.com/account/billing", "plan=personal").await;
         let (_, uri, body) = t.calls.lock().unwrap()[1].clone();
         assert_eq!(uri, "/checkouts");
@@ -1674,8 +1809,9 @@ mod tests {
     async fn trial_banner_and_account_section() {
         let t = setup().await;
         let fresh = page(&t, "/app/agency.com/account").await;
-        assert!(fresh.contains("Start 14-day trial"));
-        assert!(fresh.contains("$0 today. Cancel anytime before day 15."));
+        assert!(fresh.contains("Free trial, 14 days left"), "{fresh}");
+        assert!(fresh.contains("No card needed until"));
+        assert!(fresh.contains("Add card"));
         sqlx::query(
             "INSERT INTO billing (account_id, subscription_id, customer_id, status, product, trial_ends_at, event_at)
              VALUES (?, 'sub_1', 'cus_1', 'active', 'personal', ?, 0)",
@@ -1695,6 +1831,190 @@ mod tests {
         assert!(uri.starts_with(
             "/customers/cus_1/customer-portal/session?return_url=https%3A%2F%2Fapp.virling.com"
         ));
+    }
+
+    async fn get(t: &T, path: &str) -> (StatusCode, String) {
+        let res = crate::app::router(t.state.clone())
+            .layer(MockConnectInfo(SocketAddr::from(([203, 0, 113, 7], 5555))))
+            .oneshot(
+                Request::get(path)
+                    .header("cookie", &t.cookie)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let to = res
+            .headers()
+            .get("location")
+            .map(|l| l.to_str().unwrap().to_string());
+        (res.status(), to.unwrap_or_default())
+    }
+
+    async fn trial_ends(t: &T, at: i64) {
+        sqlx::query("UPDATE accounts SET trial_ends_at = ? WHERE id = ?")
+            .bind(at)
+            .bind(&t.account)
+            .execute(&t.state.db)
+            .await
+            .unwrap();
+    }
+
+    const LOCKED: &str = "/app/agency.com/account#plan";
+
+    #[tokio::test]
+    async fn cardless_trial_runs_14_days_from_sign_up() {
+        let t = setup().await;
+        let ends: i64 = sqlx::query_scalar("SELECT trial_ends_at FROM accounts WHERE id = ?")
+            .bind(&t.account)
+            .fetch_one(&t.state.db)
+            .await
+            .unwrap();
+        assert!((ends - now() - 14 * DAY).abs() < 60);
+        assert!(!locked(&t.state.db, &t.account, now()).await.unwrap());
+        for path in ["/app/agency.com", "/app/agency.com/settings"] {
+            assert_ne!(get(&t, path).await.1, LOCKED, "{path}");
+        }
+        assert!(
+            !page(&t, "/app/agency.com/settings")
+                .await
+                .contains("trial has ended")
+        );
+        assert!(locked(&t.state.db, &t.account, ends).await.unwrap());
+    }
+
+    #[tokio::test]
+    async fn expired_trial_locks_the_dashboard_but_keeps_tracking() {
+        let t = setup().await;
+        trial_ends(&t, now() - 1).await;
+        for path in [
+            "/app/agency.com",
+            "/app/agency.com/payments",
+            "/app/agency.com/visitors",
+            "/app/agency.com/settings",
+        ] {
+            assert_eq!(
+                get(&t, path).await,
+                (StatusCode::SEE_OTHER, LOCKED.into()),
+                "{path}"
+            );
+        }
+        let res = post(&t, "/app/agency.com/settings/public", "").await;
+        assert_eq!(res.headers()["location"], LOCKED);
+        let account = page(&t, "/app/agency.com/account").await;
+        assert!(account.contains("Your free trial has ended."), "{account}");
+        assert!(account.contains("Your trial has ended"));
+        assert!(account.contains("Add card"));
+
+        let hit = Request::post("/api/event")
+            .header(
+                "user-agent",
+                "Mozilla/5.0 (Macintosh) AppleWebKit/605 Version/17.0 Safari/605.1",
+            )
+            .body(Body::from(
+                r#"{"n":"pageview","u":"https://agency.com/","s":"agency.com","w":1280}"#,
+            ))
+            .unwrap();
+        let res = crate::app::router(t.state.clone())
+            .layer(MockConnectInfo(SocketAddr::from(([203, 0, 113, 7], 5555))))
+            .oneshot(hit)
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::ACCEPTED);
+        assert_eq!(t.state.events.count_events(&site(&t).await).unwrap(), 1);
+
+        post(&t, "/app/agency.com/account/billing", "plan=personal").await;
+        let (_, uri, body) = t.calls.lock().unwrap()[0].clone();
+        assert_eq!(uri, "/checkouts", "adding a card stays open");
+        assert_eq!(body["subscription_data"]["trial_period_days"], 0);
+        let active = hook(&t, "subscription.active", now(), |d| {
+            d["product_id"] = json!("pdt_personal");
+        });
+        send(&t, "msg_1", active).await;
+        assert_ne!(
+            get(&t, "/app/agency.com").await.1,
+            LOCKED,
+            "a card opens it again"
+        );
+    }
+
+    #[tokio::test]
+    async fn paid_and_founder_accounts_are_never_locked() {
+        let t = setup().await;
+        let ended = now() - DAY;
+        trial_ends(&t, ended).await;
+        assert!(locked(&t.state.db, &t.account, now()).await.unwrap());
+        for (i, (status, open)) in [("active", true), ("on_hold", true), ("cancelled", false)]
+            .into_iter()
+            .enumerate()
+        {
+            let at = now() + i as i64;
+            let sub = hook(&t, &format!("subscription.{status}"), at, |d| {
+                d["status"] = json!(status);
+                d["product_id"] = json!("pdt_personal");
+            });
+            send(&t, &format!("msg_{status}"), sub).await;
+            assert_eq!(
+                !locked(&t.state.db, &t.account, now()).await.unwrap(),
+                open,
+                "{status}"
+            );
+        }
+        sqlx::query("UPDATE accounts SET founder = 'personal', founder_until = ? WHERE id = ?")
+            .bind(ended)
+            .bind(&t.account)
+            .execute(&t.state.db)
+            .await
+            .unwrap();
+        assert!(
+            !locked(&t.state.db, &t.account, now()).await.unwrap(),
+            "a founder without a card"
+        );
+        assert_ne!(get(&t, "/app/agency.com").await.1, LOCKED);
+        let v = view(&t.state.db, &t.account, now()).await.unwrap();
+        assert_eq!(v.detail, "Add a card to keep $9 a month for life.");
+        for plan in ["comped", "lifetime"] {
+            sqlx::query("UPDATE accounts SET founder = NULL, plan = ? WHERE id = ?")
+                .bind(plan)
+                .bind(&t.account)
+                .execute(&t.state.db)
+                .await
+                .unwrap();
+            assert!(
+                !locked(&t.state.db, &t.account, now()).await.unwrap(),
+                "{plan}"
+            );
+        }
+        remind_trials(&t.state, ended - DAY).await.unwrap();
+        assert!(mails(&t).is_empty(), "no trial email for lifetime plans");
+    }
+
+    #[tokio::test]
+    async fn cardless_reminder_fires_once_at_3_days_left() {
+        let t = setup().await;
+        let ends = NOV_1 + 14 * DAY;
+        trial_ends(&t, ends).await;
+        let member = sites::find_or_create_account(&t.state.db, "member@agency.com")
+            .await
+            .unwrap();
+        sqlx::query("UPDATE accounts SET trial_ends_at = ? WHERE id = ?")
+            .bind(ends)
+            .bind(&member)
+            .execute(&t.state.db)
+            .await
+            .unwrap();
+        remind_trials(&t.state, NOV_1 + 10 * DAY).await.unwrap();
+        assert!(mails(&t).is_empty());
+        remind_trials(&t.state, NOV_1 + 11 * DAY).await.unwrap();
+        remind_trials(&t.state, NOV_1 + 12 * DAY).await.unwrap();
+        remind_trials(&t.state, NOV_1 + 13 * DAY).await.unwrap();
+        let sent = mails(&t);
+        assert_eq!(sent.len(), 1, "once, and not to a user without sites");
+        let (to, subject, text) = &sent[0];
+        assert_eq!(to, "owner@agency.com");
+        assert_eq!(subject, "Your Virling trial ends on November 15, 2026");
+        assert!(text.contains("Add a card before then"), "{text}");
+        assert!(text.contains("https://app.virling.com/app/agency.com/account#plan"));
     }
 
     async fn founder_until(t: &T) -> Option<i64> {
