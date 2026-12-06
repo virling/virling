@@ -52,7 +52,7 @@
 <p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo">See the demo</a></p>
 <h2>Step 1: count the visits you can see</h2>
 <p class="p">When someone clicks a link inside ChatGPT, Perplexity, Claude or Gemini, the visit usually arrives with that assistant's site as the referrer. Your analytics should group those referrers into one AI channel. Virling does this and lists each assistant by name.</p>
-<p class="p">In GA4, open the Traffic acquisition report, set the dimension to session source, and filter for chatgpt.com, perplexity.ai, claude.ai, gemini.google.com and copilot.microsoft.com. Add purchase revenue as a column, or put those sources into a custom channel group so they show as one AI row.</p>
+<p class="p">In GA4, open the Traffic acquisition report, set the dimension to session source, and filter for chatgpt.com, perplexity.ai, claude.ai, gemini.google.com and copilot.microsoft.com. Add purchase revenue as a column, or put those sources into a custom channel group so they show as one AI row. To see which default channel group GA4 puts a source such as chatgpt.com in, use the <a href="/tools/ga4-channel-group-checker">GA4 channel group checker</a>.</p>
 <h2>Step 2: know what you cannot see</h2>
 <p class="p">Some answers are read and never clicked, and some assistants strip the referrer, so those visits land as Direct. Answers inside Google Search pass google.com, so a click from <a href="/blog/google-ai-mode-revenue-tracking">Google AI Mode</a> counts as Organic search, not AI. Treat the AI number as a floor, not a total.</p>
 <h2>Step 3: join the visits to payments</h2>
