@@ -365,7 +365,7 @@ for (const pop of document.querySelectorAll("[data-fpop]")) {
 }
 
 const nv = document.querySelector("[data-nv]");
-if (nv) {
+if (nv?.querySelector("form")) {
   const form = nv.querySelector("form");
   const rules = nv.querySelector("[data-rules]");
   const match = nv.querySelector("[data-match]");
