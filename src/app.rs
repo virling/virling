@@ -121,6 +121,7 @@ impl AppState {
             .user_agent(concat!("virling/", env!("CARGO_PKG_VERSION")))
             .timeout(std::time::Duration::from_secs(30))
             .build()
+            // Fails only when the TLS backend cannot start, which no request could survive.
             .expect("http client");
         Self {
             vault: Arc::new(vault),
