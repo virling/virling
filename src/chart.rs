@@ -245,6 +245,94 @@ fn top_channel(p: &DayPoint) -> String {
     }
 }
 
+/// A chosen comparison period, rather than the one just before, is labelled by its dates.
+fn chosen(cur: &Series, prev: Option<&Series>) -> Option<(Date, Date)> {
+    let gap = if cur.weekly { 7 } else { 1 };
+    prev.and_then(|s| Some((s.points.first()?.date, s.points.last()?.date)))
+        .filter(|(_, last)| {
+            cur.points
+                .first()
+                .is_some_and(|f| (f.date - *last).whole_days() != gap)
+        })
+}
+
+/// One point's hover parts that every chart of a series shares.
+struct Hover {
+    tag: &'static str,
+    /// The column and tooltip opening tags, and the date.
+    head: String,
+    visitors: String,
+    prev: String,
+    notes: String,
+    foot: String,
+}
+
+/// Hover parts of a series against `prev`, built once for all its charts; `day` links each day or week.
+pub struct Hovers(Vec<Hover>);
+
+pub fn hovers(
+    cur: &Series,
+    prev: Option<&Series>,
+    day: Option<&(dyn Fn(Date) -> String + Sync)>,
+) -> Hovers {
+    let pts = &cur.points;
+    let n = pts.len().max(1);
+    let chosen = chosen(cur, prev);
+    Hovers(
+        pts.iter()
+            .enumerate()
+            .map(|(i, p)| {
+                let xf = (i as f64 + 0.5) / n as f64;
+                let date = esc(&tip_date(p, cur.weekly));
+                let link = day.filter(|_| p.hour.is_none()).map(|f| f(p.date));
+                let (tag, attr) = match &link {
+                    Some(h) => (
+                        "a",
+                        format!(r#" href="{}" aria-label="Show {date}""#, esc(h)),
+                    ),
+                    None => ("div", String::new()),
+                };
+                let head = format!(
+                    r#"<{tag} class="hov bar"{attr} style="left:{:.3}%;width:{:.3}%"><div class="tip{}"><span class="d">{date}</span>"#,
+                    i as f64 / n as f64 * 100.0,
+                    1.0 / n as f64 * 100.0,
+                    if xf < 0.6 { "" } else { " l" },
+                );
+                let prev = match (chosen, prev.and_then(|s| s.points.get(i))) {
+                    (Some(_), Some(q)) => short(q.date),
+                    _ => "Previous period".into(),
+                };
+                let next = pts.get(i + 1).map(|q| q.date);
+                let mut notes = String::new();
+                for (_, name) in cur
+                    .notes
+                    .iter()
+                    .filter(|(d, _)| p.hour.is_none() && *d >= p.date && next.is_none_or(|n| *d < n))
+                {
+                    let _ = write!(notes, r#"<div class="nt">{}</div>"#, esc(name));
+                }
+                let foot = top_channel(p);
+                Hover {
+                    tag,
+                    head,
+                    visitors: format!(
+                        r#"<div class="row"><span>{}Visitors</span><b>{}</b></div>"#,
+                        swatch("var(--visitors-tint)", ""),
+                        esc(&group(p.visitors))
+                    ),
+                    prev,
+                    notes,
+                    foot: if foot.is_empty() {
+                        foot
+                    } else {
+                        format!(r#"<div class="foot">{}</div>"#, esc(&foot))
+                    },
+                }
+            })
+            .collect(),
+    )
+}
+
 /// How the dashboard's revenue chart draws a range.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -282,7 +370,7 @@ fn running(points: &[DayPoint]) -> Vec<f64> {
 
 /// The dashboard's revenue chart and its legend. `prev` lines up the previous period by position,
 /// `pre` hatches the first fraction of the plot with a note, `only` names an active filter,
-/// `hidden` shows shares of the period's revenue instead of amounts, and `day` links each day or week.
+/// `hidden` shows shares of the period's revenue instead of amounts, and `hov` is from `hovers` of `cur` and `prev`.
 pub fn revenue(
     cur: &Series,
     prev: Option<&Series>,
@@ -290,7 +378,7 @@ pub fn revenue(
     pre: Option<(f64, &str)>,
     only: Option<&str>,
     hidden: bool,
-    day: Option<&(dyn Fn(Date) -> String + Sync)>,
+    hov: &Hovers,
 ) -> String {
     let pts = &cur.points;
     let sum: f64 = pts.iter().map(|p| p.revenue_usd).sum();
@@ -318,14 +406,7 @@ pub fn revenue(
             s.points.iter().map(|p| p.revenue_usd).collect()
         }
     });
-    // A chosen comparison period, rather than the one just before, is labelled by its dates.
-    let gap = if cur.weekly { 7 } else { 1 };
-    let chosen = prev
-        .and_then(|s| Some((s.points.first()?.date, s.points.last()?.date)))
-        .filter(|(_, last)| {
-            pts.first()
-                .is_some_and(|f| (f.date - *last).whole_days() != gap)
-        });
+    let chosen = chosen(cur, prev);
     let top_val = vals
         .iter()
         .chain(prev_vals.iter().flatten())
@@ -416,28 +497,8 @@ pub fn revenue(
             esc(value)
         );
     };
-    for (i, p) in pts.iter().enumerate() {
-        let xf = (i as f64 + 0.5) / n as f64;
-        let link = day.filter(|_| p.hour.is_none()).map(|f| f(p.date));
-        let (tag, attr) = match &link {
-            Some(h) => (
-                "a",
-                format!(
-                    r#" href="{}" aria-label="Show {}""#,
-                    esc(h),
-                    esc(&tip_date(p, cur.weekly))
-                ),
-            ),
-            None => ("div", String::new()),
-        };
-        let _ = write!(
-            cols,
-            r#"<{tag} class="hov bar"{attr} style="left:{:.3}%;width:{:.3}%"><div class="tip{}"><span class="d">{}</span>"#,
-            i as f64 / n as f64 * 100.0,
-            1.0 / n as f64 * 100.0,
-            if xf < 0.6 { "" } else { " l" },
-            esc(&tip_date(p, cur.weekly))
-        );
+    for (i, (p, h)) in pts.iter().zip(&hov.0).enumerate() {
+        cols.push_str(&h.head);
         row(
             &mut cols,
             &swatch(ORANGE, if total { "ln" } else { "" }),
@@ -445,14 +506,10 @@ pub fn revenue(
             &amount(vals[i]),
         );
         if let Some(pv) = prev_vals.as_ref().and_then(|v| v.get(i)) {
-            let name = match (chosen, prev.and_then(|s| s.points.get(i))) {
-                (Some(_), Some(q)) => short(q.date),
-                _ => "Previous period".into(),
-            };
             row(
                 &mut cols,
                 &swatch("var(--ink-4)", "ln"),
-                &name,
+                &h.prev,
                 &amount(*pv),
             );
         }
@@ -466,28 +523,16 @@ pub fn revenue(
                 );
             }
         }
-        let next = pts.get(i + 1).map(|q| q.date);
-        let notes: Vec<&str> = cur
-            .notes
-            .iter()
-            .filter(|(d, _)| p.hour.is_none() && *d >= p.date && next.is_none_or(|n| *d < n))
-            .map(|(_, name)| name.as_str())
-            .collect();
-        for name in &notes {
-            let _ = write!(cols, r#"<div class="nt">{}</div>"#, esc(name));
-        }
-        let foot = top_channel(p);
-        if !foot.is_empty() {
-            let _ = write!(cols, r#"<div class="foot">{}</div>"#, esc(&foot));
-        }
+        cols.push_str(&h.notes);
+        cols.push_str(&h.foot);
         cols.push_str("</div>");
-        if !notes.is_empty() {
+        if !h.notes.is_empty() {
             cols.push_str(r#"<i class="nt"></i>"#);
         }
         if total {
             cols.push_str(&marker(vals[i] / top, ORANGE));
         }
-        let _ = write!(cols, "</{tag}>");
+        let _ = write!(cols, "</{}>", h.tag);
     }
     if total && top_val > 0.0 {
         let last = *vals.last().unwrap_or(&0.0);
@@ -750,7 +795,7 @@ pub fn trend(
     pre: Option<(f64, &str)>,
     partial: bool,
     hidden: bool,
-    day: Option<&(dyn Fn(Date) -> String + Sync)>,
+    hov: &Hovers,
 ) -> String {
     let pts = &cur.points;
     let n = pts.len().max(1);
@@ -842,13 +887,7 @@ pub fn trend(
     } else {
         "day"
     };
-    let gap = if cur.weekly { 7 } else { 1 };
-    let chosen = prev
-        .and_then(|s| Some((s.points.first()?.date, s.points.last()?.date)))
-        .filter(|(_, last)| {
-            pts.first()
-                .is_some_and(|f| (f.date - *last).whole_days() != gap)
-        });
+    let chosen = chosen(cur, prev);
     let mut cols = String::with_capacity(pts.len() * 600);
     if let Some((f, label)) = pre {
         let _ = write!(
@@ -865,28 +904,8 @@ pub fn trend(
             esc(value)
         );
     };
-    for (i, p) in pts.iter().enumerate() {
-        let xf = (i as f64 + 0.5) / n as f64;
-        let link = day.filter(|_| p.hour.is_none()).map(|f| f(p.date));
-        let (tag, attr) = match &link {
-            Some(h) => (
-                "a",
-                format!(
-                    r#" href="{}" aria-label="Show {}""#,
-                    esc(h),
-                    esc(&tip_date(p, cur.weekly))
-                ),
-            ),
-            None => ("div", String::new()),
-        };
-        let _ = write!(
-            cols,
-            r#"<{tag} class="hov bar"{attr} style="left:{:.3}%;width:{:.3}%"><div class="tip{}"><span class="d">{}</span>"#,
-            i as f64 / n as f64 * 100.0,
-            1.0 / n as f64 * 100.0,
-            if xf < 0.6 { "" } else { " l" },
-            esc(&tip_date(p, cur.weekly))
-        );
+    for (i, h) in hov.0.iter().enumerate() {
+        cols.push_str(&h.head);
         if partial && i + 1 == pts.len() {
             cols.push_str(r#"<span class="d">So far today</span>"#);
         }
@@ -898,50 +917,27 @@ pub fn trend(
                 &vals[i].map_or_else(|| "–".into(), amount),
             );
         }
-        row(
-            &mut cols,
-            &swatch("var(--visitors-tint)", ""),
-            "Visitors",
-            &group(p.visitors),
-        );
+        cols.push_str(&h.visitors);
         if let Some(pv) = prev_vals.as_ref().and_then(|v| v.get(i)) {
-            let name = match (chosen, prev.and_then(|s| s.points.get(i))) {
-                (Some(_), Some(q)) => short(q.date),
-                _ => "Previous period".into(),
-            };
             row(
                 &mut cols,
                 &swatch("var(--ink-4)", "ln"),
-                &name,
+                &h.prev,
                 &pv.map_or_else(|| "–".into(), amount),
             );
         }
-        let next = pts.get(i + 1).map(|q| q.date);
-        let notes: Vec<&str> = cur
-            .notes
-            .iter()
-            .filter(|(d, _)| p.hour.is_none() && *d >= p.date && next.is_none_or(|n| *d < n))
-            .map(|(_, name)| name.as_str())
-            .collect();
-        for name in &notes {
-            let _ = write!(cols, r#"<div class="nt">{}</div>"#, esc(name));
-        }
-        let foot = if metric == Metric::Revenue {
-            top_channel(p)
-        } else {
-            String::new()
-        };
-        if !foot.is_empty() {
-            let _ = write!(cols, r#"<div class="foot">{}</div>"#, esc(&foot));
+        cols.push_str(&h.notes);
+        if metric == Metric::Revenue {
+            cols.push_str(&h.foot);
         }
         cols.push_str("</div>");
-        if !notes.is_empty() {
+        if !h.notes.is_empty() {
             cols.push_str(r#"<i class="nt"></i>"#);
         }
         if let Some(v) = vals[i].filter(|_| !bars_only && top_val > 0.0) {
             cols.push_str(&marker(v / top, ORANGE));
         }
-        let _ = write!(cols, "</{tag}>");
+        let _ = write!(cols, "</{}>", h.tag);
     }
     let mut legend = Vec::new();
     if !bars_only {
@@ -1079,31 +1075,74 @@ mod tests {
             weekly: false,
             notes: Vec::new(),
         };
-        let t = trend(&s, None, Metric::Revenue, None, false, false, None);
+        let t = trend(
+            &s,
+            None,
+            Metric::Revenue,
+            None,
+            false,
+            false,
+            &hovers(&s, None, None),
+        );
         assert!(t.contains(r#"class="chart rev trend dual""#));
         assert!(t.contains(r#"<div class="ya r">"#));
         // Three visitors on a 0..4 count axis, not on the dollar axis.
         assert!(t.contains(r#"<span style="top:25.00%">3</span>"#));
         assert_eq!(count(&t, "<rect "), 3);
-        let v = trend(&s, None, Metric::Visitors, None, false, false, None);
+        let v = trend(
+            &s,
+            None,
+            Metric::Visitors,
+            None,
+            false,
+            false,
+            &hovers(&s, None, None),
+        );
         assert!(!v.contains("ya r") && !v.contains("dual"));
         let empty = Series {
             points: vec![day(0, 0, 0.0)],
             weekly: false,
             notes: Vec::new(),
         };
-        assert!(!trend(&empty, None, Metric::Revenue, None, false, false, None).contains("dual"));
+        assert!(
+            !trend(
+                &empty,
+                None,
+                Metric::Revenue,
+                None,
+                false,
+                false,
+                &hovers(&empty, None, None)
+            )
+            .contains("dual")
+        );
     }
 
     #[test]
     fn trend_metrics_and_previous_period() {
         let d = days(7);
         let s = series(&d);
-        let t = trend(&s, None, Metric::Revenue, None, false, false, None);
+        let t = trend(
+            &s,
+            None,
+            Metric::Revenue,
+            None,
+            false,
+            false,
+            &hovers(&s, None, None),
+        );
         assert_eq!(count(&t, r#"class="mk""#), 7);
         assert!(!t.contains("stroke-dasharray"));
         let before = series(&(-7..0).map(|i| day(i, 1, 1.0)).collect::<Vec<_>>());
-        let t = trend(&s, Some(&before), Metric::Revenue, None, false, false, None);
+        let t = trend(
+            &s,
+            Some(&before),
+            Metric::Revenue,
+            None,
+            false,
+            false,
+            &hovers(&s, Some(&before), None),
+        );
         assert!(t.contains("stroke-dasharray") && t.contains("Previous 7 days"));
         assert!(t.contains("Previous period"));
         let short = series(&d[..6]);
@@ -1114,16 +1153,32 @@ mod tests {
             None,
             false,
             false,
-            None,
+            &hovers(&short, Some(&before), None),
         );
         assert!(
             t.contains("Previous 7 days"),
             "a trimmed today keeps the range"
         );
         let other = series(&(-40..-33).map(|i| day(i, 1, 1.0)).collect::<Vec<_>>());
-        let t = trend(&s, Some(&other), Metric::Revenue, None, false, false, None);
+        let t = trend(
+            &s,
+            Some(&other),
+            Metric::Revenue,
+            None,
+            false,
+            false,
+            &hovers(&s, Some(&other), None),
+        );
         assert!(t.contains("Aug 6 to Aug 12") && !t.contains("Previous"));
-        let c = trend(&s, None, Metric::Conversion, None, false, false, None);
+        let c = trend(
+            &s,
+            None,
+            Metric::Conversion,
+            None,
+            false,
+            false,
+            &hovers(&s, None, None),
+        );
         assert!(c.contains("Conversion per day") && c.contains('%'));
         let v = trend(
             &s,
@@ -1132,13 +1187,29 @@ mod tests {
             None,
             false,
             false,
-            None,
+            &hovers(&s, Some(&before), None),
         );
         assert_eq!(count(&v, r#"class="mk""#), 0, "bars only");
-        let hidden = trend(&s, None, Metric::Revenue, None, false, true, None);
+        let hidden = trend(
+            &s,
+            None,
+            Metric::Revenue,
+            None,
+            false,
+            true,
+            &hovers(&s, None, None),
+        );
         assert!(!hidden.contains('$') && hidden.contains("29%"));
         let link = |d: Date| format!("?from={d}");
-        let linked = trend(&s, None, Metric::Revenue, None, false, false, Some(&link));
+        let linked = trend(
+            &s,
+            None,
+            Metric::Revenue,
+            None,
+            false,
+            false,
+            &hovers(&s, None, Some(&link)),
+        );
         assert_eq!(count(&linked, r#"<a class="hov bar" href="?from="#), 7);
         assert_eq!(Metric::from_key("rpv"), Some(Metric::PerVisitor));
         assert_eq!(Metric::from_key("nope"), None);
@@ -1155,15 +1226,39 @@ mod tests {
             Some((0.5, "Not tracking yet")),
             None,
             false,
-            None,
+            &hovers(&s, None, None),
         );
         assert!(total.contains("$210 so far") && total.contains(r#"class="pre""#));
         let before = series(&(-7..0).map(|i| day(i, 1, 1.0)).collect::<Vec<_>>());
-        let total = revenue(&s, Some(&before), Kind::Total, None, None, false, None);
+        let total = revenue(
+            &s,
+            Some(&before),
+            Kind::Total,
+            None,
+            None,
+            false,
+            &hovers(&s, Some(&before), None),
+        );
         assert!(total.contains("stroke-dasharray"));
-        let split = revenue(&s, None, Kind::Channel, None, None, false, None);
+        let split = revenue(
+            &s,
+            None,
+            Kind::Channel,
+            None,
+            None,
+            false,
+            &hovers(&s, None, None),
+        );
         assert!(split.contains("Referral") && split.contains("Unmatched"));
-        let hidden = revenue(&s, None, Kind::Total, None, None, true, None);
+        let hidden = revenue(
+            &s,
+            None,
+            Kind::Total,
+            None,
+            None,
+            true,
+            &hovers(&s, None, None),
+        );
         assert!(hidden.contains("100% so far") && !hidden.contains('$'));
         assert_eq!(count(&split, "<a "), 0);
     }
@@ -1194,18 +1289,129 @@ mod tests {
         let d = days(7);
         let mut s = series(&d);
         s.notes = vec![(d[2].date, "Show HN <post>".into())];
-        let bars = trend(&s, None, Metric::Revenue, None, false, false, None);
+        let bars = trend(
+            &s,
+            None,
+            Metric::Revenue,
+            None,
+            false,
+            false,
+            &hovers(&s, None, None),
+        );
         assert_eq!(count(&bars, r#"<i class="nt">"#), 1);
         assert!(bars.contains(r#"<div class="nt">Show HN &lt;post&gt;</div>"#));
         let long = days(200);
         let mut w = series(&long);
         w.notes = vec![(long[9].date, "Price change".into())];
-        let bars = trend(&w, None, Metric::Revenue, None, false, false, None);
+        let bars = trend(
+            &w,
+            None,
+            Metric::Revenue,
+            None,
+            false,
+            false,
+            &hovers(&w, None, None),
+        );
         let at = bars.find(r#"<div class="nt">"#).unwrap();
         assert_eq!(
             bars[..at].matches(r#"class="hov bar""#).count(),
             2,
             "second week"
+        );
+    }
+    /// Every chart of the dashboard for a mix of series, hashed so a change to their HTML shows.
+    fn rendered() -> Vec<u64> {
+        let fnv = |s: &str| {
+            s.bytes().fold(0xcbf29ce484222325u64, |h, b| {
+                (h ^ b as u64).wrapping_mul(0x100000001b3)
+            })
+        };
+        let mut daily = series(&days(10));
+        daily.notes = vec![(daily.points[3].date, "Launch <b>".into())];
+        let before = series(&(-10..0).map(|i| day(i, 50, 5.0)).collect::<Vec<_>>());
+        let hours = Series {
+            points: (0..24)
+                .map(|h| DayPoint {
+                    hour: Some(h),
+                    ..day(0, h as u64, h as f64)
+                })
+                .collect(),
+            weekly: false,
+            notes: Vec::new(),
+        };
+        let weekly = series(&days(365));
+        let other = series(&(-500..-135).map(|i| day(i, 7, 3.0)).collect::<Vec<_>>());
+        let link = |d: Date| format!("/app/x?from={d}&to={d}&a=<b>");
+        let link: &(dyn Fn(Date) -> String + Sync) = &link;
+        let cases = [
+            (
+                &daily,
+                Some(&before),
+                Some((0.3, "Before <tracking>")),
+                true,
+                false,
+                None,
+                Some(link),
+            ),
+            (&hours, Some(&before), None, false, false, None, None),
+            (
+                &weekly,
+                Some(&other),
+                None,
+                false,
+                true,
+                Some("AI"),
+                Some(link),
+            ),
+            (&weekly, None, None, false, false, None, None),
+        ];
+        let mut out = Vec::new();
+        for (s, prev, pre, partial, hidden, only, link) in cases {
+            let hov = hovers(s, prev, link);
+            for m in Metric::ALL {
+                out.push(fnv(&trend(s, prev, m, pre, partial, hidden, &hov)));
+            }
+            for k in [Kind::Channel, Kind::Total] {
+                out.push(fnv(&revenue(s, prev, k, pre, only, hidden, &hov)));
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn charts_render_as_before() {
+        assert_eq!(
+            rendered(),
+            [
+                1349634941679274842,
+                11984998861159059907,
+                17785809231990178575,
+                1120910575187447063,
+                16473743724910287358,
+                3074593997505393688,
+                13940882545237049943,
+                8041869467258523292,
+                3012956159299797007,
+                10995722456679158259,
+                16587508758673316247,
+                18032718556881386568,
+                3348182868613251731,
+                2401702586482677697,
+                12202206083945935062,
+                12725706670570407376,
+                6262117408864509699,
+                7773728630174913874,
+                16049065496278753430,
+                14725749484540809437,
+                1444536705199259895,
+                10943042198190207317,
+                14530585002613579391,
+                2896898756699835574,
+                1926796467009549661,
+                3449679637725753390,
+                4782188564530535188,
+                8554985896960763206
+            ]
         );
     }
 }

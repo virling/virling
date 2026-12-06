@@ -1671,31 +1671,15 @@ async fn page(
             let hatched = hatch.as_ref().map(|(f, l)| (*f, l.as_str()));
             let against = show_prev.then_some(&prev);
             let only = (!filters.is_empty()).then_some(filter_label.as_str());
-            // The seven charts render at once, one thread each.
-            let (trends, revenues): (Vec<String>, Vec<String>) = std::thread::scope(|sc| {
-                let trends: Vec<_> = metrics
-                    .iter()
-                    .map(|&m| {
-                        let s = &s;
-                        sc.spawn(move || {
-                            chart::trend(s, against, m, hatched, partial, hide, day_link)
-                        })
-                    })
-                    .collect();
-                let revenues: Vec<_> = kinds
-                    .iter()
-                    .map(|&(_, _, kind)| {
-                        let s = &s;
-                        sc.spawn(move || {
-                            chart::revenue(s, against, kind, hatched, only, hide, day_link)
-                        })
-                    })
-                    .collect();
-                let done = |h: Vec<std::thread::ScopedJoinHandle<'_, String>>| {
-                    h.into_iter().map(|h| h.join().unwrap()).collect()
-                };
-                (done(trends), done(revenues))
-            });
+            let hov = chart::hovers(&s, against, day_link);
+            let trends: Vec<String> = metrics
+                .iter()
+                .map(|&m| chart::trend(&s, against, m, hatched, partial, hide, &hov))
+                .collect();
+            let revenues: Vec<String> = kinds
+                .iter()
+                .map(|&(_, _, kind)| chart::revenue(&s, against, kind, hatched, only, hide, &hov))
+                .collect();
             for (m, svg) in metrics.into_iter().zip(trends) {
                 let title = match (m, hours.is_some()) {
                     (Metric::Revenue, true) => "Revenue per hour".to_string(),
