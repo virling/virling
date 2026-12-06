@@ -282,6 +282,22 @@ async fn load_in(
         banner: String::new(),
         revenue: site.track_revenue,
     };
+    if state.config.billing.is_some()
+        && crate::billing::locked(
+            &state.db,
+            &account.id,
+            OffsetDateTime::now_utc().unix_timestamp(),
+        )
+        .await
+        .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?
+    {
+        shell.banner = if account.owner {
+            "Your free trial has ended. Add a card in Plan and billing to open your dashboard again. Tracking keeps running."
+        } else {
+            "The free trial of this account has ended. The account owner can add a card to open the dashboard again."
+        }
+        .into();
+    }
     if shell.banner.is_empty() && state.config.hosted && account.owner {
         shell.banner = crate::usage::banner(&state.db, &account.id, &account_type)
             .await

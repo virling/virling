@@ -541,29 +541,33 @@ pub fn router(state: AppState) -> Router {
     } else if state.config.app {
         app = app.route("/", get(|| async { Redirect::temporary("/app") }));
     }
-    app.layer(axum::middleware::from_fn(error_page))
-        .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            crate::markdown::negotiate,
-        ))
-        .layer(axum::middleware::from_fn_with_state(state.clone(), theme))
-        .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            keep_out_of_search,
-        ))
-        .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            security_headers,
-        ))
-        .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            mcp_host_only,
-        ))
-        .layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            crate::metrics::count,
-        ))
-        .with_state(state)
+    app.layer(axum::middleware::from_fn_with_state(
+        state.clone(),
+        crate::billing::gate,
+    ))
+    .layer(axum::middleware::from_fn(error_page))
+    .layer(axum::middleware::from_fn_with_state(
+        state.clone(),
+        crate::markdown::negotiate,
+    ))
+    .layer(axum::middleware::from_fn_with_state(state.clone(), theme))
+    .layer(axum::middleware::from_fn_with_state(
+        state.clone(),
+        keep_out_of_search,
+    ))
+    .layer(axum::middleware::from_fn_with_state(
+        state.clone(),
+        security_headers,
+    ))
+    .layer(axum::middleware::from_fn_with_state(
+        state.clone(),
+        mcp_host_only,
+    ))
+    .layer(axum::middleware::from_fn_with_state(
+        state.clone(),
+        crate::metrics::count,
+    ))
+    .with_state(state)
 }
 
 #[derive(Template)]
