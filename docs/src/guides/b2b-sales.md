@@ -93,3 +93,25 @@ Read more: [Stripe invoice attribution for sales-led B2B SaaS](https://virling.c
 4. Wait a minute for the next sync, then open `/app/yourproduct.com/payments`. The payment should show the `test` source and **Matched by email**. Open it to see its journey, with the `demo request` goal in it.
 
 The full checklist, per provider, is in [Test your setup](test-your-setup.md).
+
+## Common questions
+
+### A deal closes months after the first visit. Is it still credited?
+
+Yes, if the buyer's visits started inside the lookback window and the email was sent with an `identify` before the invoice was synced. The email match itself does not expire, but sessions older than the window are not counted, so with the 90-day default a deal that takes five months goes to a later visit, or to Unattributed. Choose 365 days in site settings if your deals run that long. The whole path from booking to invoice is in [Track revenue from demo bookings](https://virling.com/blog/demo-booking-revenue-tracking).
+
+### The buyer pays by invoice. Does that work?
+
+Yes, for invoices sent and paid in Stripe: they are matched by the payer email, as in step 3. A payment that does not go through a connected provider, such as a transfer straight to your bank account, is not imported at all, so it counts neither as revenue nor toward any channel.
+
+### Several people from one company visit. Who gets the credit?
+
+Only the visitor whose email matches the payer. Virling does not group visitors by company: each browser has its own visitor ID, so a colleague who found you first and never paid is not credited, and their visits do not show in the payment's journey. If the same email is identified from two browsers, the first visitor keeps it.
+
+### The demo is booked through a scheduling tool. How do I send the email?
+
+A calendar embedded from another domain is closed to the script on your page, and Virling has no integration with scheduling tools. Carry the visitor ID into the booking, then send it with the invitee email as an `identify` from your server when the tool's webhook arrives. The steps are in [Calendly UTM tracking](https://virling.com/blog/calendly-utm-tracking) and [Cal.com UTM tracking](https://virling.com/blog/cal-com-utm-tracking). For a form of your own, [UTM parameters in hidden form fields](https://virling.com/blog/utm-parameters-hidden-form-fields) saves the visitor ID with the lead.
+
+### A sales rep sends the payment link. Is that payment credited?
+
+Not directly. The script adds the visitor ID only to links clicked on a page that runs it, so a `buy.stripe.com` link opened from an email arrives without one. It is still matched by email if the payer uses the email identified earlier; otherwise it shows as Unattributed. If your form saved the visitor ID with the lead, the rep can add `?client_reference_id=<visitor ID>` to the link, and the payment is matched directly. See [Do payment links need any code?](../payments/checkout.md#do-payment-links-need-any-code)
