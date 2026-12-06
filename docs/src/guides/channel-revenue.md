@@ -108,3 +108,21 @@ Renewals keep the channel of the customer's first payment, so a channel keeps it
 - **Most revenue is Unattributed.** Checkout is not carrying the visitor ID. See [Unattributed revenue](../attribution/unattributed.md).
 - **A channel is missing.** Check how the visit was classified in [Channels](../attribution/channels.md), and add UTM tags to links you control.
 - **Old payments have no channel.** Payments are backfilled 90 days (60 for Shopify, and one-time purchases only for RevenueCat), but visits only exist from when the script was added.
+
+## Common questions
+
+### A small channel has the highest per-visitor revenue. Should I put more into it?
+
+Not on one payment. Per visitor is revenue divided by visitors, so a single sale from 10 visitors can put a channel at the top. The channel verdicts on the dashboard only call a channel the best value once it has at least 20 visitors in the range. Read a longer range and open its payments to see whether the money comes from several customers or one. [Which marketing channel pays](https://virling.com/blog/find-which-channel-pays) walks through the comparison, and the [revenue per visitor calculator](https://virling.com/tools/revenue-per-visitor) works it out from your own numbers.
+
+### How many payments before a channel is worth judging?
+
+The Channels card sets no minimum, so judge the count yourself: with three customers, one more payment moves a channel's revenue by a third. Virling's own rules are a guide. Channel verdicts need 20 visitors before they call a channel the best value or say it earned nothing, [Time to pay](dashboard.md#time-to-pay) needs three first payments, and the [retention](../attribution/retention.md) headline needs 5 customers in the row it names. Widen the range until a channel's rank stops changing from one week to the next.
+
+### Why did a channel's revenue for a past week go down?
+
+Revenue is shown after refunds and lost disputes, and a refund counts on the payment's date, not the refund's, so a refund today lowers the week the payment was made. A payment read again for a refund is also converted to USD at that day's rates, see [Currencies](../attribution/currencies.md#refunds). Changing the attribution model or window recomputes the credit for every past payment, see [Model and lookback window](../attribution/model.md#changing-either). On LemonSqueezy, Creem, Paddle and WooCommerce, a refund of a payment older than 60 days is not picked up automatically.
+
+### How do I compare a channel with ad spend I track elsewhere?
+
+Virling does not import spend. Type what you spend on each channel per month in Site settings, under Monthly spend per channel, and the [Profit by channel](dashboard.md#profit-by-channel) card shows each channel's spend, revenue, profit and return per dollar for the range. For cost per customer, divide a channel's spend by its Customers acquired on the [Retention](../attribution/retention.md) page, as in [CAC by channel](https://virling.com/blog/cac-by-channel), then set it against what those customers pay over time with [LTV by acquisition channel](https://virling.com/blog/ltv-by-acquisition-channel).
