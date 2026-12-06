@@ -534,7 +534,7 @@ fn api_docs_paths_match_the_router() {
 
 #[test]
 fn card_tabs_reserve_the_tallest_panel() {
-    let css = include_str!("../../assets/app.css");
+    let css = crate::assets::APP_CSS;
     assert!(css.contains(".d3-bc > .d3-panel { grid-area: 2 / 1; }"));
     assert!(css.contains(".d3-bc > .d3-panel[hidden] { display: flex; visibility: hidden; }"));
 }

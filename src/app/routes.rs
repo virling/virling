@@ -32,15 +32,15 @@ pub fn router(state: AppState) -> Router {
         )
         .route(
             "/assets/app.css",
-            get(|| asset("text/css", include_str!("../../assets/app.css"))),
+            get(|| asset("text/css", crate::assets::APP_CSS)),
         )
         .route(
             "/assets/app.js",
-            get(|| asset("text/javascript", include_str!("../../assets/app.js"))),
+            get(|| asset("text/javascript", crate::assets::APP_JS)),
         )
         .route(
             "/assets/globe.js",
-            get(|| asset("text/javascript", include_str!("../../assets/globe.js"))),
+            get(|| asset("text/javascript", crate::assets::GLOBE_JS)),
         )
         .route(
             "/assets/globe/countries.json",

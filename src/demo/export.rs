@@ -284,9 +284,6 @@ async fn run(dir: &Path, out: &Path) -> anyhow::Result<()> {
     for (path, file, html) in &rewritten {
         write(out, path, file, &local_icons(html, &kinds))?;
     }
-    std::fs::write(out.join("app.css"), include_str!("../../assets/app.css"))?;
-    std::fs::write(out.join("app.js"), include_str!("../../assets/app.js"))?;
-    std::fs::write(out.join("globe.js"), include_str!("../../assets/globe.js"))?;
     std::fs::create_dir_all(out.join("vendor"))?;
     std::fs::write(
         out.join("vendor/three-r170.module.min.js"),
