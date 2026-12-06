@@ -16,6 +16,32 @@ pub(super) struct GoalRows {
     channels: FastMap<u32, FastSet<u32>>,
 }
 
+/// A funnel of goal and paid steps over every session: per step after the first, each visitor reaching it,
+/// with the time and the microseconds since the step before.
+pub(super) struct KeptFunnel {
+    steps: Vec<Step>,
+    reach: Vec<FastMap<u32, (i64, i64)>>,
+    counts: Option<Vec<StepCount>>,
+}
+
+/// Visitors who reached a step and the median of their times since the step before, from those times.
+fn step_count(mut gaps: Vec<i64>) -> StepCount {
+    gaps.sort_unstable();
+    let n = gaps.len();
+    let median = (n > 0).then(|| {
+        let mid = if n % 2 == 1 {
+            gaps[n / 2] as f64
+        } else {
+            (gaps[n / 2 - 1] as f64 + gaps[n / 2] as f64) / 2.0
+        };
+        mid / 1e6
+    });
+    StepCount {
+        visitors: n as u64,
+        median_secs: median,
+    }
+}
+
 /// Adds goal `g` to `rows`, crediting its session's channel once the session has a pageview.
 fn add_goal(sessions: &[Session], rows: &mut FastMap<u32, GoalRows>, g: &Mark) {
     let sess = &sessions[g.session as usize];
@@ -48,6 +74,7 @@ impl SiteIndex {
         if !kept.goals.contains_key(&(lo, hi)) {
             if kept.goals.len() >= FIRSTS_KEPT {
                 kept.goals.clear();
+                kept.funnels.clear();
             }
             let all = Scope(None, String::new());
             kept.goals.insert((lo, hi), self.goal_rows(lo, hi, &all));
@@ -65,6 +92,77 @@ impl SiteIndex {
                 add_goal(&self.sessions, rows, &g);
             }
         }
+        self.kept_progress(self.sessions[g.session as usize].visitor);
+    }
+
+    /// Updates visitor `v`'s progress through kept funnels.
+    fn kept_progress(&mut self, v: u32) {
+        let kept = self.kept.get_mut().unwrap();
+        if kept.funnels.is_empty() {
+            return;
+        }
+        let mut funnels = std::mem::take(&mut kept.funnels);
+        let kept = self.kept.lock().unwrap();
+        for ((lo, hi), list) in funnels.iter_mut() {
+            let (Some(firsts), Some(goals)) =
+                (kept.firsts.get(&(*lo, *hi)), kept.goals.get(&(*lo, *hi)))
+            else {
+                list.clear();
+                continue;
+            };
+            for f in list.iter_mut() {
+                if self.progress(goals, *hi, f, v, firsts.get(&v).copied()) {
+                    f.counts = None;
+                }
+            }
+        }
+        drop(kept);
+        self.kept.get_mut().unwrap().funnels = funnels;
+    }
+
+    /// Visitor `v`'s progress through `f`'s steps after its first pageview at `first`, before `hi`; true when it changed.
+    fn progress(
+        &self,
+        goals: &FastMap<u32, GoalRows>,
+        hi: i64,
+        f: &mut KeptFunnel,
+        v: u32,
+        first: Option<i64>,
+    ) -> bool {
+        let mut changed = false;
+        let mut from = first;
+        for (step, reach) in f.steps.iter().skip(1).zip(&mut f.reach) {
+            let at = from.and_then(|from| match step {
+                Step::Goal(name) => {
+                    let times = self
+                        .strings
+                        .get(name)
+                        .and_then(|n| goals.get(&n))?
+                        .times
+                        .get(&v)?;
+                    times
+                        .get(times.partition_point(|&t| t < from))
+                        .copied()
+                        .filter(|&t| t < hi)
+                }
+                Step::Paid => self
+                    .paid_at
+                    .get(&self.visitors[v as usize].id.key())
+                    .into_iter()
+                    .flatten()
+                    .copied()
+                    .filter(|&t| t >= from && t < hi)
+                    .min(),
+                Step::Visit | Step::Page(_) => None,
+            });
+            let was = match (from, at) {
+                (Some(from), Some(t)) => reach.insert(v, (t, t - from)),
+                _ => reach.remove(&v),
+            };
+            changed |= was != from.zip(at).map(|(from, t)| (t, t - from));
+            from = at;
+        }
+        changed
     }
 
     /// Drops kept goals when session `s`, whose channel may have changed, has a goal.
@@ -72,7 +170,9 @@ impl SiteIndex {
         let mut m = self.sessions[s as usize].mark;
         while m != NONE {
             if self.marks[m as usize].kind == GOAL {
-                self.kept.get_mut().unwrap().goals.clear();
+                let kept = self.kept.get_mut().unwrap();
+                kept.goals.clear();
+                kept.funnels.clear();
                 return;
             }
             m = self.marks[m as usize].prev;
@@ -169,15 +269,73 @@ impl SiteIndex {
             if !kept.firsts.contains_key(&(lo, hi)) {
                 if kept.firsts.len() >= FIRSTS_KEPT {
                     kept.firsts.clear();
+                    kept.funnels.clear();
                 }
                 kept.firsts
                     .insert((lo, hi), self.first_views(lo, hi, scope));
+            }
+            if steps.len() > 1
+                && steps[1..]
+                    .iter()
+                    .all(|s| matches!(s, Step::Goal(_) | Step::Paid))
+            {
+                return self.kept_funnel(&mut kept, lo, hi, steps);
             }
             let goals = &kept.goals[&(lo, hi)];
             return self.funnel_from(&kept.firsts[&(lo, hi)], goals, lo, hi, steps);
         }
         let first = self.first_views(lo, hi, scope);
         self.funnel_from(&first, &kept.goals[&(lo, hi)], lo, hi, steps)
+    }
+
+    /// A funnel of goal and paid steps over every session, kept until its firsts, goals or the payments change.
+    fn kept_funnel(
+        &self,
+        kept: &mut super::ranges::Kept,
+        lo: i64,
+        hi: i64,
+        steps: &[Step],
+    ) -> Vec<StepCount> {
+        let first = &kept.firsts[&(lo, hi)];
+        let list = kept.funnels.entry((lo, hi)).or_default();
+        let at = match list.iter().position(|f| f.steps == steps) {
+            Some(at) => at,
+            None => {
+                if list.len() >= FIRSTS_KEPT {
+                    list.clear();
+                }
+                let mut f = KeptFunnel {
+                    steps: steps.to_vec(),
+                    reach: vec![FastMap::default(); steps.len() - 1],
+                    counts: None,
+                };
+                for (&v, &t) in first {
+                    self.progress(&kept.goals[&(lo, hi)], hi, &mut f, v, Some(t));
+                }
+                list.push(f);
+                list.len() - 1
+            }
+        };
+        let f = &mut list[at];
+        let reach = &f.reach;
+        let mut counts = f
+            .counts
+            .get_or_insert_with(|| {
+                std::iter::once(StepCount {
+                    visitors: 0,
+                    median_secs: None,
+                })
+                .chain(
+                    reach
+                        .iter()
+                        .map(|r| step_count(r.values().map(|&(_, gap)| gap).collect())),
+                )
+                .collect()
+            })
+            .clone();
+        // New visitors only move the first step.
+        counts[0].visitors = first.len() as u64;
+        counts
     }
 
     /// Each visitor's first pageview time in [lo, hi).
@@ -201,11 +359,16 @@ impl SiteIndex {
 
     /// Adds a pageview of visitor `v` at `ts` to kept first pageview times.
     pub(super) fn kept_first_view(&mut self, v: u32, ts: i64) {
+        let mut moved = false;
         for (&(lo, hi), at) in self.kept.get_mut().unwrap().firsts.iter_mut() {
             if ts >= lo && ts < hi {
-                let e = at.entry(v).or_insert(ts);
+                let e = at.entry(v).or_insert(i64::MAX);
+                moved |= ts < *e;
                 *e = (*e).min(ts);
             }
+        }
+        if moved {
+            self.kept_progress(v);
         }
     }
 
@@ -270,21 +433,7 @@ impl SiteIndex {
                     }
                 }
             }
-            let mut gaps: Vec<i64> = next.iter().map(|(v, &r)| r - at[v]).collect();
-            gaps.sort_unstable();
-            let n = gaps.len();
-            let median = (n > 0).then(|| {
-                let mid = if n % 2 == 1 {
-                    gaps[n / 2] as f64
-                } else {
-                    (gaps[n / 2 - 1] as f64 + gaps[n / 2] as f64) / 2.0
-                };
-                mid / 1e6
-            });
-            out.push(StepCount {
-                visitors: next.len() as u64,
-                median_secs: median,
-            });
+            out.push(step_count(next.iter().map(|(v, &r)| r - at[v]).collect()));
             before = Some(next);
         }
         out
@@ -383,6 +532,7 @@ mod tests {
                         Step::Page("/".into()),
                     ]);
                     funnels.push(vec![Step::Visit, Step::Page("/p*".into()), Step::Paid]);
+                    funnels.push(vec![Step::Visit, Step::Goal(g.clone()), Step::Paid]);
                 }
                 funnels.push(vec![
                     Step::Visit,

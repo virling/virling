@@ -24,6 +24,8 @@ pub(super) struct Kept {
     pub(super) firsts: HashMap<(i64, i64), FastMap<u32, i64>>,
     /// Per (lo, hi): named goals in range by name, until a session with one changes channel.
     pub(super) goals: HashMap<(i64, i64), FastMap<u32, super::goals::GoalRows>>,
+    /// Per (lo, hi): funnels of goal and paid steps, with each visitor's progress, while its firsts and goals are kept.
+    pub(super) funnels: HashMap<(i64, i64), Vec<super::goals::KeptFunnel>>,
     /// Per (lo, hi): distinct visitors per path id.
     pages: HashMap<(i64, i64), Vec<i64>>,
     /// Per (lo, hi): distinct visitors per (channel, referrer) of first pageviews in range.
@@ -405,6 +407,7 @@ impl SiteIndex {
     }
 
     pub(super) fn index_payments(&mut self) {
+        self.kept.get_mut().unwrap().funnels.clear();
         self.kept.get_mut().unwrap().tpay.clear();
         self.kept.get_mut().unwrap().almost.clear();
         self.last_page_of = (0..self.payments.len())
