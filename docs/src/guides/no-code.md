@@ -63,6 +63,18 @@ Virling imports the last 90 days, then checks for new payments every minute. It 
 
 Payments imported with a test key stay in your reports after you switch to a live key. The full checklist and each provider's test mode are in [Test your setup](test-your-setup.md).
 
+## By site builder
+
+Each post covers where the tag goes, the plan it needs and how the builder's own checkout options behave:
+
+- [Webflow](https://virling.com/blog/webflow-revenue-tracking)
+- [Framer](https://virling.com/blog/framer-revenue-tracking)
+- [Carrd](https://virling.com/blog/carrd-revenue-tracking)
+- [Wix](https://virling.com/blog/wix-revenue-tracking)
+- [Squarespace](https://virling.com/blog/squarespace-revenue-tracking)
+- [Bubble](https://virling.com/blog/bubble-revenue-tracking)
+- [WordPress](https://virling.com/blog/wordpress-revenue-tracking)
+
 ## What does not link
 
 - **The builder's own store checkout.** Virling reads payments only from the [supported providers](../payments/index.md#supported-providers), so a sale through the builder's native store or checkout is not imported. Sell through one of the checkout links above instead.
@@ -72,3 +84,17 @@ Payments imported with a test key stay in your reports after you switch to a liv
 - **Visits the script did not see.** An ad blocker, cookieless mode, or a page without the tag leaves no visit to credit. See [Why a payment is Unattributed](../attribution/unattributed.md#why-a-payment-is-unattributed).
 
 Payments that do not link still count toward revenue, as Unattributed.
+
+## Common questions
+
+### My builder plan does not allow custom code. Can I still use Virling?
+
+Not for channels. Without the tag no visits are recorded and checkout links get no visitor ID. Payments from a connected provider are still imported, but show as Unattributed. On some builders, code saved on a plan without custom code stays in the settings but does not run. Each post above names the plan feature the tag needs.
+
+### Checkout is a hosted page on another domain. Does that work?
+
+Yes. That is the normal case: the script adds the visitor ID to links on `buy.stripe.com`, `buy.polar.sh`, `checkout.dodopayments.com` and `*.lemonsqueezy.com`, and the payment carries it back. A checkout on a domain of your own, or on another provider's host, is not tagged, so add the ID to the link yourself with `window.virling?.vid?.()`. See [Does it work when checkout is on another domain?](../payments/checkout.md#does-it-work-when-checkout-is-on-another-domain)
+
+### My site uses a payment button widget. Is the sale credited?
+
+Usually not to a channel. Widgets and plugins such as the Carrd Stripe Checkout widget, Wix Pay Buttons, the WordPress.com Payment Buttons block and the Bubble Stripe plugin start checkout themselves, with no link for the script to tag. If they charge through a Stripe account you connect, the payments count as revenue but show as Unattributed. Replace the widget with a normal button that links to a Stripe Payment Link for the same price.
