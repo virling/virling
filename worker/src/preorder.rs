@@ -32,14 +32,6 @@ impl Plan {
             .find(|p| p.product_id() == id)
     }
 
-    /// KV key of the founder counter; the agency key predates plans and stays as it was.
-    pub fn count_key(self) -> &'static str {
-        match self {
-            Plan::Agency => "founders:count",
-            Plan::Personal => "founders:personal:count",
-        }
-    }
-
     pub fn founder_key(self, payment_id: &str) -> String {
         match self {
             Plan::Agency => format!("founder:{payment_id}"),
@@ -339,10 +331,8 @@ mod tests {
     }
 
     #[test]
-    fn each_plan_keeps_its_own_counter_and_records() {
-        assert_eq!(Plan::Agency.count_key(), "founders:count");
+    fn each_plan_keeps_its_own_records() {
         assert_eq!(Plan::Agency.founder_key("pay_1"), "founder:pay_1");
-        assert_eq!(Plan::Personal.count_key(), "founders:personal:count");
         assert_eq!(
             Plan::Personal.founder_key("pay_1"),
             "founder:personal:pay_1"
@@ -361,7 +351,7 @@ mod tests {
             plan_of_key(&Plan::Personal.founder_key("pay_1")),
             Some(Plan::Personal)
         );
-        assert_eq!(plan_of_key(Plan::Agency.count_key()), None);
+        assert_eq!(plan_of_key("founders:count"), None);
         assert_eq!(plan_of_key("signup:agency:a@b.co"), None);
     }
 }
