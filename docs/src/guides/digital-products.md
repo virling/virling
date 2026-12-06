@@ -41,4 +41,35 @@ Open your site in a private window from a tagged link, such as `https://yourdoma
 
 Each payment is credited under your site's [model and lookback window](../attribution/model.md). With the default, last non-direct over 90 days, a buyer who found you through a post and came back later by typing your URL is still credited to the post.
 
+## Provider pages
+
+How Virling works with each provider for digital products:
+
+- [Stripe](https://virling.com/integrations/stripe-digital-products)
+- [Paddle](https://virling.com/integrations/paddle-digital-products)
+- [Polar](https://virling.com/integrations/polar-digital-products)
+- [Creem](https://virling.com/integrations/creem-digital-products)
+- [Dodo Payments](https://virling.com/integrations/dodo-payments-digital-products)
+- [Shopify](https://virling.com/integrations/shopify-digital-products)
+- [WooCommerce](https://virling.com/integrations/woocommerce-digital-products)
+- [All providers for digital products](https://virling.com/integrations/digital-products)
+
+## Common questions
+
+### A buyer came back days after my launch. Does the launch post get the sale?
+
+Yes, under the default model, as long as they pay from the same browser within 90 days of the launch visit. Last non-direct skips the Direct visit when they type your URL and credits the post, see [Model and lookback window](../attribution/model.md). The Launches list only counts the launch day and the day after, so read later sales on the Channels card, as in [Track a launch](launch.md#4-read-revenue-by-channel-a-week-later).
+
+### How does a sale from a link in my newsletter get credit?
+
+Use a tracked link that opens your sales page, not checkout: a checkout link opened from an email carries no visitor ID and shows as [Unattributed](../attribution/unattributed.md). A link made for Newsletter lands in Referral; add `utm_medium=email` to the page it opens to land it in Email, see [Name the source and channel](../track/links.md#name-the-source-and-channel). Make one link per newsletter issue to compare them on the Campaign tab.
+
+### How are bundles and discount codes counted?
+
+Each payment is credited whole to one visit, so a bundle counts as one sale at the amount paid, see [How attribution works](../attribution/index.md#matching-a-payment). Virling does not read discount codes. Give each creator a Partners link or a tracked link as well as a code, as in [Discount codes](ecommerce.md#discount-codes).
+
+### What happens when a buyer asks for a refund?
+
+Revenue is shown after refunds, and a refund counts on the payment's date, not the refund's, so a launch day's revenue can go down later. See [Currencies](../attribution/currencies.md#refunds). On LemonSqueezy, Creem, Paddle and WooCommerce, a refund of a payment older than 60 days is not picked up automatically. Partners shows each partner's refund rate.
+
 [Start free](https://app.virling.com/login) and see which post sold your product.
