@@ -73,7 +73,7 @@ Virling adds one webhook to the project for initial purchases, renewals, non-ren
 - **Payments**: every purchase with the channel it was credited to. Open one to see its journey.
 - **Retention** page: customers grouped by the channel of their first payment. See [Retention by channel](../attribution/retention.md).
 
-See [Read your dashboard](dashboard.md) for the rest.
+See [Read your dashboard](dashboard.md) for the rest, and [Revenue attribution for mobile apps](https://virling.com/integrations/mobile-apps) for an overview.
 
 ## Check it works
 
