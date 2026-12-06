@@ -335,6 +335,7 @@ for (const btn of document.querySelectorAll("[data-copy-text]")) {
 for (const pop of document.querySelectorAll("[data-pop]")) {
   const toggle = pop.querySelector("[data-pop-toggle]");
   const panel = pop.querySelector("form, [data-pop-panel]");
+  if (!panel) continue;
   const open = (state) => {
     panel.hidden = !state;
     toggle.setAttribute("aria-expanded", String(state));
