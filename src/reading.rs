@@ -10,6 +10,9 @@ const SHOWN: usize = 6;
 /// Scrolled at least this far counts as reading to the end.
 const END: u8 = 90;
 
+mod kept;
+pub use kept::Kept;
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct Depth {
     pub views: u64,
@@ -30,12 +33,14 @@ pub struct ReadRow {
     pub others: Option<Depth>,
 }
 
-/// Reads of [lo, hi) in UTC micros, summed per page and buyer in SQL and split into rows here.
-pub(crate) fn reading(
-    conn: &Connection,
-    site_id: &str,
-    (lo, hi): (i64, i64),
-) -> anyhow::Result<Vec<ReadRow>> {
+/// Views, seconds, scroll and reads to the end, summed.
+pub(crate) type Sum = (u64, f64, f64, u64);
+
+/// Per page: sums of buyers and of everyone else.
+pub(crate) type Sums = HashMap<String, [Sum; 2]>;
+
+/// Sums of reads in [lo, hi) per page and buyer.
+pub(crate) fn sums(conn: &Connection, site_id: &str, (lo, hi): (i64, i64)) -> anyhow::Result<Sums> {
     let mut stmt = conn.prepare_cached(&format!(
         "WITH payers AS (
             SELECT DISTINCT hash(visitor_id) AS vh FROM payments
@@ -48,8 +53,7 @@ pub(crate) fn reading(
             AND ts < to_timestamp(CAST($hi AS DOUBLE) / 1e6)
         GROUP BY ALL"
     ))?;
-    // Everyone, buyers and others per page, each as (views, seconds, scroll, ended).
-    let mut pages: HashMap<String, [(u64, f64, f64, u64); 3]> = HashMap::new();
+    let mut pages = Sums::new();
     let rows = stmt.query_map(named_params! { "site": site_id, "lo": lo, "hi": hi }, |r| {
         Ok((
             r.get::<_, String>(0)?,
@@ -62,15 +66,23 @@ pub(crate) fn reading(
     })?;
     for row in rows {
         let (path, buyer, views, secs, scroll, ended) = row?;
-        let sums = pages.entry(path).or_default();
-        for i in [0, if buyer { 1 } else { 2 }] {
-            sums[i].0 += views;
-            sums[i].1 += secs;
-            sums[i].2 += scroll;
-            sums[i].3 += ended;
-        }
+        add(&mut pages, path, buyer, (views, secs, scroll, ended));
     }
-    let depth = |(views, secs, scroll, ended): (u64, f64, f64, u64)| {
+    Ok(pages)
+}
+
+/// Adds `sum` to the page's buyers or others.
+pub(crate) fn add(pages: &mut Sums, path: String, buyer: bool, sum: Sum) {
+    let s = &mut pages.entry(path).or_default()[usize::from(!buyer)];
+    s.0 += sum.0;
+    s.1 += sum.1;
+    s.2 += sum.2;
+    s.3 += sum.3;
+}
+
+/// The most read pages, with everyone, buyers and others.
+pub(crate) fn rows(pages: &Sums) -> Vec<ReadRow> {
+    let depth = |(views, secs, scroll, ended): Sum| {
         (views > 0).then(|| Depth {
             views,
             secs: secs / views as f64,
@@ -78,23 +90,18 @@ pub(crate) fn reading(
             ended: ended as f64 / views as f64 * 100.0,
         })
     };
-    let mut out: Vec<ReadRow> = pages
-        .into_iter()
-        .map(|(path, [all, buyers, others])| ReadRow {
-            path,
-            all: depth(all).unwrap_or_default(),
-            buyers: depth(buyers),
-            others: depth(others),
+    let views = |s: &[Sum; 2]| s[0].0 + s[1].0;
+    let mut top: Vec<(&String, &[Sum; 2])> = pages.iter().collect();
+    top.sort_by(|a, b| views(b.1).cmp(&views(a.1)).then_with(|| a.0.cmp(b.0)));
+    top.into_iter()
+        .take(SHOWN)
+        .map(|(path, &[b, o])| ReadRow {
+            path: path.clone(),
+            all: depth((b.0 + o.0, b.1 + o.1, b.2 + o.2, b.3 + o.3)).unwrap_or_default(),
+            buyers: depth(b),
+            others: depth(o),
         })
-        .collect();
-    out.sort_by(|a, b| {
-        b.all
-            .views
-            .cmp(&a.all.views)
-            .then_with(|| a.path.cmp(&b.path))
-    });
-    out.truncate(SHOWN);
-    Ok(out)
+        .collect()
 }
 
 pub struct ReadCard {
@@ -208,6 +215,24 @@ mod tests {
         }
     }
 
+    fn payment(visitor: &str) -> Payment {
+        Payment {
+            site_id: "s".into(),
+            provider: "stripe".into(),
+            provider_payment_id: "p1".into(),
+            ts: OffsetDateTime::from_unix_timestamp(1_760_000_100).unwrap(),
+            amount: 2900,
+            currency: "usd".into(),
+            amount_usd: Some(29.0),
+            refunded: 0,
+            status: "paid".into(),
+            visitor_id: Some(visitor.into()),
+            customer_id: None,
+            is_renewal: false,
+            plan: None,
+        }
+    }
+
     #[test]
     fn averages_per_page_and_splits_buyers_from_the_rest() {
         let dir = tempfile::tempdir().unwrap();
@@ -227,23 +252,7 @@ mod tests {
         assert_eq!(none[0].all.secs, 30.0);
         assert!((none[0].all.ended - 100.0 / 3.0).abs() < 1e-9);
         assert!(none[0].buyers.is_none());
-        store
-            .upsert_payments(&[Payment {
-                site_id: "s".into(),
-                provider: "stripe".into(),
-                provider_payment_id: "p1".into(),
-                ts: OffsetDateTime::from_unix_timestamp(1_760_000_100).unwrap(),
-                amount: 2900,
-                currency: "usd".into(),
-                amount_usd: Some(29.0),
-                refunded: 0,
-                status: "paid".into(),
-                visitor_id: Some("a".into()),
-                customer_id: None,
-                is_renewal: false,
-                plan: None,
-            }])
-            .unwrap();
+        store.upsert_payments(&[payment("a")]).unwrap();
         let rows = store.reading("s", &period()).unwrap();
         let blog = &rows[0];
         assert_eq!(
@@ -258,6 +267,30 @@ mod tests {
         assert!(card.buyers && card.on_buyers);
         assert_eq!(card.rows[0].time, "30s");
         assert_eq!(card.rows[1].others.0, "-");
+    }
+
+    #[test]
+    fn kept_sums_follow_new_reads_and_payments() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = DuckStore::open(&dir.path().join("e.duckdb")).unwrap();
+        let (lo, hi) = (1_735_689_600_000_000, 1_798_761_600_000_000);
+        let sql = |store: &DuckStore| rows(&sums(&store.conn_for_test(), "s", (lo, hi)).unwrap());
+        store
+            .insert_reads(&[read("a", "/blog", 60, 100), read("b", "/docs", 5, 95)])
+            .unwrap();
+        assert_eq!(store.reading("s", &period()).unwrap(), sql(&store));
+        store
+            .insert_reads(&[read("a", "/blog", 10, 20), read("c", "/new", 3, 91)])
+            .unwrap();
+        assert_eq!(store.reading("s", &period()).unwrap(), sql(&store));
+        store.upsert_payments(&[payment("a")]).unwrap();
+        assert_eq!(store.reading("s", &period()).unwrap(), sql(&store));
+        store
+            .insert_reads(&[read("a", "/new", 7, 50), read("d", "/blog", 1, 0)])
+            .unwrap();
+        let kept = store.reading("s", &period()).unwrap();
+        assert_eq!(kept, sql(&store));
+        assert_eq!(kept[0].buyers.as_ref().map(|d| d.views), Some(2));
     }
 
     #[test]

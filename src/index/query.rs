@@ -379,14 +379,18 @@ impl SiteIndex {
             rows
         };
         let all = if scope.all() {
-            let mut kept = self.kept.lock().unwrap();
-            if kept.tpay.len() >= 32 {
-                kept.tpay.clear();
-            }
-            kept.tpay
-                .entry((lo, hi))
-                .or_insert_with(|| Arc::new(make()))
-                .clone()
+            let kept = self.kept.lock().unwrap().tpay.get(&(lo, hi)).cloned();
+            kept.unwrap_or_else(|| {
+                let all = Arc::new(make());
+                let mut kept = self.kept.lock().unwrap();
+                super::ranges::make_room(
+                    &mut kept.tpay,
+                    super::ranges::RANGES_KEPT,
+                    super::ranges::span,
+                );
+                kept.tpay.insert((lo, hi), all.clone());
+                all
+            })
         } else {
             self.memo(format!("tpay {lo} {hi} {}", scope.1), make)
         };
@@ -430,11 +434,18 @@ impl SiteIndex {
         if !scope.all() {
             return (*self.memo(format!("visits {lo} {hi} {}", scope.1), count)).clone();
         }
-        let mut kept = self.kept.lock().unwrap();
-        if kept.visits.len() >= 32 {
-            kept.visits.clear();
+        if let Some(v) = self.kept.lock().unwrap().visits.get(&(lo, hi)) {
+            return v.clone();
         }
-        kept.visits.entry((lo, hi)).or_insert_with(count).clone()
+        let v = count();
+        let mut kept = self.kept.lock().unwrap();
+        super::ranges::make_room(
+            &mut kept.visits,
+            super::ranges::RANGES_KEPT,
+            super::ranges::span,
+        );
+        kept.visits.insert((lo, hi), v.clone());
+        v
     }
 
     /// Mean seconds of visits with two or more events that began in [lo, hi).

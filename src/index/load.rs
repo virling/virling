@@ -512,15 +512,17 @@ impl SiteIndex {
         key: String,
         make: impl FnOnce() -> T,
     ) -> Arc<T> {
-        if let Some(v) = self
-            .memo
-            .lock()
-            .unwrap()
-            .iter()
-            .find(|(k, _)| *k == key)
-            .and_then(|(_, v)| v.clone().downcast::<T>().ok())
         {
-            return v;
+            // A hit moves to the back, so the least recently used entry is dropped first.
+            let mut memo = self.memo.lock().unwrap();
+            if let Some(i) = memo.iter().position(|(k, _)| *k == key) {
+                let hit = memo.remove(i);
+                let v = hit.1.clone().downcast::<T>().ok();
+                memo.push(hit);
+                if let Some(v) = v {
+                    return v;
+                }
+            }
         }
         let v = Arc::new(make());
         let mut memo = self.memo.lock().unwrap();

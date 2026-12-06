@@ -2,6 +2,7 @@
 
 use duckdb::Connection;
 
+use super::ranges::{make_room, span};
 use super::*;
 use crate::stats::{GoalStat, Period, Step, StepCount};
 
@@ -72,9 +73,8 @@ impl SiteIndex {
     /// Makes sure `kept` holds every goal in [lo, hi).
     fn keep_goals(&self, kept: &mut super::ranges::Kept, lo: i64, hi: i64) {
         if !kept.goals.contains_key(&(lo, hi)) {
-            if kept.goals.len() >= FIRSTS_KEPT {
-                kept.goals.clear();
-                kept.funnels.clear();
+            if let Some(k) = make_room(&mut kept.goals, FIRSTS_KEPT, span) {
+                kept.funnels.remove(&k);
             }
             let all = Scope(None, String::new());
             kept.goals.insert((lo, hi), self.goal_rows(lo, hi, &all));
@@ -267,9 +267,8 @@ impl SiteIndex {
         self.keep_goals(&mut kept, lo, hi);
         if scope.all() {
             if !kept.firsts.contains_key(&(lo, hi)) {
-                if kept.firsts.len() >= FIRSTS_KEPT {
-                    kept.firsts.clear();
-                    kept.funnels.clear();
+                if let Some(k) = make_room(&mut kept.firsts, FIRSTS_KEPT, span) {
+                    kept.funnels.remove(&k);
                 }
                 kept.firsts
                     .insert((lo, hi), self.first_views(lo, hi, scope));
