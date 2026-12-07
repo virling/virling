@@ -24,14 +24,14 @@ const loadDiagrams = (box) => {
     fetch(el.dataset.dg).then((r) => r.text()).then((svg) => { el.innerHTML = svg; el.style.aspectRatio = ""; }).catch(() => {});
   }
 };
-const boxes = new Set([...document.querySelectorAll("[data-dg]")].map((el) => el.parentElement));
+const dgBoxes = new Set([...document.querySelectorAll("[data-dg]")].map((el) => el.parentElement));
 if ("IntersectionObserver" in window) {
   const seen = new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) { seen.unobserve(e.target); loadDiagrams(e.target); }
   }, { rootMargin: "800px 0px" });
-  boxes.forEach((box) => seen.observe(box));
+  dgBoxes.forEach((box) => seen.observe(box));
 } else {
-  boxes.forEach(loadDiagrams);
+  dgBoxes.forEach(loadDiagrams);
 }
 
 document.addEventListener("click", (e) => {
