@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Best time to post: find it by revenue, not engagement</title>
+<meta name="description" content="The best time to post is when the visitors who later pay arrive, not when likes peak. How to read visitors and revenue by weekday and hour.">
+<link rel="canonical" href="https://virling.com/blog/best-time-to-post-by-revenue">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Virling">
+<meta property="og:url" content="https://virling.com/blog/best-time-to-post-by-revenue">
+<meta property="og:title" content="Best time to post: find it by revenue, not engagement">
+<meta property="og:description" content="The best time to post is when the visitors who later pay arrive, not when likes peak. How to read visitors and revenue by weekday and hour.">
+<meta property="og:image" content="https://virling.com/assets/art/og-share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://virling.com/#org","name":"Virling","alternateName":"Virling revenue analytics","url":"https://virling.com/","logo":"https://virling.com/favicon.svg","description":"Virling is open-source revenue attribution software. It joins each website visit to the payment that followed, so businesses see which marketing channels bring paying customers.","parentOrganization":{"@type":"Organization","name":"Stacklance Infotech LLP"},"founder":[{"@type":"Person","@id":"https://virling.com/#devendra","name":"Devendra Variya","jobTitle":"Co-founder","sameAs":["https://x.com/whodeven"]},{"@type":"Person","@id":"https://virling.com/#rahul","name":"Rahul","jobTitle":"Co-founder","sameAs":["https://x.com/rahulbhatix"]}],"sameAs":["https://github.com/virling","https://github.com/virling/virling","https://www.npmjs.com/package/virling","https://docs.virling.com/"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Virling","item":"https://virling.com/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://virling.com/blog"},{"@type":"ListItem","position":3,"name":"Best time to post: find it by revenue, not engagement","item":"https://virling.com/blog/best-time-to-post-by-revenue"}]},{"@type":"BlogPosting","headline":"Best time to post: find it by revenue, not engagement","description":"The best time to post is when the visitors who later pay arrive, not when likes peak. How to read visitors and revenue by weekday and hour.","datePublished":"2026-12-07","dateModified":"2026-12-07","author":{"@type":"Person","name":"Devendra Variya","url":"https://x.com/whodeven","jobTitle":"Co-founder","worksFor":{"@id":"https://virling.com/#org"}},"publisher":{"@type":"Organization","@id":"https://virling.com/#org"},"image":"https://virling.com/assets/art/og-share.jpg","mainEntityOfPage":"https://virling.com/blog/best-time-to-post-by-revenue"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is the best time to post for revenue?","acceptedAnswer":{"@type":"Answer","text":"It is the weekday and hour when visits from your posts turn into payments, which can differ from when they get the most likes or clicks. Look at revenue by weekday and by hour for your own audience, in one timezone, over enough weeks to smooth out single big days."}},{"@type":"Question","name":"Is the best time to post the same as the time with the most visitors?","acceptedAnswer":{"@type":"Answer","text":"Not always. A slot can bring many visitors who never pay, and a quiet slot can bring few who pay well. Read revenue per visitor for the slot next to visitors, and only trust a slot with enough payments behind it."}},{"@type":"Question","name":"Which timezone should I use?","acceptedAnswer":{"@type":"Answer","text":"Your site's timezone, one for the whole report, so a weekday means the same thing every week. Your buyers may be elsewhere, so a late-night slot in your timezone can be a morning slot for them."}},{"@type":"Question","name":"How many weeks of data do I need?","acceptedAnswer":{"@type":"Answer","text":"Enough that no single day dominates. A launch or a viral post on one Tuesday can make Tuesday look like your best day. Use a wide date range, check that the slot repeats across weeks, and treat a slot with a handful of payments as a guess."}},{"@type":"Question","name":"Does visit time equal purchase time?","acceptedAnswer":{"@type":"Answer","text":"No. Many buyers visit first and pay days later, so the hour of a visit and the hour of a payment are different questions. Credit goes to the visit that led to the payment, and Time to pay shows how long each channel takes."}},{"@type":"Question","name":"Where does Virling show the best times to post?","acceptedAnswer":{"@type":"Answer","text":"The Timing card on the dashboard shows visitors and revenue by weekday or by hour, in your site's timezone, with the best times to post. Click a channel row first to filter the whole page, then read Timing for that channel only."}}]}]}</script>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script defer src="https://app.virling.com/v.js" data-site="virling.com" data-respect-gpc></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="#0E1116"/><circle cx="13.3" cy="19" r="3.4" fill="#0E1116"/><circle cx="18.6" cy="29" r="3.4" fill="#0E1116"/><path d="M24 39 L40 8" stroke="#0E1116" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a>
+    <span class="grow"></span>
+    <a class="lk" href="/pricing">Pricing</a>
+    <a class="lk" href="/self-host">Self-host</a>
+    <a class="lk" href="/demo">Demo</a>
+    <a class="lk" href="/changelog">Changelog</a>
+    <a class="lk" href="/agency">Agencies</a>
+    <a class="lk" href="https://github.com/virling/virling" data-goal="github_click"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="#4B515C"/></svg>GitHub</a>
+    <a class="btn sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a>
+  </header>
+</div>
+
+<main>
+  <section class="hero"><div class="wrap">
+    <div class="txt sub-hero">
+      <span class="kicker">blog / 2026-12-07</span>
+      <h1>Best time to post: find it by revenue, not engagement</h1>
+    </div>
+  </div></section>
+  <section class="band"><div class="wrap"><div class="txt post">
+<p class="fine-note">By <a href="https://x.com/whodeven">Devendra Variya</a>, co-founder of Virling. Published 2026-12-07.</p>
+<p class="p">The <b>best time to post</b> is the weekday and hour when the visitors your posts bring go on to pay, not the hour with the most likes. Most posting-time advice is built from engagement: reactions, replies, clicks. Those measure attention. If you sell something, the number to find is revenue by time, split by the channel you are posting on, and it can point to a different slot.</p>
+<p class="p">The two often disagree. A lunchtime post can collect the most clicks from people browsing on a break, while the visitors who buy arrive in the evening, when they have time to read a pricing page.</p>
+<h2>Why engagement times can mislead</h2>
+<ul class="post-list"><li><b>Clicks are not payments.</b> A slot with many visitors and no buyers is loud and does not pay. See <a href="/blog/what-is-revenue-per-visitor">revenue per visitor</a>.</li><li><b>Platform averages are not your audience.</b> A study of millions of accounts describes people in general. Your buyers may be developers in one timezone or shop owners in another.</li><li><b>One big day hides the pattern.</b> A launch or a post that took off on one Tuesday makes Tuesday look like the best day of the week.</li><li><b>Visit time is not purchase time.</b> The buyer who visits on Monday may pay on Friday. See <a href="/blog/how-long-does-a-visitor-take-to-become-a-customer">how long a visitor takes to become a customer</a>.</li></ul>
+<h2>What to measure</h2>
+<p class="p">For each weekday, and for each hour, you want two numbers for the same period: the visitors in the slot, and the revenue credited to those visitors' visits. Divide the second by the first to get revenue per visitor for the slot. Then follow these rules:</p>
+<ul class="post-list"><li><b>One channel at a time.</b> Posts on LinkedIn and ads on Google have different best hours. Mixing them gives a blended slot that suits neither.</li><li><b>One timezone.</b> Use your site's timezone for every report, so a weekday means the same thing each week.</li><li><b>Credit the visit, not the card.</b> Revenue goes to the visit that led to the payment, so a Monday visit that pays on Friday counts for Monday.</li><li><b>Wide range.</b> Use several weeks, and check that a good slot repeats instead of coming from one day.</li><li><b>Count payments.</b> A slot with two payments behind it is a guess. Read it as a hint to test, not a rule.</li></ul>
+<h2>A worked example</h2>
+<p class="p">Example only: made-up numbers for an imaginary software product, not results from a real business. Eight weeks of visits from one channel, social, split by the weekday of the visit:</p>
+<table class="cmp"><thead><tr><th>Weekday</th><th>Visitors</th><th>Payments</th><th>Revenue</th><th>Revenue per visitor</th></tr></thead><tbody><tr><th scope="row">Monday</th><td>900</td><td>9</td><td>$450</td><td>$0.50</td></tr><tr><th scope="row">Tuesday</th><td>1,500</td><td>6</td><td>$300</td><td>$0.20</td></tr><tr><th scope="row">Wednesday</th><td>800</td><td>12</td><td>$600</td><td>$0.75</td></tr><tr><th scope="row">Thursday</th><td>700</td><td>7</td><td>$350</td><td>$0.50</td></tr><tr><th scope="row">Friday</th><td>500</td><td>2</td><td>$100</td><td>$0.20</td></tr><tr><th scope="row">Weekend</th><td>600</td><td>4</td><td>$200</td><td>$0.33</td></tr></tbody></table>
+<p class="p">Tuesday brings the most visitors, 1,500, and a revenue per visitor of $0.20, tied for the lowest. Wednesday brings fewer, 800, and the most revenue: $600 against $300. Posting at the Tuesday hour because it gets the most clicks would have you aiming at the wrong day.</p>
+<p class="p">Be careful with the small counts. Wednesday's 12 payments are few, and Friday's 2 are very few, so a single sale moves Friday by 50%. The next step is a test, not a conclusion: move some posts to Wednesday for a few weeks and see whether the revenue follows.</p>
+<h2>How to read the Timing card</h2>
+<p class="p">Virling joins each payment to the visits before it and credits one of them, by default the latest visit in the last 90 days that was not Direct. The <b>Timing</b> card on the dashboard shows visitors and revenue by weekday or by hour, in your site's timezone, with the best times to post.</p>
+<ul class="post-list"><li><b>Filter first.</b> Click a row in the Channels card, such as Social, and the whole page, Timing included, narrows to it.</li><li><b>Switch between weekday and hour.</b> Find the day first, then the hour inside it.</li><li><b>Look at revenue and visitors together.</b> A tall visitor bar with little revenue is the Tuesday case above.</li><li><b>Mind your timezone.</b> Timing uses the timezone you set for the site. If your buyers are in another one, shift the hours before you schedule.</li></ul>
+<p class="p">Every card is described in <a href="https://docs.virling.com/guides/dashboard">read your dashboard</a>, and the steps to see revenue per channel are in <a href="https://docs.virling.com/guides/channel-revenue">find which channel pays</a>.</p>
+<p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a></p>
+<h2>Visit time and payment time</h2>
+<p class="p">Timing tells you when visitors arrive and which arrivals ended in revenue. It does not tell you how long they took to pay. For that, the <b>Time to pay</b> card shows, for each channel with at least three first payments in the range, the median time from the customer's first visit to their first payment, and the share who paid within 1, 7 and 30 days. A channel with a long median is not failing, so give it the time its buyers need before you cut it.</p>
+<p class="p">If a channel's buyers usually pay within a day, the hour of the post matters a lot. If they take a month, it matters much less than what the post says and where it leads. See <a href="/blog/path-to-purchase-by-channel">path to purchase by channel</a>.</p>
+<h2>Before you change your schedule</h2>
+<ul class="post-list"><li><b>Tag your links.</b> A post link without UTM tags can land as Direct or as the platform's referrer. See <a href="/blog/utm-parameters-for-revenue-tracking">UTM parameters for revenue tracking</a> and the <a href="/tools/social-utm-link-generator">social UTM link generator</a>.</li><li><b>Change one thing at a time.</b> Move the day or the hour, not both, and not the copy at the same time.</li><li><b>Allow for the lag.</b> Buyers who visit this week may pay next week, so wait before judging a new slot.</li><li><b>Compare against spend.</b> If the slot is an ad, compare with <a href="/blog/cac-by-channel">CAC by channel</a>. Virling does not connect to ad platforms, and spend is typed by hand.</li></ul>
+<h2>What to check when the numbers look wrong</h2>
+<ul class="post-list"><li><b>Everything is bunched at an odd hour.</b> Check the timezone set for the site in Site settings.</li><li><b>Revenue sits in Unattributed.</b> Payments with no visit behind them have no channel. See <a href="/blog/why-is-my-revenue-unattributed">why is my revenue unattributed</a>.</li><li><b>One day dominates.</b> A launch or a viral post is in the range. Choose a range without it, or look at the weekday across other weeks.</li><li><b>The card is empty.</b> A site with no visits yet in the range has nothing to chart. Widen the range.</li></ul>
+<h2>Frequently asked questions</h2>
+<h3>What is the best time to post for revenue?</h3><p class="p">It is the weekday and hour when visits from your posts turn into payments, which can differ from when they get the most likes or clicks. Look at revenue by weekday and by hour for your own audience, in one timezone, over enough weeks to smooth out single big days.</p>
+<h3>Is the best time to post the same as the time with the most visitors?</h3><p class="p">Not always. A slot can bring many visitors who never pay, and a quiet slot can bring few who pay well. Read revenue per visitor for the slot next to visitors, and only trust a slot with enough payments behind it.</p>
+<h3>Which timezone should I use?</h3><p class="p">Your site's timezone, one for the whole report, so a weekday means the same thing every week. Your buyers may be elsewhere, so a late-night slot in your timezone can be a morning slot for them.</p>
+<h3>How many weeks of data do I need?</h3><p class="p">Enough that no single day dominates. A launch or a viral post on one Tuesday can make Tuesday look like your best day. Use a wide date range, check that the slot repeats across weeks, and treat a slot with a handful of payments as a guess.</p>
+<h3>Does visit time equal purchase time?</h3><p class="p">No. Many buyers visit first and pay days later, so the hour of a visit and the hour of a payment are different questions. Credit goes to the visit that led to the payment, and Time to pay shows how long each channel takes.</p>
+<h3>Where does Virling show the best times to post?</h3><p class="p">The Timing card on the dashboard shows visitors and revenue by weekday or by hour, in your site's timezone, with the best times to post. Click a channel row first to filter the whole page, then read Timing for that channel only.</p>
+  </div></div></section>
+  <section class="band alt"><div class="wrap"><div class="txt post tool-cta">
+<h2>See which posts bring buyers, and when</h2>
+<p class="p">Virling is open source under AGPL. Self-host it free, or use the hosted version with a 14-day free trial. It connects to Stripe, Paddle, Shopify, WooCommerce, Polar, LemonSqueezy, Dodo, Creem and RevenueCat.</p>
+<p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo">See the demo</a></p>
+  </div></div></section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <div class="foot-grid">
+    <div class="foot-brand"><a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="#0E1116"/><circle cx="13.3" cy="19" r="3.4" fill="#0E1116"/><circle cx="18.6" cy="29" r="3.4" fill="#0E1116"/><path d="M24 39 L40 8" stroke="#0E1116" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a><p>See the post, search or AI answer behind every payment. Open source: self-host it, or let us host it.</p><a class="btn sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a></div>
+    <nav aria-label="Product"><b>Product</b><a href="/#how">How it works</a><a href="/pricing">Pricing</a><a href="/demo">Demo</a><a href="/integrations">Integrations</a><a href="/vs">Compare</a><a href="/tools">Free tools</a><a href="/what-we-dont-do">What we don&rsquo;t do</a><a href="/changelog">Changelog</a></nav>
+    <nav aria-label="Run it"><b>Run it</b><a href="/self-host">Self-host</a><a href="https://docs.virling.com">Docs</a><a href="https://github.com/virling/virling" data-goal="github_click">GitHub</a><a href="/agency" data-goal="agency_click">Agencies</a></nav>
+    <nav aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/blog">Blog</a><a href="mailto:hello@virling.com">Contact</a></nav>
+    <nav aria-label="npm packages"><b>npm packages</b><a href="https://www.npmjs.com/package/virling">virling</a><a href="https://www.npmjs.com/package/@virling/agentmem">agentmem</a><a href="https://www.npmjs.com/package/@virling/ccdoctor">ccdoctor</a><a href="https://www.npmjs.com/package/@virling/ciwhy">ciwhy</a><a href="https://www.npmjs.com/package/@virling/npmship">npmship</a><a href="https://www.npmjs.com/package/@virling/subagents">subagents</a></nav>
+  </div>
+  <div class="fine"><span>&copy; 2026 Stacklance Infotech LLP. Open source under AGPLv3.</span><span class="legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></span></div>
+</div></footer>
+<script defer src="/assets/site.js"></script>
+</body>
+</html>
