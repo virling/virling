@@ -233,35 +233,38 @@ impl EventStore for DuckStore {
             return Ok(());
         }
         let conn = self.conn.lock().unwrap();
-        let tx = conn.unchecked_transaction()?;
-        let mut stmt =
-            tx.prepare("INSERT INTO reads VALUES (?, ?, hash(CAST(? AS VARCHAR)), ?, ?, ?)")?;
-        let mut vit =
-            tx.prepare("INSERT INTO vitals VALUES (?, ?, hash(CAST(? AS VARCHAR)), ?, ?, ?, ?)")?;
-        for r in reads {
-            stmt.execute(params![
-                r.site_id,
-                ts_value(r.ts),
-                r.visitor_id,
-                r.path,
-                r.secs,
-                r.scroll
-            ])?;
-            if let Some([lcp, inp, cls]) = r.vitals {
-                vit.execute(params![
+        self.index.reading.write(reads, || {
+            let tx = conn.unchecked_transaction()?;
+            let mut stmt =
+                tx.prepare("INSERT INTO reads VALUES (?, ?, hash(CAST(? AS VARCHAR)), ?, ?, ?)")?;
+            let mut vit = tx.prepare(
+                "INSERT INTO vitals VALUES (?, ?, hash(CAST(? AS VARCHAR)), ?, ?, ?, ?)",
+            )?;
+            for r in reads {
+                stmt.execute(params![
                     r.site_id,
                     ts_value(r.ts),
                     r.visitor_id,
                     r.path,
-                    lcp,
-                    inp,
-                    cls
+                    r.secs,
+                    r.scroll
                 ])?;
+                if let Some([lcp, inp, cls]) = r.vitals {
+                    vit.execute(params![
+                        r.site_id,
+                        ts_value(r.ts),
+                        r.visitor_id,
+                        r.path,
+                        lcp,
+                        inp,
+                        cls
+                    ])?;
+                }
             }
-        }
-        drop((stmt, vit));
-        tx.commit()?;
-        Ok(())
+            drop((stmt, vit));
+            tx.commit()?;
+            Ok(())
+        })
     }
 
     fn insert_errors(&self, errors: &[JsError]) -> anyhow::Result<()> {
@@ -294,7 +297,7 @@ impl EventStore for DuckStore {
     fn reading(&self, site_id: &str, period: &Period) -> anyhow::Result<Vec<ReadRow>> {
         let conn = self.reader()?;
         let bounds = self.zones.bounds(&conn, period)?;
-        crate::reading::reading(&conn, site_id, bounds)
+        self.index.reading.read(&conn, site_id, bounds)
     }
 
     fn goals_since(

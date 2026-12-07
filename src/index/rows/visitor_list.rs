@@ -229,10 +229,15 @@ impl SiteIndex {
     pub fn almost_paid(&self, lo: i64, hi: i64) -> AlmostPaid {
         let mut kept = self.kept.lock().unwrap();
         if !kept.almost.contains_key(&(lo, hi)) {
-            if kept.almost.len() >= super::ranges::RANGES_KEPT {
-                kept.almost.clear();
-            }
-            kept.almost.insert((lo, hi), self.count_almost(lo, hi));
+            drop(kept);
+            let a = self.count_almost(lo, hi);
+            kept = self.kept.lock().unwrap();
+            super::ranges::make_room(
+                &mut kept.almost,
+                super::ranges::RANGES_KEPT,
+                super::ranges::span,
+            );
+            kept.almost.insert((lo, hi), a);
         }
         let a = &kept.almost[&(lo, hi)];
         let mut channels: BTreeMap<String, (u64, u64)> = BTreeMap::new();

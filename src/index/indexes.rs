@@ -43,6 +43,8 @@ pub struct Indexes {
     gate: Mutex<()>,
     /// Background loads still running, joined before the store closes.
     loads: Mutex<Vec<std::thread::JoinHandle<()>>>,
+    /// Reading card sums, dropped with the index's payments.
+    pub reading: crate::reading::Kept,
 }
 
 impl Indexes {
@@ -54,6 +56,7 @@ impl Indexes {
             discard: Mutex::default(),
             gate: Mutex::default(),
             loads: Mutex::default(),
+            reading: Default::default(),
         }
     }
 
@@ -236,6 +239,7 @@ impl Indexes {
 
     /// Drops the site's index after rows were removed; one still loading is dropped when it finishes.
     pub fn forget(&self, site_id: &str) {
+        self.reading.forget(site_id);
         self.stale_payments.lock().unwrap().remove(site_id);
         let mut slots = self.slots.lock().unwrap();
         if matches!(slots.get(site_id), Some((Slot::Loading(_), _))) {
@@ -267,6 +271,7 @@ impl Indexes {
     }
 
     pub fn payments_changed(&self, site_id: &str) {
+        self.reading.forget(site_id);
         self.stale_payments
             .lock()
             .unwrap()

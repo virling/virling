@@ -9,6 +9,25 @@ const UNKNOWN: u32 = u32::MAX - 1;
 /// Ranges whose counts are kept across appends.
 pub(super) const RANGES_KEPT: usize = 32;
 
+/// Drops the shortest of `max` or more kept ranges, the cheapest to count again, and returns its key.
+pub(super) fn make_room<K: Clone + Eq + std::hash::Hash, V, S: std::hash::BuildHasher>(
+    map: &mut HashMap<K, V, S>,
+    max: usize,
+    span: impl Fn(&K) -> i64,
+) -> Option<K> {
+    if map.len() < max {
+        return None;
+    }
+    let k = map.keys().min_by_key(|k| span(k))?.clone();
+    map.remove(&k);
+    Some(k)
+}
+
+/// Span of a kept range's key.
+pub(super) fn span(k: &(i64, i64)) -> i64 {
+    k.1 - k.0
+}
+
 /// Payment rows of a breakdown per column, keyed by (unattributed, value).
 pub(super) type ColumnPays = Vec<HashMap<(bool, u32), Agg>>;
 
@@ -262,30 +281,28 @@ impl SiteIndex {
 
     /// `tracked` over every session, kept across appends.
     pub(super) fn kept_tracked(&self, lo: i64, hi: i64) -> (u64, u64, Vec<bool>) {
-        let mut kept = self.kept.lock().unwrap();
-        if let Some(t) = kept.tracked.get(&(lo, hi)) {
+        if let Some(t) = self.kept.lock().unwrap().tracked.get(&(lo, hi)) {
             let mut t = t.clone();
             t.2.resize(self.visitors.len(), false);
             return t;
         }
         let t = self.count_tracked(lo, hi, &Scope(None, String::new()));
-        if kept.tracked.len() >= RANGES_KEPT {
-            kept.tracked.clear();
-        }
+        let mut kept = self.kept.lock().unwrap();
+        make_room(&mut kept.tracked, RANGES_KEPT, span);
         kept.tracked.insert((lo, hi), t.clone());
         t
     }
 
     /// `money_rows` over every payment, kept across appends.
     pub(super) fn kept_money(&self, lo: i64, hi: i64) -> Arc<MoneyRows> {
-        let mut kept = self.kept.lock().unwrap();
-        if kept.money.len() >= RANGES_KEPT && !kept.money.contains_key(&(lo, hi)) {
-            kept.money.clear();
+        if let Some(m) = self.kept.lock().unwrap().money.get(&(lo, hi)) {
+            return m.clone();
         }
-        kept.money
-            .entry((lo, hi))
-            .or_insert_with(|| Arc::new(self.money_rows(lo, hi, &Scope(None, String::new()))))
-            .clone()
+        let m = Arc::new(self.money_rows(lo, hi, &Scope(None, String::new())));
+        let mut kept = self.kept.lock().unwrap();
+        make_room(&mut kept.money, RANGES_KEPT, span);
+        kept.money.insert((lo, hi), m.clone());
+        m
     }
 
     /// `count_week` over every session, kept across appends while the zone's spans stay the same.
@@ -296,17 +313,25 @@ impl SiteIndex {
         tz: &str,
         segs: Vec<(i64, i64)>,
     ) -> (Vec<RawRow>, Vec<RawRow>) {
-        let mut kept = self.kept.lock().unwrap();
         let key = (lo, hi, tz.to_string());
-        if kept.week.get(&key).is_none_or(|w| w.segs != segs) {
-            if kept.week.len() >= RANGES_KEPT {
-                kept.week.clear();
-            }
-            let all = Scope(None, String::new());
-            kept.week
-                .insert(key.clone(), self.count_week(lo, hi, &all, segs));
+        if let Some(w) = self
+            .kept
+            .lock()
+            .unwrap()
+            .week
+            .get(&key)
+            .filter(|w| w.segs == segs)
+        {
+            return w.rows();
         }
-        kept.week[&key].rows()
+        let w = self.count_week(lo, hi, &Scope(None, String::new()), segs);
+        let rows = w.rows();
+        let mut kept = self.kept.lock().unwrap();
+        if !kept.week.contains_key(&key) {
+            make_room(&mut kept.week, RANGES_KEPT, |k| k.1 - k.0);
+        }
+        kept.week.insert(key, w);
+        rows
     }
 
     /// Weekday and hour counts of sessions in scope whose first pageview is in [lo, hi), read with `segs`.
@@ -449,6 +474,7 @@ impl SiteIndex {
         let lo_s = whole(lo).filter(|_| scope.all())?;
         let mut kept = self.kept.lock().unwrap();
         if !kept.counts.contains_key(&(lo, hi)) {
+            drop(kept);
             let mut counts = vec![0u32; self.strings.names.len() * 16];
             let from = self
                 .by_touch
@@ -464,9 +490,8 @@ impl SiteIndex {
                     }
                 }
             }
-            if kept.counts.len() >= RANGES_KEPT {
-                kept.counts.clear();
-            }
+            kept = self.kept.lock().unwrap();
+            make_room(&mut kept.counts, RANGES_KEPT, span);
             kept.counts.insert((lo, hi), counts);
         }
         let counts = &kept.counts[&(lo, hi)];
@@ -489,6 +514,7 @@ impl SiteIndex {
         let lo_s = whole(lo).filter(|_| scope.all())?;
         let mut kept = self.kept.lock().unwrap();
         if !kept.pages.contains_key(&(lo, hi)) {
+            drop(kept);
             let mut counts = vec![0i64; self.strings.names.len()];
             let from = self
                 .pv_by_ts
@@ -502,9 +528,8 @@ impl SiteIndex {
                     counts[pv.path as usize] += 1;
                 }
             }
-            if kept.pages.len() >= RANGES_KEPT {
-                kept.pages.clear();
-            }
+            kept = self.kept.lock().unwrap();
+            make_room(&mut kept.pages, RANGES_KEPT, span);
             kept.pages.insert((lo, hi), counts);
         }
         Some(
@@ -528,6 +553,7 @@ impl SiteIndex {
         let lo_s = whole(lo).filter(|_| scope.all() && self.strings.get("").is_none())?;
         let mut kept = self.kept.lock().unwrap();
         if !kept.sources.contains_key(&(lo, hi)) {
+            drop(kept);
             let mut counts: HashMap<(u32, u32), u64> = HashMap::new();
             let from = self
                 .by_touch
@@ -543,9 +569,8 @@ impl SiteIndex {
                         .or_default() += 1;
                 }
             }
-            if kept.sources.len() >= RANGES_KEPT {
-                kept.sources.clear();
-            }
+            kept = self.kept.lock().unwrap();
+            make_room(&mut kept.sources, RANGES_KEPT, span);
             kept.sources.insert((lo, hi), counts);
         }
         let mut counts = kept.sources[&(lo, hi)].clone();
@@ -599,5 +624,17 @@ impl SiteIndex {
                 .map(|((c, r), n)| (self.path_name(c), self.path_name(r), n))
                 .collect(),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_full_cache_drops_only_its_shortest_range() {
+        let mut map: std::collections::HashMap<(i64, i64), ()> =
+            [((0, 365), ()), ((300, 330), ()), ((0, 1000), ())].into();
+        assert_eq!(super::make_room(&mut map, 4, super::span), None);
+        assert_eq!(super::make_room(&mut map, 3, super::span), Some((300, 330)));
+        assert_eq!(map.len(), 2);
     }
 }

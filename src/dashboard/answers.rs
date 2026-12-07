@@ -46,17 +46,24 @@ impl Inputs {
         (from, to): (Date, Date),
         (from_ts, to_ts): (i64, i64),
     ) -> sqlx::Result<Self> {
-        let (a, b) = (day(from), day(to));
-        let len = b - a + 1;
-        let db = &state.db;
+        let ((a, b), db) = ((day(from), day(to)), &state.db);
+        let (keyed, paid, now, prev, cited, pages, failed) = tokio::try_join!(
+            answers::usable(state, site_id),
+            answers::paid(state, site_id),
+            answers::tallies(db, site_id, a, b),
+            answers::tallies(db, site_id, a - (b - a + 1), a - 1),
+            answers::cited(db, site_id, a, b),
+            crawlers::answer_pages(db, site_id, from_ts, to_ts),
+            answers::last_failed(db, site_id),
+        )?;
         Ok(Inputs {
-            keyed: answers::usable(state, site_id).await?,
-            paid: answers::paid(state, site_id).await?,
-            now: answers::tallies(db, site_id, a, b).await?,
-            prev: answers::tallies(db, site_id, a - len, a - 1).await?,
-            cited: answers::cited(db, site_id, a, b).await?,
-            pages: crawlers::answer_pages(db, site_id, from_ts, to_ts).await?,
-            failed: answers::last_failed(db, site_id).await?,
+            keyed,
+            paid,
+            now,
+            prev,
+            cited,
+            pages,
+            failed,
         })
     }
 }
