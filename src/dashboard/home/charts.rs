@@ -264,10 +264,10 @@ pub(super) async fn charts(
                         let left = (x - 50.0 / n).max(0.0);
                         let width = (x + 50.0 / n).min(100.0) - left;
                         Tip {
-                            left,
-                            width,
-                            x: (x - left) / width * 100.0,
-                            bottom: (24.0 - y) / 24.0 * 100.0,
+                            left: chart::Fixed(left),
+                            width: chart::Fixed(width),
+                            x: chart::Fixed((x - left) / width * 100.0),
+                            bottom: chart::Fixed((24.0 - y) / 24.0 * 100.0),
                             label: format!(
                                 "{}: {}",
                                 at(p),

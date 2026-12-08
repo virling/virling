@@ -17,6 +17,26 @@ const BLUE: &str = "var(--visitors)";
 const ORANGE: &str = "var(--revenue)";
 const NS: &str = r#" vector-effect="non-scaling-stroke""#;
 
+/// Prints like `f64` with a precision, skipping std's slow exact path for plain chart numbers.
+pub struct Fixed(pub f64);
+
+impl std::fmt::Display for Fixed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let v = self.0;
+        let (Some(d @ 1..=3), None, false) = (f.precision(), f.width(), f.sign_plus()) else {
+            return v.fmt(f);
+        };
+        let scale = 10u64.pow(d as u32);
+        let s = v * scale as f64;
+        // Negatives, huge values and near ties go to std, so the output is always the same.
+        if v.is_sign_negative() || !(0.0..1e9).contains(&s) || (s.fract() - 0.5).abs() < 1e-6 {
+            return v.fmt(f);
+        }
+        let r = s.round() as u64;
+        write!(f, "{}.{:0d$}", r / scale, r % scale)
+    }
+}
+
 /// "$1,200" on whole-dollar steps, else "$0.50".
 fn tick(t: f64, step: f64) -> String {
     if step >= 1.0 {
@@ -216,7 +236,7 @@ fn swatch(color: &str, kind: &str) -> String {
 fn marker(yf: f64, color: &str) -> String {
     format!(
         r#"<span class="mk" style="top:{:.2}%;--c:{color}"></span>"#,
-        (1.0 - yf) * 100.0
+        Fixed((1.0 - yf) * 100.0)
     )
 }
 
@@ -300,8 +320,8 @@ pub fn hovers(
                 };
                 let head = format!(
                     r#"<{tag} class="hov bar"{attr} style="left:{:.3}%;width:{:.3}%"><div class="tip{}"><span class="d">{date}</span>"#,
-                    i as f64 / n as f64 * 100.0,
-                    1.0 / n as f64 * 100.0,
+                    Fixed(i as f64 / n as f64 * 100.0),
+                    Fixed(1.0 / n as f64 * 100.0),
                     if xf < 0.6 { "" } else { " l" },
                 );
                 let prev = match (chosen, prev.and_then(|s| s.points.get(i))) {
