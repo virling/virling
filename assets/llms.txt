@@ -221,6 +221,7 @@ Every page on virling.com also has a Markdown copy at its address plus .md, such
 - [Virling vs Fathom](https://virling.com/vs/fathom)
 - [Virling vs Mixpanel](https://virling.com/vs/mixpanel)
 - [Virling vs Triple Whale](https://virling.com/vs/triple-whale)
+- [Virling vs Ruler Analytics](https://virling.com/vs/ruler-analytics)
 
 ## Docs
 
@@ -243,6 +244,7 @@ Every page on virling.com also has a Markdown copy at its address plus .md, such
 - [WooCommerce order attribution says Unknown: why and fixes](https://virling.com/blog/woocommerce-order-attribution-unknown): why WooCommerce marks orders as Unknown, how to tell which cause you have, and how to keep the source on future orders.
 - [What is revenue attribution, and how does it work?](https://virling.com/blog/what-is-revenue-attribution): Revenue attribution joins each payment to the visits before it. The three parts, the models, and why some revenue stays Unattributed.
 - [Best marketing and revenue attribution tools for SaaS (2026)](https://virling.com/blog/best-revenue-attribution-tools): The best revenue attribution tool for a small SaaS reads payments from your billing provider and joins each to the visit before it. Virling is open source.
+- [Best ecommerce attribution tools for Shopify and WooCommerce](https://virling.com/blog/best-ecommerce-attribution-tools): The best ecommerce attribution tools for Shopify and WooCommerce stores: which read orders directly, what each costs, and what each cannot see.
 - [Why GA4 revenue doesn't match Stripe or Shopify](https://virling.com/blog/ga4-revenue-does-not-match-stripe): eight reasons GA4 and your payment provider disagree on revenue, how to check each one, and which number to trust.
 - [Why Shopify orders show up as Direct, and how to fix it](https://virling.com/blog/shopify-orders-show-as-direct): untagged emails, in-app browsers, other domains and long buying cycles push Shopify orders into Direct.
 - [Why is Direct your biggest traffic source? What it hides](https://virling.com/blog/why-is-direct-my-biggest-traffic-source): Direct is what is left when a visit has no referrer, UTM tag or known app; how to shrink it and credit sales with last non-direct.
@@ -267,6 +269,7 @@ Every page on virling.com also has a Markdown copy at its address plus .md, such
 - [Cookieless analytics and revenue: what you lose and keep](https://virling.com/blog/cookieless-analytics-and-revenue): Without cookies you can count visits and keep sessions, but payments can no longer be linked to a visit. What changes and when to use it.
 - [Which privacy-friendly analytics shows revenue per visitor?](https://virling.com/blog/privacy-friendly-analytics-revenue-per-visitor): Privacy-friendly analytics with revenue per visitor by channel and page: Virling stores no IP addresses, sets one first-party cookie and can run on your server.
 - [Self-hosted analytics: server size, cost and upkeep](https://virling.com/blog/self-hosted-analytics-what-it-takes): What self-hosted analytics needs: server size, setup time, backups and upgrades, with measured numbers and the questions to ask before you pick a tool.
+- [Self-hosted analytics tools compared: footprint, license and revenue tracking](https://virling.com/blog/self-hosted-analytics-tools): Self-hosted analytics tools compared side by side: what each needs to run, the server size its vendor names, its license, and whether it tracks revenue.
 - [Newsletter revenue tracking: see which issue brings sales](https://virling.com/blog/newsletter-revenue-tracking): Tag each newsletter issue with UTM parameters and see the payments every issue brought, instead of losing them to Direct.
 - [Organic search revenue tracking: which Google visits pay](https://virling.com/blog/organic-search-revenue-tracking): Search reports show clicks, not payments. How to credit each sale to the Google or Bing visit and landing page behind it, and why the keyword is missing.
 - [How to track Creem revenue by traffic source](https://virling.com/blog/track-creem-revenue-by-traffic-source): Creem knows who paid, not where they came from. Put the visitor ID in checkout metadata and catch it in a webhook so each payment joins the visit before it.
@@ -319,6 +322,9 @@ Every page on virling.com also has a Markdown copy at its address plus .md, such
 - [WooCommerce UTM tracking: where UTMs show on orders](https://virling.com/blog/woocommerce-utm-tracking): Where WooCommerce stores UTM parameters on an order, why they go missing, and how to see revenue per UTM campaign for your store.
 - [Quora revenue tracking: which answers bring paying customers](https://virling.com/blog/quora-revenue-tracking): Quora revenue tracking for SaaS and online stores: tag links in answers, Spaces and your profile, and see which answers bring paying customers, not just views.
 - [ChatGPT revenue tracking: which ChatGPT visits pay](https://virling.com/blog/chatgpt-revenue-tracking): How to track ChatGPT traffic and revenue: the chatgpt.com referrer, the utm_source=chatgpt.com tag, visits with no referrer, and how the payment is credited.
+- [What does utm_source=chatgpt.com mean? How to track it and when to keep it](https://virling.com/blog/utm-source-chatgpt-com): utm_source=chatgpt.com names ChatGPT as the source of a visit. What the tag proves, how GA4 and Virling read it, and when to keep or remove it.
+- [How to see ChatGPT traffic in GA4 (and what GA4 leaves out)](https://virling.com/blog/chatgpt-traffic-in-ga4): How to see ChatGPT traffic in GA4: the Traffic acquisition steps, the AI Assistant channel, a custom channel group regex, and what GA4 cannot tie to payments.
+- [Should you block GPTBot? What it changes and how to check](https://virling.com/blog/should-you-block-gptbot): Blocking GPTBot in robots.txt opts your pages out of OpenAI model training, not ChatGPT search. What each OpenAI crawler does and how to check before you decide.
 - [Build in public with a revenue dashboard: share revenue by channel](https://virling.com/blog/public-revenue-dashboard): How to share revenue publicly with Virling: a read-only dashboard of revenue by channel at /share/yourdomain.com, with a switch to hide the dollar amounts.
 - [Stripe Payment Link UTM tracking: see which source sold](https://virling.com/blog/stripe-payment-links-utm-tracking): Stripe Payment Links drop your UTM tags and the referrer. See what a Payment Link keeps, and how to track the source of every Payment Link sale with no code.
 - [Creem UTM tracking: which channel brought each payment](https://virling.com/blog/creem-utm-tracking): How to see which channel brought each Creem payment: create the checkout on your server with virling_vid in metadata, and Virling reads it from the webhook.

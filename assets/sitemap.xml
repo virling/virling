@@ -331,6 +331,7 @@
   <url><loc>https://virling.com/vs/fathom</loc></url>
   <url><loc>https://virling.com/vs/mixpanel</loc></url>
   <url><loc>https://virling.com/vs/triple-whale</loc></url>
+  <url><loc>https://virling.com/vs/ruler-analytics</loc></url>
   <url><loc>https://virling.com/about</loc></url>
   <url><loc>https://virling.com/privacy</loc></url>
   <url><loc>https://virling.com/terms</loc></url>
@@ -451,4 +452,9 @@
   <url><loc>https://virling.com/tools/ga4-channel-group-checker</loc></url>
   <url><loc>https://virling.com/tools/poas-calculator</loc></url>
   <url><loc>https://virling.com/what-we-dont-do</loc></url>
+  <url><loc>https://virling.com/blog/utm-source-chatgpt-com</loc></url>
+  <url><loc>https://virling.com/blog/chatgpt-traffic-in-ga4</loc></url>
+  <url><loc>https://virling.com/blog/should-you-block-gptbot</loc></url>
+  <url><loc>https://virling.com/blog/self-hosted-analytics-tools</loc></url>
+  <url><loc>https://virling.com/blog/best-ecommerce-attribution-tools</loc></url>
 </urlset>

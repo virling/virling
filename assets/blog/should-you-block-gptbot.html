@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Should you block GPTBot? What it changes and how to check</title>
+<meta name="description" content="Blocking GPTBot in robots.txt opts your pages out of OpenAI model training, not ChatGPT search. What each OpenAI crawler does and how to check before you decide.">
+<link rel="canonical" href="https://virling.com/blog/should-you-block-gptbot">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Virling">
+<meta property="og:url" content="https://virling.com/blog/should-you-block-gptbot">
+<meta property="og:title" content="Should you block GPTBot? What it changes and how to check">
+<meta property="og:description" content="Blocking GPTBot in robots.txt opts your pages out of OpenAI model training, not ChatGPT search. What each OpenAI crawler does and how to check before you decide.">
+<meta property="og:image" content="https://virling.com/assets/art/og-share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://virling.com/#org","name":"Virling","alternateName":"Virling revenue analytics","url":"https://virling.com/","logo":"https://virling.com/favicon.svg","description":"Virling is open-source revenue attribution software. It joins each website visit to the payment that followed, so businesses see which marketing channels bring paying customers.","parentOrganization":{"@type":"Organization","name":"Stacklance Infotech LLP"},"founder":[{"@type":"Person","@id":"https://virling.com/#devendra","name":"Devendra Variya","jobTitle":"Co-founder","sameAs":["https://x.com/whodeven"]},{"@type":"Person","@id":"https://virling.com/#rahul","name":"Rahul","jobTitle":"Co-founder","sameAs":["https://x.com/rahulbhatix"]}],"sameAs":["https://github.com/virling","https://github.com/virling/virling","https://www.npmjs.com/package/virling","https://docs.virling.com/"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Virling","item":"https://virling.com/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://virling.com/blog"},{"@type":"ListItem","position":3,"name":"Should you block GPTBot? What it changes and how to check","item":"https://virling.com/blog/should-you-block-gptbot"}]},{"@type":"BlogPosting","headline":"Should you block GPTBot? What it changes and how to check","description":"Blocking GPTBot in robots.txt opts your pages out of OpenAI model training, not ChatGPT search. What each OpenAI crawler does and how to check before you decide.","datePublished":"2026-12-08","dateModified":"2026-12-08","author":{"@type":"Person","name":"Devendra Variya","url":"https://x.com/whodeven","jobTitle":"Co-founder","worksFor":{"@id":"https://virling.com/#org"}},"publisher":{"@type":"Organization","@id":"https://virling.com/#org"},"image":"https://virling.com/assets/art/og-share.jpg","mainEntityOfPage":"https://virling.com/blog/should-you-block-gptbot"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Should I block GPTBot?","acceptedAnswer":{"@type":"Answer","text":"Block it if you do not want your content used to train OpenAI's models. OpenAI says GPTBot and OAI-SearchBot are separate settings, so blocking GPTBot does not take you out of ChatGPT search."}},{"@type":"Question","name":"Does blocking GPTBot remove my site from ChatGPT?","acceptedAnswer":{"@type":"Answer","text":"Not from ChatGPT search. That is controlled by OAI-SearchBot. OpenAI says a site that blocks OAI-SearchBot is not shown in ChatGPT search answers, though it can still appear as a navigational link."}},{"@type":"Question","name":"What is the difference between GPTBot and OAI-SearchBot?","acceptedAnswer":{"@type":"Answer","text":"GPTBot crawls content that may be used to train OpenAI's foundation models. OAI-SearchBot finds pages to show in ChatGPT's search features. Each obeys its own robots.txt group."}},{"@type":"Question","name":"Does ChatGPT-User follow robots.txt?","acceptedAnswer":{"@type":"Answer","text":"OpenAI says ChatGPT-User visits a page because a user asked, and that robots.txt rules may not apply to it. It is not used for automatic crawling."}},{"@type":"Question","name":"How do I know GPTBot is really GPTBot?","acceptedAnswer":{"@type":"Answer","text":"Check the request's IP address against the list OpenAI publishes at openai.com/gptbot.json. Anyone can send a GPTBot user agent."}},{"@type":"Question","name":"How do I see which pages GPTBot reads?","acceptedAnswer":{"@type":"Answer","text":"Look in your server log, or paste it into an AI crawler log analyzer. Virling's AI card shows pages read per AI company next to the revenue its assistant sent, once you forward crawler requests from your server."}}]}]}</script>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script defer src="https://app.virling.com/v.js" data-site="virling.com" data-respect-gpc></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="#0E1116"/><circle cx="13.3" cy="19" r="3.4" fill="#0E1116"/><circle cx="18.6" cy="29" r="3.4" fill="#0E1116"/><path d="M24 39 L40 8" stroke="#0E1116" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a>
+    <span class="grow"></span>
+    <a class="lk" href="/pricing">Pricing</a>
+    <a class="lk" href="/self-host">Self-host</a>
+    <a class="lk" href="/demo">Demo</a>
+    <a class="lk" href="/changelog">Changelog</a>
+    <a class="lk" href="/agency">Agencies</a>
+    <a class="lk" href="https://github.com/virling/virling" data-goal="github_click"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="#4B515C"/></svg>GitHub</a>
+    <a class="btn sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a>
+  </header>
+</div>
+
+<main>
+  <section class="hero"><div class="wrap">
+    <div class="txt sub-hero">
+      <span class="kicker">blog / 2026-12-08</span>
+      <h1>Should you block GPTBot?</h1>
+    </div>
+  </div></section>
+  <section class="band"><div class="wrap"><div class="txt post">
+<p class="fine-note">By <a href="https://x.com/whodeven">Devendra Variya</a>, co-founder of Virling. Published 2026-12-08.</p>
+<p class="p"><b>Blocking GPTBot</b> in <code>robots.txt</code> tells OpenAI that your pages should not be used to train its generative AI foundation models. It is a separate switch from <b>OAI-SearchBot</b>, which decides whether your pages can appear in ChatGPT search answers. OpenAI says each setting is independent, so you can block GPTBot and still allow OAI-SearchBot. Block GPTBot if you do not want your content used for training. Before you touch OAI-SearchBot, check what each crawler reads and what the visitors it leads to are worth.</p>
+<h2>OpenAI&rsquo;s crawlers and what robots.txt does to each</h2>
+<table class="cmp"><thead><tr><th>User agent</th><th>What OpenAI uses it for</th><th>What a Disallow does</th></tr></thead><tbody><tr><th scope="row">GPTBot</th><td>Crawling content that may be used to train its generative AI foundation models</td><td>Says your content should not be used for that training</td></tr><tr><th scope="row">OAI-SearchBot</th><td>Showing websites in ChatGPT&rsquo;s search features</td><td>Your site is not shown in ChatGPT search answers, though it can still appear as a navigational link. OpenAI says the change can take about 24 hours</td></tr><tr><th scope="row">ChatGPT-User</th><td>Visiting a page when a user asks ChatGPT or a custom GPT something; not automatic crawling</td><td>OpenAI says robots.txt rules may not apply, because a user started the request</td></tr><tr><th scope="row">OAI-AdsBot</th><td>Checking landing pages submitted as ads on ChatGPT</td><td>Visits only pages submitted as ads. OpenAI says its data is not used to train foundation models</td></tr></tbody></table>
+<p class="p">If you allow both GPTBot and OAI-SearchBot, OpenAI may use one crawl for both. Source: OpenAI, <a href="https://developers.openai.com/api/docs/bots">Overview of OpenAI crawlers</a>, read on 8 December 2026.</p>
+<h2>What blocking GPTBot changes, and what it does not</h2>
+<ul class="post-list"><li><b>It changes training.</b> That is the one thing OpenAI ties to GPTBot.</li><li><b>It does not remove you from ChatGPT search.</b> That is OAI-SearchBot&rsquo;s setting, not GPTBot&rsquo;s.</li><li><b>It does not stop people clicking links to you.</b> A link in an answer is still a link. Visits from it still arrive with chatgpt.com as the referrer or with <code>utm_source=chatgpt.com</code>; see <a href="/blog/utm-source-chatgpt-com">what that tag means</a>.</li><li><b>It is a request, not a lock.</b> <code>robots.txt</code> asks a crawler to stay away. A bot that ignores it, or one that pretends to be GPTBot, is not stopped by it.</li></ul>
+<h2>A decision in three questions</h2>
+<ol class="post-list"><li><b>Do you mind your pages being used to train models?</b> If yes, block GPTBot. It has no link to ChatGPT search in OpenAI&rsquo;s docs, so this is the cheap decision.</li><li><b>Do people who arrive from ChatGPT pay you?</b> If they do, keep OAI-SearchBot allowed. Blocking it takes you out of the answers that send them.</li><li><b>Is a crawler costing you real server load?</b> Then block or rate-limit it at the server, and check its address against OpenAI&rsquo;s published IP list first, so you act on the real bot.</li></ol>
+<h2>The robots.txt lines</h2>
+<p class="p">Block training, keep ChatGPT search:</p>
+<pre>User-agent: GPTBot
+Disallow: /
+
+User-agent: OAI-SearchBot
+Allow: /</pre>
+<p class="p">Block one folder from training only:</p>
+<pre>User-agent: GPTBot
+Disallow: /drafts/</pre>
+<p class="p">The <a href="/tools/ai-robots-txt-generator">robots.txt generator for AI crawlers</a> writes the file for OpenAI&rsquo;s bots and the other AI companies&rsquo; bots at once. To check a file you already have, paste it into the <a href="/tools/ai-crawler-checker">AI crawler checker</a>, which shows which AI crawlers it lets in.</p>
+<h2>Blocking at the server</h2>
+<p class="p">To refuse requests instead of asking, match the user agent in your web server. In nginx, inside the <code>server</code> block:</p>
+<pre>if ($http_user_agent ~* "GPTBot") {
+    return 403;
+}</pre>
+<p class="p">A user agent is only a claim. OpenAI publishes the addresses GPTBot uses at <a href="https://openai.com/gptbot.json">openai.com/gptbot.json</a>, and OAI-SearchBot&rsquo;s at <a href="https://openai.com/searchbot.json">openai.com/searchbot.json</a>. Check a request against them before you trust or block it by name.</p>
+<h2>Check what each crawler reads before you decide</h2>
+<p class="p">Most crawlers do not run JavaScript, so a normal analytics script never sees them. Three ways to see them:</p>
+<ul class="post-list"><li><b>Your server log.</b> Paste lines into the <a href="/tools/ai-crawler-log-analyzer">AI crawler log analyzer</a> to count fetches per bot and page.</li><li><b>Virling&rsquo;s AI card.</b> It has one row per AI company, with the pages its crawlers read next to the visitors and revenue its assistant sent. Out of the box it counts only crawlers that run the script; forward crawler requests from your server to count every fetch, as in <a href="https://docs.virling.com/track/ai-crawlers">AI crawlers</a>.</li><li><b>Before and after.</b> Change <code>robots.txt</code>, wait a few weeks, and compare the pages read and the revenue from each assistant. If search and answer bots keep reading and ChatGPT visitors keep paying, the block cost you nothing.</li></ul>
+<p class="p">For the revenue side, <a href="/blog/chatgpt-revenue-tracking">ChatGPT revenue tracking</a> shows how to join each ChatGPT visit to the payment after it.</p>
+<p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo">See the demo</a></p>
+<h2>Frequently asked questions</h2>
+<h3>Should I block GPTBot?</h3><p class="p">Block it if you do not want your content used to train OpenAI's models. OpenAI says GPTBot and OAI-SearchBot are separate settings, so blocking GPTBot does not take you out of ChatGPT search.</p>
+<h3>Does blocking GPTBot remove my site from ChatGPT?</h3><p class="p">Not from ChatGPT search. That is controlled by OAI-SearchBot. OpenAI says a site that blocks OAI-SearchBot is not shown in ChatGPT search answers, though it can still appear as a navigational link.</p>
+<h3>What is the difference between GPTBot and OAI-SearchBot?</h3><p class="p">GPTBot crawls content that may be used to train OpenAI's foundation models. OAI-SearchBot finds pages to show in ChatGPT's search features. Each obeys its own robots.txt group.</p>
+<h3>Does ChatGPT-User follow robots.txt?</h3><p class="p">OpenAI says ChatGPT-User visits a page because a user asked, and that robots.txt rules may not apply to it. It is not used for automatic crawling.</p>
+<h3>How do I know GPTBot is really GPTBot?</h3><p class="p">Check the request's IP address against the list OpenAI publishes at openai.com/gptbot.json. Anyone can send a GPTBot user agent.</p>
+<h3>How do I see which pages GPTBot reads?</h3><p class="p">Look in your server log, or paste it into an AI crawler log analyzer. Virling's AI card shows pages read per AI company next to the revenue its assistant sent, once you forward crawler requests from your server.</p>
+  </div></div></section>
+  <section class="band alt"><div class="wrap"><div class="txt post tool-cta">
+<h2>See what AI crawlers read and what AI visitors pay</h2>
+<p class="p">Virling is open source under AGPL. Self-host it free, or use the hosted version with a 14-day free trial. It connects to Stripe, Paddle, Shopify, WooCommerce, Polar, LemonSqueezy, Dodo, Creem and RevenueCat.</p>
+<p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo">See the demo</a></p>
+  </div></div></section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <div class="foot-grid">
+    <div class="foot-brand"><a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="#0E1116"/><circle cx="13.3" cy="19" r="3.4" fill="#0E1116"/><circle cx="18.6" cy="29" r="3.4" fill="#0E1116"/><path d="M24 39 L40 8" stroke="#0E1116" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a><p>See the post, search or AI answer behind every payment. Open source: self-host it, or let us host it.</p><a class="btn sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a></div>
+    <nav aria-label="Product"><b>Product</b><a href="/#how">How it works</a><a href="/pricing">Pricing</a><a href="/demo">Demo</a><a href="/integrations">Integrations</a><a href="/vs">Compare</a><a href="/tools">Free tools</a><a href="/what-we-dont-do">What we don&rsquo;t do</a><a href="/changelog">Changelog</a></nav>
+    <nav aria-label="Run it"><b>Run it</b><a href="/self-host">Self-host</a><a href="https://docs.virling.com">Docs</a><a href="https://github.com/virling/virling" data-goal="github_click">GitHub</a><a href="/agency" data-goal="agency_click">Agencies</a></nav>
+    <nav aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/blog">Blog</a><a href="mailto:hello@virling.com">Contact</a></nav>
+    <nav aria-label="npm packages"><b>npm packages</b><a href="https://www.npmjs.com/package/virling">virling</a><a href="https://www.npmjs.com/package/@virling/agentmem">agentmem</a><a href="https://www.npmjs.com/package/@virling/ccdoctor">ccdoctor</a><a href="https://www.npmjs.com/package/@virling/ciwhy">ciwhy</a><a href="https://www.npmjs.com/package/@virling/npmship">npmship</a><a href="https://www.npmjs.com/package/@virling/subagents">subagents</a></nav>
+  </div>
+  <div class="fine"><span>&copy; 2026 Stacklance Infotech LLP. Open source under AGPLv3.</span><span class="legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></span></div>
+</div></footer>
+<script defer src="/assets/site.js"></script>
+</body>
+</html>

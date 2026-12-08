@@ -156,6 +156,30 @@ Yes. Virling is one binary with embedded storage. Run it with Docker or a releas
 
 Send a goal such as trial_started when the trial begins, so each trial has a channel. For card-up-front trials on Stripe, Polar and Dodo Payments, Virling records the trial start and credits the first charge to the visits before the trial. Divide paying customers by trials for each channel. Guide: https://virling.com/blog/trial-to-paid-conversion-by-traffic-source
 
+### What does utm_source=chatgpt.com mean?
+
+It is a UTM tag that names chatgpt.com, the address of ChatGPT, as the source of a visit, so analytics tools show the visit as coming from ChatGPT. The tag is text in the URL and a copied link keeps it, so check the referrer too. Virling reads the referrer first and uses the tag when the referrer is missing. Guide: https://virling.com/blog/utm-source-chatgpt-com
+
+### How do I see ChatGPT traffic in GA4?
+
+Open Reports, Acquisition, Traffic acquisition, change the first column to Session source / medium and search for chatgpt. GA4's default channel group also has an AI Assistant channel, which Google says excludes AI Overviews and AI Mode. GA4 shows revenue only from purchase events you send; Virling reads payments from the provider and joins each one to the visit. Guide: https://virling.com/blog/chatgpt-traffic-in-ga4
+
+### Should I block GPTBot?
+
+Block it if you do not want your pages used to train OpenAI's models. OpenAI says GPTBot and OAI-SearchBot are independent settings, so blocking GPTBot does not remove you from ChatGPT search. Virling's AI card shows the pages each AI company's crawlers read next to the revenue its assistant sent. Guide: https://virling.com/blog/should-you-block-gptbot
+
+### Which self-hosted analytics tools track revenue?
+
+Umami and Matomo sum purchase values your site sends; Plausible Community Edition does not include ecommerce revenue goals. Virling reads payments from nine providers on your own server and runs as one binary with embedded storage, measured at 1 vCPU and 1 GB of RAM for 100,000 pageviews a month. Comparison: https://virling.com/blog/self-hosted-analytics-tools
+
+### What is the best ecommerce attribution tool for Shopify and WooCommerce?
+
+One that reads orders from the store, counts refunds and keeps subscription renewals on the first channel. Virling reads Shopify and WooCommerce orders with a read-only key, is open source and costs $9 a month hosted or nothing self-hosted. Comparison with prices checked on each vendor's site: https://virling.com/blog/best-ecommerce-attribution-tools
+
+### How does Virling compare with Ruler Analytics?
+
+Ruler Analytics attributes leads, calls, forms and CRM deals, with indicative prices from $267 a month. Virling reads payments from Stripe, Paddle, Shopify, WooCommerce and five more providers and joins each one to the visit before it, open source, from $9 a month hosted. Comparison: https://virling.com/vs/ruler-analytics
+
 ### Does Virling need a cookie banner?
 
 That depends on your jurisdiction. In cookieless mode Virling sets no cookie, but payments can then not be linked to visits.
