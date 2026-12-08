@@ -68,3 +68,21 @@ All files of one kind in the folder are read together. Put two exports in one fo
 - **`Imported 0 daily rows for example.com.`** Every day in the export is on or after the first day Virling tracked, so none were kept. Export a range that ends the day before you added the Virling script.
 
 Uploading an export in site settings is <span class="na">Not available yet</span>.
+
+## Common questions
+
+### Does the import bring in revenue, goals or campaigns?
+
+No. Plausible exports no payment data, and Virling skips the goals file and the campaign columns. Revenue, goals and campaigns come from tracked visits only.
+
+### How far back can I import?
+
+As far back as your export goes. Every day before Virling's first tracked event is kept.
+
+### Will any day be counted twice?
+
+No. Days from the first tracked event onward come from tracked visits only, and each run replaces the earlier import.
+
+### Why do my channel numbers differ from Plausible?
+
+Virling groups sources with its own [channel rules](../attribution/channels.md), from the UTM medium and source and the referrer's host. A source Plausible puts in one channel can land in another.
