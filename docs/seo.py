@@ -82,4 +82,6 @@ print(f"{len(urls)} pages in sitemap.xml")
 # Relative links followed from a wrong URL nest real paths under junk prefixes; send them home.
 deep = [r.split()[0] for r in redirects]
 splats = [f"/*{src} /{src[1:-5].removesuffix('index')} 301" for src in sorted(deep, key=lambda x: -x.count("/"))]
+sections = sorted({d.parent.name for d in (book.parent / "src").glob("*/*.md")} - {d.parent.name for d in (book.parent / "src").glob("*/index.md")})
+redirects += [f"/{d}{end} / 301" for d in sections for end in ("/", "/index.html")]
 (book / "_redirects").write_text("\n".join(redirects + splats) + "\n")
