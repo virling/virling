@@ -4,6 +4,1446 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.0] - 2026-12-08
+
+### Added
+
+- Add WooCommerce payment provider
+- Add free browser tools: UTM builder, ROI calculator, AI crawler checker
+- Add the npx virling wrapper package
+- Add Shopify payment provider
+- Add FAQs to two blog posts
+- Add internal links to two blog posts
+- Add integration pages for Paddle, Shopify, WooCommerce, Creem and RevenueCat
+- Add social tags, structured data and llms.txt to docs
+- Add cohort payback curve by channel to retention
+- Add Framer, Webflow and Tag Manager install guides
+- Add a Money pages tab ranking pages buyers read
+- Add lastmod dates to the site sitemap
+- Add pricing, integrations, compare and tools to llms.txt
+- Add SoftwareApplication offers to the pricing page
+- Add branded 404 and 500 pages to virling.com
+- Add a 1 vCPU, 1 GB load test
+- Add channel verdicts to the Claude plugin skill (#644)
+- Add a comparison post on revenue attribution tools
+- Add a post on why GA4 revenue differs from Stripe
+- Add a post on why Shopify orders show as Direct
+- Add a Shopify section and RPV answer to revenue per visitor
+- Add partner links with a read-only report per partner (#647)
+- Add the Open Source Alternatives badge to the README (#657)
+- Add share cards for revenue by channel (#656)
+- Add founders and sameAs links to site JSON-LD (#663)
+- Add Matomo, Fathom, Mixpanel and Triple Whale comparisons (#664)
+- Add AppSumo lifetime plans with OAuth redemption (#666)
+- Add four posts on revenue attribution, tools, Reddit, trials (#677)
+- Add post: why Direct is the biggest traffic source (#680)
+- Add post: which blog posts bring paying customers (#682)
+- Add post: track Paddle revenue by traffic source (#690)
+- Add post: keep the source through cross-domain checkout
+- Add a payment fee calculator
+- Add post: track LemonSqueezy revenue by traffic source (#702)
+- Add who-builds-it entity facts to llms-full.txt (#705)
+- Add SoftwareApplication schema to vs pages (#708)
+- Add post: track Shopify revenue by traffic source (#709)
+- Add official profile links to llms.txt (#710)
+- Add frame, sniffing, referrer and HSTS headers to app pages
+- Add ecommerce attribution section to tools guide
+- Add post: track Polar revenue by traffic source (#722)
+- Add Direct traffic post to sitemap (#720)
+- Add post: track RevenueCat revenue by traffic source
+- Add post: track Creem revenue by traffic source
+- Add post: track Dodo Payments revenue by traffic source
+- Add post: track WooCommerce revenue by traffic source
+- Add post: organic search revenue tracking
+- Add post: newsletter revenue tracking
+- Add ClaudeBot and GPTBot detection section to docs
+- Add query-matched intros and related links to tool pages
+- Add SaaS revenue attribution use-case page
+- Add full Caddy, nginx and Traefik reverse proxy configs
+- Add CAC payback period calculator tool
+- Add ecommerce revenue attribution use-case page
+- Add LTV to CAC ratio calculator by channel
+- Add who-it-is-for section to homepage
+- Add LinkedIn revenue tracking blog post
+- Add YouTube revenue tracking blog post
+- Add Product Hunt launch revenue blog post
+- Add X (Twitter) revenue tracking blog post
+- Add Wix, Squarespace, Ghost, Nuxt and SvelteKit guides
+- Add checkout visitor ID snippet generator tool
+- Add code samples and server-side section to Stripe, Paddle guides
+- Add signup block at the end of every blog post
+- Add ROAS and break-even ROAS calculator tool
+- Add churn rate calculator tool page
+- Add UTM naming convention template tool
+- Add a signup call to action under each tool result
+- Add UTM checker tool page
+- Add attribution model calculator tool
+- Add missing main tag to attribution calculator
+- Add conversion rate calculator by channel
+- Add Hacker News launch revenue blog post
+- Add Instagram revenue tracking blog post
+- Add podcast revenue tracking blog post
+- Add affiliate revenue tracking blog post
+- Add agency setup guide to the docs
+- Add Pinterest revenue tracking blog post
+- Add influencer sales tracking blog post
+- Add cold email revenue tracking blog post
+- Add community revenue tracking blog post
+- Add QR code sales tracking blog post
+- Add webinar revenue tracking blog post
+- Add average order value calculator tool
+- Add MRR and ARR calculator tool
+- Add customer acquisition cost calculator tool
+- Add ecommerce store setup guide to docs
+- Add client marketing report template page
+- Add client report template to sitemap and llms.txt (#832)
+- Add in-body links to first-touch vs last-touch post
+- Add in-body links to cookieless and self-hosted posts
+- Add Facebook revenue tracking blog post
+- Add net revenue retention calculator
+- Add email marketing revenue tracking post for stores
+- Add traffic source checker tool
+- Add blog post on measuring software directory revenue
+- Add post on whether free tools bring paying customers
+- Add marketing budget allocation calculator tool
+- Add Shopify fee calculator tool
+- Add docs setup guide for SaaS products
+- Add GitHub revenue tracking blog post
+- Add dark social traffic blog post
+- Add SMS marketing revenue tracking blog post
+- Add attribution window blog post
+- Add Stripe Checkout UTM parameters blog post
+- Add break-even CPA calculator tool
+- Add Shopify UTM tracking blog post
+- Add repeat purchase rate calculator tool
+- Add guest post revenue tracking blog post
+- Add ARPU calculator tool
+- Add setup steps, free templates and proof to agency page
+- Add AI revenue questions page
+- Add marketing channel scorecard template
+- Add WooCommerce UTM tracking blog post
+- Add Quora revenue tracking blog post
+- Add ChatGPT revenue tracking blog post
+- Add public revenue dashboard blog post
+- Add LTV calculator tool page
+- Add marketing ROI calculator by channel
+- Add email subscriber value calculator
+- Add SaaS quick ratio calculator
+- Add test your setup guide to the docs
+- Add Stripe Payment Links UTM tracking post
+- Add in-body links to UTM parameters post
+- Add in-body links to Shopify Direct and Woo Unknown posts
+- Add Paddle checkout UTM parameters blog post
+- Add LemonSqueezy UTM tracking blog post
+- Add Perplexity referral traffic blog post
+- Add sponsorship revenue tracking blog post
+- Add referral program revenue tracking blog post
+- Add Bluesky revenue tracking blog post
+- Add Gemini revenue tracking blog post
+- Add influencer ROI calculator tool
+- Add affiliate commission calculator tool
+- Add lead value calculator tool
+- Add product launch tracking checklist
+- Add customer retention rate calculator tool
+- Add trial to paid conversion rate calculator tool
+- Add dev.to and Medium revenue tracking blog post
+- Add Microsoft Copilot revenue tracking blog post
+- Add WhatsApp revenue tracking blog post
+- Add discount code attribution blog post
+- Add how did you hear about us survey template
+- Add Start free link to the docs header
+- Add MER calculator tool
+- Add contribution margin per order calculator
+- Add A/B test calculator with revenue per visitor
+- Add Polar UTM tracking blog post
+- Add React, Remix, Gatsby, Laravel and Rails install docs
+- Add Claude revenue tracking blog post
+- Add Indie Hackers revenue tracking blog post
+- Add Threads revenue tracking blog post
+- Add Dodo Payments UTM tracking blog post
+- Add RevenueCat web paywall attribution blog post
+- Add digital products use-case page
+- Add how to prove marketing ROI to clients blog post
+- Add Creem UTM tracking blog post
+- Add DeepSeek revenue tracking blog post
+- Add multi-touch attribution blog post
+- Add UTM parameters lost after redirect blog post
+- Add MRR by acquisition channel blog post
+- Add iOS Link Tracking Protection and UTM blog post
+- Add Framer revenue tracking blog post
+- Add cart abandonment rate calculator
+- Add revenue growth rate calculator
+- Add annual plan discount calculator
+- Add SaaS magic number calculator
+- Add Grok revenue tracking blog post
+- Add Rule of 40 calculator tool page
+- Add investor update template tool page
+- Add burn multiple calculator tool page
+- Add mobile app setup guide to docs
+- Add proof strip with load test facts to homepage
+- Add Webflow revenue tracking blog post
+- Add Next.js Stripe Checkout UTM tracking post
+- Add Carrd revenue tracking blog post
+- Add AI-built app Stripe revenue tracking post
+- Add Black Friday revenue tracking blog post
+- Add mobile apps revenue attribution use-case page
+- Add Bubble revenue tracking blog post
+- Add browser extensions revenue attribution page
+- Add Squarespace revenue tracking blog post
+- Add Wix revenue tracking blog post
+- Add developer tools use-case page
+- Add SEO ROI calculator tool
+- Add discount break-even calculator tool
+- Add no-code site guide to docs
+- Add Substack revenue tracking blog post
+- Add Google AI Overviews revenue tracking blog post
+- Add Discord revenue tracking blog post
+- Add WordPress revenue tracking blog post
+- Add Laravel Stripe UTM tracking blog post
+- Add online courses use-case page
+- Add AI apps use-case page
+- Add refund rate calculator tool page
+- Add funnel conversion calculator tool page
+- Add signup button under homepage who-it-is-for cards
+- Add docs guide for tracking a launch
+- Add merchant of record fee calculator tool
+- Add ARR calculator tool
+- Add CPM calculator tool
+- Add Snapchat revenue tracking blog post
+- Add Twitch revenue tracking blog post
+- Add Bing revenue tracking blog post
+- Add event revenue tracking blog post
+- Add CAC by channel blog post
+- Add LTV by acquisition channel blog post
+- Add content marketing ROI blog post
+- Add membership sites and paid communities use-case page
+- Add gross revenue retention calculator tool
+- Add price increase calculator tool
+- Add plugin and theme sellers use-case page
+- Add social media UTM link generator tool
+- Add guide for asking AI assistants which channel pays
+- Add Rails Stripe UTM tracking blog post
+- Add Django Stripe UTM tracking blog post
+- Add subscription renewal attribution blog post
+- Add marketing year in review blog post
+- Add lead magnet revenue tracking blog post
+- Add coaching and consulting use-case page
+- Add privacy search revenue tracking blog post
+- Add cohort retention template by channel tool page
+- Add Google Discover revenue tracking blog post
+- Add Google Shopping free listings revenue tracking post
+- Add revenue by country blog post
+- Add Stripe invoice attribution blog post
+- Add website traffic value calculator tool
+- Add free shipping threshold calculator tool
+- Add newsletter sponsorship ROI calculator tool
+- Add referral program ROI calculator tool
+- Add Shopify use-case page for agencies
+- Add Stripe use-case page for SaaS
+- Add Paddle use-case page for SaaS
+- Add blog post on app marketplace listing revenue
+- Add blog post on Ghost paid member revenue tracking
+- Add blog post on docs revenue tracking
+- Add blog post on comparison page revenue tracking
+- Add blog post on programmatic SEO revenue tracking
+- Add blog post on Mastodon revenue tracking
+- Add blog post on Meta AI revenue tracking
+- Add SaaS valuation calculator tool
+- Add podcast sponsorship ROI calculator tool
+- Add docs page on page caching and CDNs
+- Add Stripe attribution for agencies use-case page
+- Add LemonSqueezy for SaaS use-case page
+- Add Polar for SaaS use-case page
+- Add Dodo Payments for SaaS use-case page
+- Add Creem for SaaS use-case page
+- Add push notification revenue tracking post
+- Add MRR goal calculator tool
+- Add B2B SaaS attribution blog post
+- Add Shopify attribution app checklist blog post
+- Add Express Stripe UTM tracking blog post
+- Add Google Tag Manager revenue tracking blog post
+- Add press coverage revenue tracking blog post
+- Add revenue run rate calculator tool
+- Add chargeback rate calculator tool
+- Add failed payment recovery calculator tool
+- Add store revenue goal calculator tool
+- Add Le Chat revenue tracking blog post
+- Add bulk UTM builder tool
+- Add Stack Overflow revenue tracking blog post
+- Add Stripe ecommerce use-case page
+- Add SvelteKit Stripe UTM tracking blog post
+- Add Nuxt Stripe UTM tracking blog post
+- Add Flask Stripe UTM tracking blog post
+- Add npm and package registry revenue tracking post
+- Add buyer setup questions to the docs FAQ
+- Add link in bio revenue tracking blog post
+- Add Google Business Profile revenue tracking post
+- Add Astro Stripe UTM tracking blog post
+- Add FastAPI Stripe UTM tracking blog post
+- Add Remix Stripe UTM tracking blog post
+- Add direct mail revenue tracking blog post
+- Add gross margin calculator tool
+- Add CPC calculator tool with revenue per click
+- Add Stripe pricing table UTM tracking post
+- Add Go Stripe UTM tracking blog post
+- Add cross-device attribution blog post
+- Add cost per lead calculator tool
+- Add EPC calculator tool
+- Add sales cycle length calculator tool
+- Add Polar for developer tools use-case page
+- Add LemonSqueezy for digital products use-case page
+- Add docs guide for sales-led B2B SaaS with invoices
+- Add listing round 19 pages to sitemap, indexes, llms
+- Add Supabase and Stripe UTM tracking blog post
+- Add Cloudflare Workers and Stripe UTM tracking blog post
+- Add ASP.NET Core and Stripe UTM tracking blog post
+- Add Paddle desktop apps use-case page
+- Add Creem for AI apps use-case page
+- Add MRR waterfall calculator tool
+- Add net revenue calculator tool
+- Add Dodo Payments digital products use-case page
+- Add revenue attribution setup generator tool
+- Add React Stripe UTM tracking blog post
+- Add word of mouth revenue tracking blog post
+- Add Spring Boot Stripe UTM tracking blog post
+- Add SaaS lifecycle email revenue tracking blog post
+- Add landing page revenue tracking blog post
+- Add WooCommerce Subscriptions use-case page
+- Add Polar for open source use-case page
+- Add SaaS revenue forecast calculator tool
+- Add merchant of record checkout setup guide
+- Add buyer paths, signup CTA and proof to demo page
+- Add build in public revenue update post template
+- Add NestJS Stripe UTM tracking blog post
+- Add Firebase Stripe UTM tracking blog post
+- Add Next.js Paddle UTM tracking blog post
+- Add Next.js Polar UTM tracking blog post
+- Add beehiiv revenue tracking blog post
+- Add Stripe for AI apps use-case page
+- Add Stripe for memberships use-case page
+- Add Paddle for AI apps use-case page
+- Add WooCommerce for digital products use-case page
+- Add Google Ads revenue tracking blog post (#1390)
+- Add Paddle fee calculator tool
+- Add LemonSqueezy fee calculator tool
+- Add Next.js LemonSqueezy UTM tracking blog post
+- Add Next.js Dodo Payments UTM tracking blog post
+- Add Mailchimp revenue tracking blog post
+- Add Kit revenue tracking blog post
+- Add YouTube sponsorship ROI calculator tool
+- Add Klaviyo revenue tracking blog post
+- Add docs guide for digital product creators
+- Add Creem digital products use-case page
+- Add revenue attribution audit checklist tool
+- Add Next.js Creem UTM tracking blog post
+- Add Dodo Payments for AI apps use-case page
+- Add Loops email revenue tracking blog post
+- Add Brevo revenue tracking blog post
+- Add Laravel Paddle UTM tracking blog post
+- Add App Store fee calculator tool
+- Add Laravel LemonSqueezy UTM tracking blog post
+- Add Dodo Payments fee calculator tool
+- Add Creem fee calculator tool
+- Add Polar for AI apps use-case page
+- Add LemonSqueezy for AI apps page
+- Add docs guide for browser extensions
+- Add Shopify subscriptions use-case page
+- Add RevenueCat for AI apps use-case page
+- Add Stripe for online courses use-case page
+- Add LemonSqueezy for plugins and themes use-case page
+- Add Polar fee calculator page
+- Add churn by acquisition channel blog post
+- Add Stripe for digital products use-case page
+- Add conversion rate by traffic source blog post
+- Add refund rate by traffic source blog post
+- Add Stripe for developer tools use-case page
+- Add profit by marketing channel blog post
+- Add troubleshooting by payment provider
+- Add Meta Ads revenue tracking blog post
+- Add URL cleaner tool that removes UTM tags and click IDs
+- Add LinkedIn Ads revenue tracking blog post
+- Add email marketing ROI calculator
+- Add Reddit Ads revenue tracking blog post
+- Add average order value by traffic source blog post
+- Add Stripe embedded checkout UTM tracking blog post
+- Add Stripe Elements UTM tracking blog post
+- Add coupon site revenue tracking blog post
+- Add Meta Ads vs Shopify orders blog post
+- Add Symfony Stripe UTM tracking blog post
+- Add retargeting revenue tracking blog post
+- Add Polar for digital products use-case page
+- Add self-reported attribution blog post
+- Add WooCommerce for online courses use-case page
+- Add Phoenix Stripe UTM tracking blog post
+- Add Microsoft Ads revenue tracking blog post
+- Add robots.txt generator for AI crawlers
+- Add llms.txt generator tool
+- Add QR code generator with UTM tags
+- Add WebApplication schema to two tools
+- Add five framework install sections to the docs
+- Add utm_content vs utm_term blog post
+- Add setup questions to four payment docs
+- Add Angular Stripe UTM tracking blog post
+- Add Vue Stripe UTM tracking blog post
+- Add Convex Stripe UTM tracking blog post
+- Add YouTube Ads revenue tracking blog post
+- Add social media ROI blog post
+- Add live chat revenue tracking blog post
+- Add Pinterest Ads revenue tracking blog post
+- Add Stripe for mobile apps use-case page
+- Add WooCommerce attribution plugin blog post
+- Add WooCommerce for memberships use-case page
+- Add startup runway calculator
+- Add ACV calculator tool
+- Add break-even point calculator
+- Add FAQ to self-host page
+- Add inbound links to new tools and use-case pages
+- Add setup questions to Stripe and Paddle docs
+- Add setup questions to Shopify, Woo and RevenueCat docs
+- Add Stripe client_reference_id blog post
+- Add Shopify Hydrogen UTM tracking blog post
+- Add gclid vs UTM tags blog post
+- Add do UTM parameters affect SEO blog post
+- Add utm_source vs utm_medium blog post
+- Add X Ads revenue tracking blog post
+- Add TikTok Ads revenue tracking blog post
+- Add model and window advice to the attribution docs
+- Add email signature tracking blog post
+- Add revenue by device blog post
+- Add revenue by campaign blog post
+- Add Quora Ads revenue tracking blog post
+- Add new vs returning customer revenue blog post
+- Add CTR calculator tool
+- Add markup calculator tool
+- Add Shopify digital products page
+- Add ecommerce attribution blog post
+- Add Paddle for developer tools use-case page
+- Add Stripe page for coaches and consultants
+- Add empty document.referrer blog post
+- Add Stripe page for browser extensions
+- Add bulk UTM parser tool
+- Add Until consent mode to cookieless post
+- Add worked example and per channel steps to time post
+- Add worked example and buyer steps to channel post
+- Add cause table and checklist to Direct traffic post
+- Add answers to Paddle, LemonSqueezy, RevenueCat pages
+- Add cause table and test steps to WooCommerce Unknown post
+- Add answers to Shopify and WooCommerce pages
+- Add answers to Polar, Creem and Dodo Payments pages
+- Add consent modes and questions to privacy docs
+- Add Docker checks, backup steps and questions to docs
+- Add hidden UTM form fields blog post
+- Add persist UTM parameters blog post
+- Add ad blockers and revenue blog post
+- Add cookie consent revenue tracking blog post
+- Add server-side revenue tracking blog post
+- Add Safari ITP attribution blog post
+- Add demo booking revenue tracking blog post
+- Add revenue attribution glossary blog post
+- Add test steps and first checks to Shopify Direct post
+- Add email matching and worked table to Shopify post
+- Add Stripe fee table and pricing formula to calculator
+- Add store and SaaS journeys to multi-touch post
+- Add worked example and monthly check to AI search post
+- Add test steps and worked table to Polar, LemonSqueezy posts
+- Add self-hosting checklists and hosted table to post
+- Add examples and tables to ROAS and conversion tools
+- Add second examples to retention and influencer tools
+- Add client call and handover steps to agency pages
+- Add buyer questions and setup to the SaaS page
+- Add mistake and channel tables to UTM and source checkers
+- Add report reading and unmatched causes to Stripe pages
+- Add common questions to renewals and currencies docs
+- Add Paddle to the late payment note in renewals
+- Add sales velocity calculator
+- Add checks and questions to the self-host docs
+- Add Shopify profit calculator tool page
+- Add matching order, test steps and table to Stripe post
+- Add event ROI calculator tool page
+- Add marketing attribution for startups post
+- Add SvelteKit Polar UTM tracking blog post
+- Add channel tables to RPV and AOV calculators
+- Add open-source marketing attribution post
+- Add test steps and mistakes to Dodo and Creem UTM posts
+- Add decision table and tests to checkout posts
+- Add example and troubleshooting to two setup posts
+- Add test steps, table and mistakes to Paddle posts
+- Add test steps and tables to Polar, LemonSqueezy posts
+- Add test order, table and answers to WooCommerce pages
+- Add setup table and report guide to digital product pages
+- Add fee table and plan break-even to Shopify fee tool
+- Add edge cases and channel views to MRR and churn tools
+- Add trials and renewals table to SaaS integration pages
+- Add crawler log analyzer tool page
+- Add Google Ads tracking template and UTM builder
+- Add two tool schemas and log analyzer links
+- Add checkout table, test steps and launch example
+- Add worked tables to GA4 and window posts
+- Add edge cases and channel views to NRR, GRR and ARR
+- Add Typeform UTM tracking blog post
+- Add worked programs to affiliate, referral, EPC tools
+- Add LinkedIn ads dynamic UTM parameters builder
+- Add Microsoft Ads tracking template and UTM builder
+- Add TikTok ads UTM parameters builder
+- Add next steps to lead value, CPL and cart tools
+- Add credits and assistant traffic to AI app pages
+- Add first week and channel examples to Polar and Creem pages
+- Add Shopify checkout extensibility tracking post
+- Add naming rules and samples to bulk UTM tools
+- Add Calendly UTM tracking post
+- Add test steps and mistakes to four Stripe posts
+- Add common price tables to four fee calculators
+- Add funnel walk-through and limits to mobile pages
+- Add buyer fit and switching to five comparison pages
+- Add rendering modes and test steps to four Stripe posts
+- Add buyer fit and switching to last five comparison pages
+- Add mid-post signup block to track revenue posts
+- Add mid-post signup block to social and channel posts
+- Add mid-post signup block to store and mismatch posts
+- Add webhook recipes and fix the event count in docs
+- Add decision tables to two pricing calculators
+- Add three journeys to the attribution calculator
+- Add tables and channel view to MER and CPA pages
+- Add mid-post signup block to report and concept posts
+- Add tables and real measurement to newsletter tools
+- Add channel tables and tag checks to UTM tools
+- Add tables and channel split to three goal tools
+- Add tables and limits to three founder calculators
+- Add worked tables and provider inputs to loss tools
+- Add link tables and examples to extension and plugin pages
+- Add tables, test orders and answers to store pages
+- Add test steps and renewals to Dodo and Paddle pages
+- Add Rails Paddle UTM tracking post
+- Add campaign example and fixes to Google Ads post
+- Add method tables and fixes to two Stripe UTM posts
+- Add Nuxt Polar UTM tracking blog post
+- Add weekly plans and examples to three attribution posts
+- Add influencer UTM link generator tool
+- Add Telegram revenue tracking blog post
+- Add mistake tables and test steps to four checkout posts
+- Add mistake tables and tests to four Stripe UTM posts
+- Add tracking tables and checks to four site builder posts
+- Add mid-post signup block to the last eight posts
+- Add blog post on the srsltid parameter
+- Add blog post on checkout.stripe.com referral traffic
+- Add blog post on gbraid, wbraid and gad_source
+- Add blog post on native ads revenue tracking
+- Add blog post on GA4 unassigned traffic revenue
+- Add blog post on MailerLite revenue tracking
+- Add Tally UTM tracking blog post
+- Add tables and price ceilings to ad calculators
+- Add tables and limits to margin and Rule of 40 tools
+- Add checkout tables and test steps to Paddle and Polar
+- Add tables and edge cases to three SaaS calculators
+- Add worked tables to break-even, runway and email ROI
+- Add incrementality calculator tool
+- Add worked tables to sponsorship and SEO ROI tools
+- Add examples and a mid-page CTA to two blog posts
+- Add MCP setup and fix tables to two AI setup posts
+- Add purchase tables and test orders to WooCommerce pages
+- Add order tables and test orders to store pages
+- Add incrementality testing blog post
+- Add checkout tables and test steps to three provider pages
+- Add React Paddle UTM tracking post
+- Add Django Paddle UTM tracking post
+- Add Cal.com UTM tracking post
+- Add link tables and examples to digital product pages
+- Add mistakes tables and test steps to three Next.js posts
+- Add checkout tables and checks to three builder posts
+- Add utm_id and newer UTM parameters blog post
+- Add Omnisend revenue tracking blog post
+- Add ActiveCampaign revenue tracking blog post
+- Add Laravel Polar UTM tracking blog post
+- Add Astro LemonSqueezy UTM tracking blog post
+- Add marketing mix modeling vs attribution blog post
+- Add path to purchase blog post (#2022)
+- Add expansion revenue by acquisition channel post
+- Add Stripe MRR calculator from a CSV export
+- Add mid-page signup block to five high-intent pages
+- Add Meta ads URL parameters builder tool
+- Add POAS calculator tool
+- Add GA4 default channel group checker tool
+- Add Paddle for digital products integration page
+- Add SvelteKit LemonSqueezy UTM tracking blog post
+- Add Remix Paddle UTM tracking blog post
+- Add TikTok revenue tracking blog post
+- Add WooCommerce use-case page for agencies
+- Add mid-page signup block to five integration pages
+- Add Customer.io revenue tracking blog post
+- Add Google AI Mode traffic tracking blog post
+- Add mid-page signup block to five more provider pages
+- Add mid-page signup block to store and agency pages
+- Add mid-page signup block to provider SaaS pages
+- Add mid-page signup block to four use-case pages
+- Add mid-page signup block to Stripe use-case pages
+- Add mid-page signup block to Paddle use-case pages
+- Add inbound links to three new blog posts
+- Add mid-page signup block to five store use-case pages
+- Add a Lemon Squeezy to Stripe Managed Payments migration post
+- Add the Claude Code plugin to the ask Claude post
+- Add a start here block by buyer type to the tools page
+- Add business paths and tool links to 404 page
+- Add fit section, limits and FAQ to what we don't do
+- Add worked examples to attribution and RPV posts
+- Add worked examples to B2B SaaS and trial-to-paid posts
+- Add worked examples to three store attribution posts
+- Add worked examples to content and search revenue posts
+- Add worked examples to store email revenue posts
+- Add worked examples to Meta and TikTok Ads posts
+- Add worked examples to LinkedIn and Microsoft Ads posts
+- Add worked examples to Stripe invoice and LinkedIn posts
+- Add worked examples to referral and lead magnet posts
+- Add example tables to landing and comparison page posts
+- Add example tables to podcast and sponsorship posts
+- Add example order tables to Shopify and WooCommerce UTM posts
+- Add worked examples to cold and lifecycle email posts
+- Add worked examples to YouTube and Pinterest Ads posts
+- Add worked examples to SMS and push notification posts
+- Add worked examples to Reddit and Quora Ads posts
+- Add worked examples to Mailchimp and Brevo posts
+- Add worked examples to Product Hunt and HN posts
+- Add worked examples to Instagram and X posts
+- Add worked examples to Bluesky and Threads posts
+- Add worked examples to Kit and Loops posts
+- Add worked examples to direct mail and QR code posts
+- Add worked examples to GitHub and Stack Overflow posts
+- Add worked examples to docs and npm posts
+- Add CAC payback by channel post
+- Add embeddable revenue by channel badge for public dashboards
+- Add filter bar with quick views and a filter popup
+- Add worked examples to dev.to and guest post posts
+- Add New view dialog with rules, live match and sharing
+- Add worked example tables to press and directory posts
+- Add worked examples to Claude and Perplexity posts
+- Add worked examples to Gemini and Copilot posts
+- Add worked example tables to free tool and pSEO posts
+- Add worked examples to Mastodon and Snapchat posts
+- Add sign out everywhere else to Account settings
+- Add worked examples to Twitch and WhatsApp posts
+- Add worked examples to TikTok and Pinterest posts
+- Add worked examples to Quora and Bing posts
+- Add worked examples to AI Overviews and Discover posts
+- Add worked examples to Indie Hackers and Reddit posts
+- Add worked examples to privacy search and country posts
+- Add worked examples to link in bio and Ghost posts
+- Add worked examples to marketplace and year in review posts
+- Add worked examples to Creem and Dodo tracking posts
+- Add worked examples to RevenueCat and lost UTM posts
+- Add worked examples to Stripe embedded and Hydrogen posts
+- Add reference tables to Stripe client_reference_id posts
+- Add .env.example, release overflow checks and an unsafe lint
+- Add SaaS founder questions to the SaaS guide
+- Add store owner questions to the ecommerce guide
+- Add free Which AI names you checker
+- Add post on why revenue is unattributed (#2597)
+- Add failure tables to React, Vue and Angular Stripe posts
+- Add failure tables to Phoenix, FastAPI and Workers posts
+- Add a money hero KPI row and a trend chart (#2605)
+- Add virling-tracker npm package with React component (#2523)
+- Add Worth knowing cards to the Overview (#2607)
+- Add a question table to the Stripe revenue post
+- Add worked tables to SvelteKit Polar and Stripe posts
+- Add missing comma in lifecycle email tool links
+- Add who-builds-it entity facts to llms.txt (#2650)
+- Add .env.example listing every environment variable (#2671)
+- Add trial-to-paid example table to the SaaS page
+- Add server needs and upkeep to the self-host page
+- Add common questions to the checkout linking docs
+- Add questions section to the demo page
+- Add worked tables to the Creem and RevenueCat pages
+- Add common questions to the switching guide
+- Add common questions to the B2B sales guide
+- Add common questions to the channel revenue guide
+- Add common questions to the digital products guide
+- Add the cardless 14-day trial for hosted accounts (#2740)
+- Add ARCHITECTURE.md for onboarding (#2770)
+- Add post on the best time to post by revenue (#2776)
+- Add checked vendor prices to two comparison pages (#2786)
+- Add AI prompts to crawler and settings snippets (#2787)
+
+### Changed
+
+- Update rustls to 0.23.46 for security fixes
+- Update stale pricing title and description
+- Update refund page for the live trial and founding price
+- Update READMEs with current features and buyer paths
+- Move two blog links to the end of their paragraphs
+- Update quickstart, introduction and docs home
+- Update out of date FAQ and payments answers
+- Move the cached pages section into the caching docs
+- Update crates with security advisories
+- Update ctutils and url in the worker lockfile
+- Update url in the worker lockfile
+- Format the overview filter code
+- Format the tracker cache header
+- Move app navigation into a left sidebar (#2579)
+- Move Reddit link after the community host sentence
+- Move the main.rs tests into src/tests/ (#2750)
+- Move ingest and ai_check code and tests to submodules (#2764)
+- Move api, retention, dodo and imported tests to files (#2765)
+- Move bench, mcp and polar code and tests to submodules (#2771)
+- Move cache, lemonsqueezy and alerts tests to submodules (#2772)
+- Move stripe, visitors and visitor_pages code to submodules (#2766)
+- Rename site.js boxes to stop clash on checklist pages (#2777)
+- Format chart numbers without the slow exact float path (#2782)
+
+### Fixed
+
+- Fix RevenueCat label in llms.txt
+- Fix the team claim in the attribution tools post (#658)
+- Fix repeated phrase and channel report scope
+- Fix launch checklist channel wording
+- Fix utm_medium override wording in dev.to post
+- Fix Slack and Discord channel in survey template table
+- Fix revenue metric label in investor update template
+- Fix store FAQ: WooCommerce refunds are not per minute
+- Fix provider and trial claims in lifecycle email post
+- Fix Stripe link wording on developer tools page
+- Fix LemonSqueezy and add checks to Unattributed docs
+- Fix meta descriptions outside 110 to 160 characters
+- Fix the yearly buyer comparison in newsletter example
+- Fix garbled sentence in the TikTok Ads post
+- Fix Time to pay window advice on Stripe dev tools page
+- Fix Paddle tax FAQ answer wording
+- Fix story link FAQ to match the body
+- Fix docs link list in digital products page
+- Fix trial total in trial-to-paid example table
+- Fix Reel order claim in Instagram example
+- Fix catalog size claim in direct mail example
+- Fix press example claim about fewest customers
+- Fix listing visits total and unique ad spend figure
+- Fix repeat-order credit wording in ecommerce FAQ
+- Fix Indie Dev Toolkit last commit date
+- Fix Shopify setup and import window in agency drafts
+- Fix the virling.com deploy after the worker and action bumps (#2627)
+
+### Removed
+
+- Drop early-development and stale not-available copy
+- Drop site names longer than a domain before the cache
+- Drop unverified session claim from UTM mistakes
+- Drop UTM checker link until that page exists
+- Drop stray # from UTM checker link column
+- Drop read-only claim for LemonSqueezy keys
+- Drop read-only claim from agency API key line
+- Drop unsourced claim from the link tracking sentence
+- Drop a redundant invisible character in the URL cleaner
+- Drop stray word in expansion revenue post
+- Drop tracked link editing from link in bio post
+- Drop placeholder bars from empty cards
+- Drop the repeated calendar icon from weekday rows
+- Drop a needless deref in the checker
+- Remove marketing draft files and ignore the folder
+- Drop a site's cached reads at most every 5 s on live events (#2677)
+- Remove unsafe-inline from the site script-src
+
+### Other
+
+- Make the matched share agree with Unattributed revenue
+- Explain how RevenueCat purchases are credited
+- Point demo account links at the trial sign-in
+- Mention the free trial and card on the sign-in page
+- Point the plugin homepage at the MCP docs page
+- Count events for the Agency allowance too
+- List Paddle, Shopify, WooCommerce and Creem on the site
+- Pin the support banner to the bottom of the window
+- Replace pre-launch line in MCP blog post
+- Sharpen weak page titles and trim long descriptions
+- Widen blog title beyond founders
+- Link new integration pages from index, sitemap and llms.txt
+- Make page redirects permanent for search engines
+- Describe Virling as software in site-wide structured data
+- Tighten homepage hero and add payment logo row (#629)
+- Group agency sites by client
+- Post the weekly summary to Slack
+- Ask outside contributors for a DCO sign-off
+- Import daily traffic history from Google Analytics exports
+- Read GA4 exports per file and map names to tracked labels
+- Ask assistants through an optional OpenRouter key
+- List all nine payment providers on site pages
+- Refresh llms-full.txt with prices and all providers
+- Define Virling in one sentence under the home H1
+- Complete BlogPosting markup and fix the MCP post headline
+- Link sibling integration and comparison pages
+- Broaden audience in home meta and llms.txt summary
+- Date the competitor facts on comparison pages
+- Use spec 1.0 and standard media types in AI catalog
+- Skip sign-in when signed in and drop the trial banner
+- Show a branded page for app 404 and 5xx errors
+- Serve 1x demo screenshots and load the first one eagerly
+- List the key each of the nine providers needs in privacy
+- Widen the home FAQ heading beyond founders
+- Match the DataBull checked date to its table
+- Make site copy consistent across pages (#638)
+- Make the load script executable
+- Bound each load test phase so a stall fails with a log
+- Mount CA certificates into the load test container
+- Publish the 1 vCPU, 1 GB load test numbers in the docs
+- Load test 1M pageviews and find the peak concurrency
+- Let settings text areas size to their rows (#641)
+- Give the docs 404 page a base URL (#642)
+- Show the current release in the docs header (#643)
+- Upgrade DuckDB to 2.0 (#645)
+- Cap glibc malloc arenas at two to bound memory
+- Sample process and page cache memory during the load test
+- Report memory and OOM status even when the load test fails
+- List the three new posts on the blog, sitemap and llms.txt
+- Wait for index loads before the event store closes (#653)
+- Explain how to send Stripe purchases to GA4
+- Answer which attribution model Shopify uses
+- Name the self-hosted Google Analytics alternative and link GitHub
+- Show how to track AI assistant revenue in GA4
+- Sharpen homepage copy from review (#659)
+- Send signed webhooks for payments, goals and spikes (#650)
+- In-app help and contact support (#665)
+- Lead with AI visibility and retention by channel (#667)
+- Round 2 keywords: WooCommerce Unknown post and title tweaks (#668)
+- Renumber the webhooks migration to 48 (#669)
+- Start without AppSumo client values instead of failing (#670)
+- Submit changed pages to IndexNow and sitemaps to Google (#671)
+- Flag browsers that render WebGL in software as automated (#681)
+- Expand revenue per visitor post for its search queries
+- Expand self-hosted analytics post with measured server size
+- Date each docs sitemap URL by its last source change
+- Link the revenue per visitor post to the calculator
+- Open the AI crawlers docs with what LLM crawlers are
+- Trim three page titles to search result length
+- Give sale and digest emails a branded layout
+- Turn off Claude attribution in commits and PRs
+- Fail PRs that carry AI co-author trailers
+- Rerun the attribution check when a PR description changes
+- Save filters as segments for every view and the report
+- Number the segments migration after the open ones
+- Number the segments migration after webhooks
+- Email when revenue, channels or tracking change sharply
+- Post unusual changes to the site webhook or Slack
+- Show slow pages next to conversion and revenue
+- Keep the speed comparison and browser notes in the docs
+- Read page speed in one query alongside the other cards
+- Store page speed per site and refresh it hourly
+- Replace native dropdowns with the custom select
+- Use the custom calendar for the launch day
+- Send one setup reminder for script and for payments
+- Redeploy the site when migrations change
+- Keep channel names visible on the Time to pay card
+- Show full names on hover in the Profit and Reading cards
+- Keep the first visitor an email identified
+- Cap custom dashboard ranges at ten years
+- Reach user-entered store URLs on public hosts only
+- Refuse webhook URLs on private IP addresses
+- Let the demo home be indexed and stop following demo links
+- Refuse sign-in links posted from another site
+- Hide visitor and payment IDs on public globes
+- Rework revenue per visitor calculator page
+- Clarify RPV denominator sentence on calculator page
+- Expand RPV systems section and lead with formula
+- Show the webhook signing secret to the owner only
+- Refuse AppSumo webhooks older than five minutes
+- Use full ClaudeBot and GPTBot user agent strings
+- Expand UTM builder with how-to, naming table and mistakes
+- Lead the payment fee calculator with Stripe fees
+- List new blog, tool and integration pages
+- List new blog posts and tools in sitemap, indexes, llms.txt
+- Close header wrap div on Pinterest post
+- Clarify CAC example comparison uses spend only
+- List 19 new blog and tool pages in sitemap and indexes
+- Show measured load-test numbers on self-host page
+- Correct channel list and example rows in report template
+- Match ingest on repeated tags; stop flagging leads as paid
+- List round 4 pages in sitemap, indexes and llms.txt
+- List all providers that record trial starts
+- Note redirect condition for Payment Link UTM tags
+- Note Medium and Substack articles land in Social
+- Docs: install for Bubble, Carrd, Hugo, Jekyll, Docusaurus
+- List round 5 pages in sitemap, indexes and llms.txt
+- Note data-cookieless for consent mode in WooCommerce post
+- Keep margin when picking the current LTV mode again
+- Lead Polar, Creem, LemonSqueezy, Dodo pages with attribution
+- Show SaaS, store and agency views on the demo page
+- Use canonical Paddle.Checkout.open docs link
+- Clarify referrer wording in referral post
+- Name Claude among live answer fetch bots
+- Round margin to cents before computing percent
+- List round 6 pages in sitemap, indexes and llms.txt
+- Match table wording to Apple Newsroom text
+- Restore head, body and header on cart abandonment tool
+- List 13 unlisted pages in sitemap, indexes and llms.txt
+- List three calculators in sitemap and llms.txt (#1019)
+- Link time to customer post to window, model and trial tool
+- Link public dashboard post to MRR and Indie Hackers pages
+- Link integration pages to use cases and guides
+- List round 8 pages in sitemap, indexes and llms.txt
+- Match llms.txt tool lines to neighbour style
+- Note Stripe test key and LemonSqueezy https need
+- Match tracked link steps to the Campaign tab UI
+- List round 9 pages in sitemap, indexes and llms.txt
+- Keep integrations card list on one line
+- List round 10 pages in sitemap, indexes and llms.txt
+- List round 11 pages in sitemap, indexes and llms.txt
+- Complete Organization sameAs on WooCommerce post (#1123)
+- Note Creem renewal rule on plugins page FAQ
+- Link Creem, LemonSqueezy and Polar UTM posts
+- Link RevenueCat paywall and Next.js Stripe posts
+- Link demo, tools and signup from the 404 page
+- List round 12 pages in sitemap, indexes and llms.txt
+- Describe the payments matched pill accurately
+- Correct funnel, import and tracked link details
+- List round 13 pages in sitemap, indexes and llms.txt
+- List newsletter sponsorship calculator in sitemap and llms
+- List referral program calculator in sitemap and llms
+- Document attribution for headless and Hydrogen Shopify stores
+- List round 14 pages in sitemap, indexes and llms.txt
+- Say the Channels card shows revenue, not paid members
+- Clarify UTM generator has no Mastodon option
+- List six new blog posts in sitemap, blog and llms.txt (#1207)
+- Close CTA section and clarify Meta AI FAQ answer
+- Link revenue by country post from three pages
+- List SaaS valuation calculator in sitemap and llms
+- List podcast sponsorship calculator in sitemap and llms
+- List round 15 pages in sitemap, indexes and llms.txt
+- Link site builder posts to each other
+- Link Wix post to Squarespace instead of repeating Webflow
+- List MRR goal calculator in sitemap and llms
+- Match press post source steps to dashboard docs
+- Retry demo favicon fetches before failing
+- List round 16 pages in sitemap, indexes and llms.txt
+- List run rate calculator in sitemap and llms
+- List chargeback rate calculator in sitemap and llms
+- List failed payment recovery calculator in sitemap and llms
+- List store revenue goal calculator in sitemap and llms
+- List bulk UTM builder in sitemap and llms
+- List seven new marketing pages in sitemap, indexes, llms
+- List gross margin calculator in sitemap and llms
+- List CPC calculator in sitemap and llms
+- Link CAC by channel post from CAC tools
+- Link framework Stripe UTM posts to each other
+- List eight new blog posts in sitemap, blog index, llms
+- List cost per lead calculator in sitemap and llms
+- List EPC calculator in sitemap and llms
+- List sales cycle calculator in sitemap and llms
+- List Polar developer tools page in sitemap and llms
+- List LemonSqueezy digital products page in sitemap and llms
+- Link cross-device attribution post from related posts
+- List Paddle desktop apps page in sitemap and llms
+- List Creem AI apps page in sitemap and llms
+- List MRR waterfall calculator in sitemap and llms
+- List net revenue calculator in sitemap and llms
+- List Dodo digital products page in sitemap and llms
+- List attribution setup generator in sitemap and llms
+- Soften first-visit claim in landing page post
+- List WooCommerce Subscriptions in sitemap and llms
+- List eight blog posts and four use cases in indexes
+- List Polar for open source in sitemap and llms
+- List SaaS revenue forecast calculator in sitemap and llms
+- List build in public post template in sitemap and llms
+- List Stripe for AI apps page in sitemap and llms
+- List Stripe for memberships page in sitemap and llms
+- List Paddle fee calculator in sitemap and llms
+- Note that LemonSqueezy's fee covers currency conversion
+- List LemonSqueezy fee calculator in sitemap and llms
+- Clarify tracked link name vs campaign in Kit post
+- Link Beehiiv post and Stripe AI apps page from neighbours
+- Link Next.js Polar, Paddle, NestJS, Firebase posts
+- List YouTube sponsorship calculator in sitemap and llms
+- Soften Klaviyo default claims in blog post
+- List Creem digital products page in sitemap and llms
+- Note a test key is needed for test-mode purchases
+- List attribution audit checklist in sitemap and llms
+- List Dodo Payments AI apps page in sitemap and llms
+- List round 21 pages in sitemap, indexes and llms.txt
+- List App Store fee calculator and fix the $1.99 example
+- List Dodo Payments fee calculator in sitemap and llms
+- List Creem fee calculator in sitemap and llms
+- List Polar AI apps page in sitemap and llms
+- List LemonSqueezy for AI apps in sitemap and llms
+- List Shopify subscriptions page in sitemap and llms
+- Link provider pages to their use cases and guides
+- List round 22 pages in sitemap, blog and llms.txt
+- Link merchant of record pages to their use cases
+- Link buyer pages to the provider pages for that buyer
+- Link payment docs to matching guides and use cases
+- Mention email matching in README attribution line
+- Link AI assistant posts to each other and the hub
+- Link email and messaging posts to their hubs and siblings
+- Link search and Google posts to their hubs and siblings
+- Link social channel posts to each other
+- Link launch, community and developer posts to each other
+- Link event, partner and offline channel posts to each other
+- Link SaaS metric calculators to each other
+- Link framework and checkout UTM posts to each other
+- Link store, fee and campaign calculators to each other
+- List round 23 pages in sitemap, indexes and llms.txt
+- Shorten search snippets on integration pages
+- Shorten search snippets on tools pages A to C
+- Docs: goals to send and SPA setup checks
+- Shorten search snippets on tools pages D to M
+- Shorten search snippets on tools pages N to Z
+- Shorten search snippets on blog posts A to H
+- Shorten search snippets on blog posts I to Z
+- Link to pages with one inbound link or none
+- List round 24 pages in sitemap, indexes and llms.txt
+- Expand the AI crawler checker page
+- Match the CCBot row to its source
+- Correct how the fbclid is used in the Meta Ads post
+- Correct which providers match payments by email
+- Link channel metric posts and Stripe use cases
+- Expand the tracked links docs
+- List round 25 pages in sitemap, indexes and llms.txt
+- Link paid ads and order value posts from related pages
+- Link to nine pages that had no inbound links
+- Match Polar link text to its page
+- Scope the keyword parameter note to tracking links
+- Match the communities label to its text
+- Read plain CSV lines in ACV calculator
+- List round 26 pages in sitemap, indexes and llms.txt
+- Link nine posts with no inbound links from related posts
+- Expand UTM parameters post into a full guide
+- Widen utm_medium column so values fit on mobile
+- Limit RevenueCat refund note to subscriptions
+- Keep refund answer to three sentences
+- Match the visitor ID lookup order to the Stripe sync
+- Match the crawl budget wording to Google's guide
+- Put in-app browsers before the medium fallback
+- Match the TikTok help page wording
+- Match the dashboard label for earlier visits
+- Link the lookback window docs on the Paddle page
+- Note email matches for retainers on the coaching page
+- Note the utm_medium only rule in referrer post
+- List round 27 pages in sitemap, integrations and llms.txt
+- Group the tools index by job and list missing tools
+- Group the blog index by topic and list missing posts
+- Let the channel example table scroll on phones
+- Align Direct wording and test payment step with docs
+- Explain setup generator steps with examples and FAQ
+- Note how RevenueCat purchases arrive in setup steps
+- Complete homepage answers on consent, setup and payments
+- Clarify Until consent wording in homepage FAQ
+- State when a WooCommerce renewal keeps its channel
+- Soften the renewal line on Shopify and WooCommerce
+- Link paid ads and UTM posts from related posts
+- Link store, Stripe and report posts from related posts
+- Link new use case and tool pages from related pages
+- List round 28 pages in sitemap, blog index and llms.txt
+- Expand first touch or last touch post with a full example
+- Link to privacy, ad blocker and server-side posts
+- Link to UTM capture, demo booking and glossary posts
+- Note that Virling can credit from the trial start
+- Note what RevenueCat does not import
+- Help buyers choose on the comparison hub
+- Restore before starting in the binary rollback steps
+- Describe imports without naming other tools
+- Cover all nine providers and hosted in channel guide
+- Name only the import commands in the FAQ
+- Say unmatched Stripe payments show as Unattributed
+- Say who Virling is for and what is proven on About
+- Let long checkout hosts wrap in the provider table
+- Use one shared example across the CAC calculators
+- Give trials without a card one shared window
+- Note that Bytespider has no operator page
+- Match Google's wording on blank ValueTrack values
+- Link to sales velocity, Shopify profit and event ROI tools
+- List round 29 pages in sitemap, indexes and llms.txt
+- Link new startup, open-source, Polar and Ads pages
+- Answer buyer questions on the hosted plan page
+- List partner report links on the hosted plan page
+- Correct the two-links row in the bulk UTM builder
+- Name the plans for shared link passwords
+- Link LinkedIn, TikTok and Microsoft ads UTM builders
+- Say what a payment key writes on agency page and docs
+- Link Typeform, Calendly and Shopify checkout posts
+- List round 30 pages in sitemap, indexes and llms.txt
+- Match mid-post sentences to chart and tab limits
+- Say top pages in organic search signup sentence
+- Mention email matching in WooCommerce signup block
+- Match channel docs to the rules in the app
+- Correct how repeat orders are credited on MER page
+- Note paid placements share the email medium
+- Correct LinkedIn profile link and Gmail referrer channel
+- Mark rounded churn figures as approximate
+- Correct what an email match can do for a blocked script
+- Clarify what the ecommerce example table adds
+- Clarify which imported Dodo payments count as revenue
+- Keep the tagging section to Google Ads and Virling
+- Match the Payment Link FAQ to the symptom table
+- Correct status code for a GET to the checkout route
+- Use escapes for invisible characters in tool script
+- Link four pages that had no inbound links
+- List round 31 pages in sitemap, indexes and llms.txt
+- Link email, social and landing page posts from guides
+- Match Google wording on link tracking parameters
+- Correct early events and Campaign tab claims
+- Wrap long example link on small screens
+- Say to check the MailerLite tag values
+- Say where a payment's visitor ID comes from
+- Answer first questions on switch and install docs
+- List round 32 pages in sitemap, indexes and llms.txt
+- Link five orphan posts from related blog and Paddle pages
+- Reword utm_id intro to match Google's help page
+- Link seven new posts and tools from related pages
+- Paraphrase PyMC-Marketing description in MMM post
+- List round 33 pages in sitemap, indexes and llms.txt
+- Link Omnisend and utm_id posts from related pages
+- Link Meta ads URL builder and Stripe MRR calculator
+- Answer setup questions on GA import and cookieless docs
+- Re-read a month of Dodo payments every hour
+- Clear re-imported payments when a product filter changes
+- Pass visitor cookie to checkout when account has none
+- Flag a payment key that syncs but finds no payments
+- Send GITHUB_TOKEN when fetching releases in site build
+- Keep SaaS signup block to what the page shows
+- Match Customer.io and trial claims to the docs
+- Retarget top search pages to the queries they rank for
+- Use the Plausible import heading as its docs title
+- Link expansion revenue, MMM and path to purchase posts
+- Link Customer.io, SvelteKit LemonSqueezy, Remix Paddle posts
+- List round 34 pages in sitemap, indexes and llms.txt
+- Shorten framework guides by linking the Stripe Checkout explainer
+- Capture browser JavaScript errors in the tracker
+- Answer agency setup questions in the agencies guide
+- Link renewals and test docs from 14 server guides
+- Give the Claude and Perplexity posts their own content
+- Use Perplexity's www host for its bot IP lists
+- Give the Gemini and Copilot posts their own content
+- Give the two Polar UTM posts their own content
+- Give the Polar and Paddle SaaS pages their own examples
+- Give the Stripe and LemonSqueezy SaaS pages their own examples
+- Give the Paddle and Creem AI apps pages their own examples
+- Give the Framer and Webflow posts their own content
+- Give the Squarespace, Wix and Carrd posts their own content
+- Give the TikTok Ads and Meta Ads posts their own content
+- Give the Threads and Bluesky posts their own content
+- Give the Reddit Ads and Quora Ads posts their own content
+- Give the Go and ASP.NET Core Stripe posts their own content
+- Give the Django and Flask Stripe posts their own content
+- Give the NestJS and Express Stripe posts their own content
+- Point Flask table rows at sections, not old steps
+- Give the Phoenix and Symfony Stripe posts their own content
+- Give the Vue and Angular Stripe posts their own content
+- Give the Rails and Laravel Stripe posts their own content
+- Give the Shopify and Stripe agencies pages their own content
+- Match Stripe visitor ID lookup order to the code
+- Give the direct mail and QR code posts their own content
+- Give the Rails and Django Paddle posts their own content
+- Give the X and LinkedIn posts their own content
+- Give the Twitch and Snapchat posts their own content
+- Give the Stack Overflow and GitHub posts their own content
+- Shorten six meta descriptions to 160 characters
+- Link the TikTok post from related TikTok posts
+- Give the Next.js Stripe post its own content
+- Give the Dodo Payments AI apps page its own content
+- Give the WooCommerce subscriptions and downloads pages own content
+- Give the LemonSqueezy and Polar AI apps pages own content
+- Count marketing pages and docs as documentation on GitHub
+- Clearer titles for the homepage and top docs pages
+- Give the push and SMS posts their own content
+- Give the Nuxt and SvelteKit Stripe posts their own content
+- Give the WooCommerce agencies page its own content
+- Give the Astro and Remix Stripe posts their own content
+- Give the WooCommerce memberships and courses pages own content
+- List our npm packages in the site footer
+- Give the YouTube and Pinterest Ads posts own content
+- Give the Stripe developer tools and AI apps pages own content
+- Link POAS and GA4 channel group tools from related pages
+- Link Paddle digital products and WooCommerce agencies pages
+- Link Google AI Mode post and AI questions tool
+- Link Tally and native ads posts from related pages
+- Give the Next.js Dodo and Creem posts their own content
+- Track docs Start free clicks and end pages with signup
+- Give the Hacker News and Indie Hackers posts their own content
+- Give the software directory and guest post pages own content
+- Give the Dodo Payments and Creem pages their own content
+- Comment on failed PR runs with ciwhy
+- Give Google Shopping and Business Profile posts own content
+- Give the Dodo Payments and Creem fee calculators own content
+- Give the beehiiv and Substack posts own content
+- Give the Supabase and Firebase Stripe posts own content
+- Give the MailerLite and ActiveCampaign posts own content
+- Give the LinkedIn Ads and X Ads posts own content
+- Give the Creem and Dodo Payments SaaS pages own content
+- Give the Cal.com and Calendly posts own content
+- Give the Remix and React Paddle posts own content
+- Give the Stripe and Paddle revenue posts own content
+- Keep stored USD amounts when an exchange rate fetch fails
+- Count three-decimal currencies in thousandths
+- Correct the identify comment: the first visitor keeps the email
+- Skip RevenueCat sandbox purchases
+- Read the Shopify backfill oldest first
+- Bound the live visitor and rate limit maps
+- Refuse founding checkouts once spots are sold out
+- Share one date parser and refuse far-out years
+- Stop returning the waitlist leave token from signup
+- Re-read a month of Dodo refunds every hour
+- Read the visitor ID back after consent
+- Give the landing page and blog post revenue posts own content
+- Describe funnel steps as the goals you track
+- Give Shopify and WooCommerce pages their own content
+- Give the Loops and Kit posts own content
+- Give the Microsoft Ads and Google Ads UTM builders own content
+- Give the Paddle desktop apps and digital products pages own content
+- Give the community and Discord posts own content
+- Give the Paddle and Dodo UTM posts own content
+- Give the TikTok and YouTube posts own content
+- Point tracked link steps at the Campaign tab
+- Give the Instagram and link in bio posts own content
+- Give the FastAPI and Workers Stripe posts own content
+- Give the YouTube and podcast sponsorship calculators own content
+- Give the Klaviyo and Brevo posts own content
+- Give the Quora and Pinterest posts own content
+- Give the Laravel and Next.js Paddle posts own content
+- Limit manual report sends to 5 per site per hour
+- Share one newest-first scan across four providers
+- Run background jobs through one shared loop
+- Assign founder numbers atomically in D1
+- Link the Threads post from other social posts
+- Hide revenue columns until a panel has revenue
+- Say 1 visitor, not 1 visitors, in channel verdicts
+- Show funnel steps as counts instead of red drop rates
+- Label every day on short charts and join visitor dots
+- Hide every other day label on phones
+- Give the affiliate and influencer posts own content
+- Give Creem and digital products pages their own content
+- Give LinkedIn and TikTok UTM builders own content
+- Take 60 bench samples so runner noise cannot fail Perf
+- Count Windows, Linux and ChromeOS screens as desktop
+- Share OS detection with the site worker
+- Give mobile apps and AI apps pages their own content
+- Give comparison page and docs revenue posts own content
+- Give Shopify digital products and subscriptions own content
+- Give build in public and investor update templates own content
+- Give Stripe Payment Links and pricing table posts own content
+- Give Stripe ecommerce and memberships pages own content
+- Give attribution audit and launch checklists own content
+- Give the Convex and Supabase Stripe posts own content
+- Describe Convex Auth users table accurately
+- Give extensions and plugins pages own content
+- Give the ChatGPT and Google AI Overviews posts own content
+- Shorten the homepage meta description
+- Point self-hosters at the claude mcp add command
+- Show the hosted path on the docs home page
+- Link payment provider pages to the Payments demo
+- Give the ARR and MRR calculators their own content
+- Give the GRR and NRR calculators their own content
+- Link store, SaaS and agency pages to matching demo views
+- Group the integrations page by buyer type
+- Alternate the CTA band after the last section
+- Link the store calculators from ecommerce posts
+- Link the SaaS calculators from subscription posts
+- Link the ad and partner UTM builders from channel posts
+- Link the Creem and Dodo use-case pages from their posts
+- Link Paddle, Shopify, Stripe and Woo use-case pages
+- Link Ghost, Kit, ActiveCampaign, Customer.io, push posts
+- Link five setup posts from related setup guides
+- Qualify the Stripe return claim in client_reference_id post
+- Link Bluesky, Mastodon, Twitch, Pinterest posts
+- Link launch and earned media posts from siblings
+- Shorten WooCommerce agencies description and MRR title
+- Link GA4 unassigned, Discover and privacy search posts
+- Soften Unassigned claim in UTM checker link
+- Link path to purchase, MMM and open-source posts
+- Link UTM tools from the channels docs page
+- Give names the full width in narrow no-revenue cards
+- Link email signature, live chat and device posts
+- Smooth the live chat link sentence
+- Link AI questions and event ROI tools from posts
+- Link the Bubble, Framer and Wix posts from siblings
+- Link the ASP.NET Core, Spring Boot and Django Paddle guides
+- Link the native ads and Snapchat posts from ad guides
+- Lead with traffic before payments are connected
+- Two card columns on laptops and a larger lead number
+- Give names the full width in narrow no-revenue cards
+- Link the organic TikTok post from three UTM tools
+- Link the UTM and SEO post from UTM tools and posts
+- Link gross margin and markup calculators from store tools
+- Link refund and chargeback calculators from related pages
+- Link messaging and community posts from source checkers
+- Link four topic posts from matching tools
+- Answer whether Virling works under GDPR in docs
+- Show demo screenshots on four provider pages
+- Show demo screenshots on four more integration pages
+- Show demo screenshots on four business-type hub pages
+- Show demo screenshots on four more hub pages
+- Give RevenueCat guide and integration page own content
+- Correct tracking script size to about 2 KB
+- Answer four pre-purchase setup questions in docs FAQ
+- Answer store owner and agency questions in homepage FAQ
+- Give digital products and online courses pages own content
+- Give the event and webinar revenue posts own content
+- Give Paddle developer tools and SaaS pages own content
+- Match Paddle page MRR text to how MRR is computed
+- Use US spelling in Meta Ads example table
+- Trim seven tool page titles to under 60 characters
+- Note goals cover upgrades and win-backs in example
+- Clarify trial-ending email in Loops example
+- Top bar shell and one-column overview
+- Match README campaign name to setup in npm example
+- Send nosniff and a sandbox CSP with the badge SVG
+- Clarify revenue per hour wording in guest post example
+- Bring Visitors and Payments pages to the new look
+- Bring Retention and Live globe pages to the new look
+- Bring settings, account, help and list pages to the new look
+- Filter by total spent and first or returning visit
+- Link Polar framework guides and demo payments
+- Link CAC payback by channel post from its siblings
+- Show the destination site on OAuth consent
+- Split shared Polar setup out of Nuxt and SvelteKit posts
+- Give Polar open source page its own content
+- Close the phone-only filter bar media block
+- Trim two blog meta descriptions to under 160 chars
+- Link the ask Claude post from four AI pages
+- Split the long Perplexity link sentence in two
+- Mention voided Shopify orders in Hydrogen example
+- Document the revenue by channel badge
+- Match badge snippets to the ones in Site settings
+- Link Shopify app and WooCommerce plugin posts
+- Link Polar AI apps and open source pages from siblings
+- Show the revenue badge on build in public pages
+- Pin GitHub Actions to commit SHAs
+- Store the plan name of each synced payment
+- Resync recent payments once to fill in their plan
+- Box Polar's mapped payment now that it is larger
+- Filter visitors by the plan they bought
+- Audit dependencies in CI and keep them updated
+- Ignore the SQLite WAL advisory until sqlx allows the fix
+- Run the worker dependency audit from the repo root
+- Keep almost-paid counts across new events
+- Two columns, five-row lists and more filters on the overview
+- Limit release overflow checks to the virling crate
+- Keep money page payment rows across new events
+- Keep first pageview times for the goal funnel
+- Keep weekday and hour counts across new events
+- Ask for a GitHub star in the app menu and installer
+- Answer common buyer questions in the README
+- Answer ten buyer questions on the blog
+- Redirect missing demo pages to /demo/
+- Answer the query first on six calculator pages
+- Underline links inside paragraphs
+- Underline links inside list item text too
+- Shorten three blog meta descriptions to 160 characters
+- Sync blog cards and llms.txt with new descriptions
+- Trim 23 long blog titles to 60 characters
+- Link best revenue analytics tools post from its parents
+- Trim 23 more long blog titles to 60 characters
+- Trim last 23 long blog titles to 60 characters
+- Clarify backfill window and webhook count in SaaS FAQ
+- Draft entries for open source and self-hosted lists
+- Draft listing requests for payment provider pages
+- Draft submissions for software and startup directories
+- Draft guest post pitches for founder and store blogs
+- Draft submissions for developer newsletters
+- Draft forum answers on which channel pays
+- Draft developer answers on keeping UTMs through checkout
+- Serve the tracking script stale while revalidating
+- Identify Virling in OpenRouter requests
+- Give short docs pages longer descriptions (#2578)
+- Shorten four long blog meta descriptions
+- Link two new buyer question posts from siblings
+- Link Stripe analytics tool post from Stripe pages
+- Link the AI visibility checker from AI search posts
+- Reword crawler checker link sentence
+- Link click ID and utm_id posts from URL tools
+- Link Stripe and Shopify agency pages from agency content
+- Link Polar use-case pages from Polar posts and tool
+- Draft resource page pitches for the free tools
+- Draft podcast guest pitches
+- Draft agency directory and community entries
+- Cut debug info from dev builds to shrink target (#2610)
+- Bump the cargo group across 1 directory with 6 updates (#2611)
+- Bump the worker group in /worker with 3 updates (#2515)
+- Bump the actions group with 11 updates (#2517)
+- Keep goal rows per range across new events (#2537)
+- Redesign dashboard lists with logos and revenue bars (#2609)
+- Lower hosted prices and close founding to new buyers (#2532)
+- Show the new $9 and $39 prices across the site (#2618)
+- Ask whether to track revenue during setup (#2608)
+- Tag README and npm links with UTM sources (#2621)
+- Lengthen short page titles and descriptions (#2622)
+- Count the billed AI answer cost against the budget (#2625)
+- Show the new hosted prices in the landing page schema (#2628)
+- Refresh the landing page and demo for the new dashboard (#2629)
+- Link comparison and programmatic SEO posts from search pages
+- Trim 12 tool page titles to 60 characters
+- Trim 13 tool page titles to 60 characters
+- Trim 16 integration page titles to 60 characters
+- Link the unattributed revenue post from related pages
+- Link framework setup posts from the provider docs
+- Link the privacy and referrer posts from related pages
+- Link email provider posts from subscriber value tool
+- Link developer community posts from community pages
+- Draft integration notes for SaaS starter kits
+- Draft meetup and conference talk proposals
+- Link the free AI checker from the hero, renumber FAQ to 10 (#2656)
+- Make the landing hero card match the new dashboard (#2658)
+- Keep the dashboard toolbar on one line on desktop (#2659)
+- Match three pages to the searches they already rank for (#2660)
+- Ask Track revenue? on the add-site step (#2661)
+- Correct the tracker size limit and worker note in CONTRIBUTING (#2662)
+- Show AI answer run failures instead of an empty result (#2626)
+- Install worker-build 0.9.0 for site deploy (#2619)
+- Pin worker-build back to 0.8.7 to match the worker crate (#2665)
+- Stop Dependabot bumping the worker crate (#2666)
+- Reload open dashboards when a deploy changes the app assets (#2670)
+- Report test coverage in its own workflow (#2672)
+- Use an obviously fake webhook secret in billing tests (#2673)
+- Count cache hits and time store reads in the bench (#2674)
+- Read the reading card in one grouped pass without flushing (#2676)
+- Show full-color logos and balance the landing hero (#2679)
+- Answer 503 when too many event writes are in flight (#2678)
+- Render the dashboard's seven charts on parallel threads (#2680)
+- Post webhook events to Discord as chat messages (#2682)
+- Serve instance counters at /metrics for admins (#2681)
+- Hold every route but the Overview dashboard to 10 ms in the bench (#2683)
+- Link the srsltid post from organic search and UTM checker
+- Link the annual discount calculator from three posts
+- Link X Ads and Quora Ads posts from ad cost tools
+- Link growth rate and run rate calculators from SaaS tools
+- Link the build-in-public post template from three pages
+- Link the online course pages from related pages
+- Clarify renewal comparison in SaaS example
+- Expand the Plausible import docs page
+- Clarify the columns the Plausible import reads
+- Link the Polar fee calculator from Polar pages
+- Link the direct mail post from two related posts
+- Link the Google Shopping post from Ads and Shopify posts
+- Link the GA4 channel group checker from three pages
+- Link mobile app and browser extension hubs
+- Link the Reddit revenue post from community posts
+- Link site builder posts from the no-code guide
+- Link retention posts and tools from retention docs
+- Link the exchange rates section for refund conversion
+- Answer merchant of record questions in the docs guide
+- Skip the segment dialog script when it has no form (#2739)
+- Describe the cardless 14-day trial in site and docs (#2745)
+- Skip popovers that have no panel (#2744)
+- Send HSTS from the docs site (#2742)
+- Describe founding pre-orders as closed on legal pages (#2747)
+- Use the current dashboard screenshot in the README (#2726)
+- Stop creating founding spots from pre-order payments (#2749)
+- Split src/index.rs into submodules (#2751)
+- Build chart tooltips once per dashboard load (#2752)
+- Split src/stats.rs into submodules (#2753)
+- Split src/events.rs into submodules (#2754)
+- Split src/dashboard/cards.rs into submodules (#2756)
+- Split src/billing.rs into submodules (#2758)
+- Keep goal funnels across dashboard loads (#2755)
+- Split src/admin.rs into submodules (#2757)
+- Split src/oauth.rs into submodules (#2759)
+- Split src/demo.rs into submodules (#2761)
+- Split src/answers.rs into submodules (#2760)
+- Split src/dashboard.rs and report.rs into submodules (#2763)
+- Split app, query, onboarding, views and worker files (#2767)
+- Document why store and client unwraps cannot fail (#2769)
+- Split src/settings.rs into submodules (#2762)
+- Split app.css, app.js and globe.js into parts (#2773)
+- Keep reading sums and long ranges across dashboard loads (#2774)
+- Split the dashboard page into submodules of home (#2775)
+- Bump serde_json to 1.0.157 (#2778)
+- Match titles on six pages to the queries they rank for (#2781)
+- Keep budgeted bench data on tmpfs in CI (#2783)
+- Retitle attribution tools page and recheck its prices (#2784)
+- Match titles on six more pages to their search queries (#2785)
+- Bump lettre from 0.11.24 to 0.11.25 in the cargo group (#2780)
+- Bump the worker group in /worker with 3 updates (#2779)
+
 ## [0.3.0] - 2026-10-30
 
 ### Added
@@ -23,10 +1463,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Add a rule-based verdict per channel
 - Add the DataBull comparison page
 - Add Paperclip setup and a weekly review to the skill
+- Add MCP saved prompts and document what it refuses
+- Add a page on what Virling does not do
+- Add Paddle payment provider
 
 ### Changed
 
 - Move hosted to app.virling.com with a 14-day trial
+- Move the email identify migration after main's
 
 ### Other
 
@@ -78,6 +1522,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Redesign the site footer in columns
 - List Creem and RevenueCat with the other providers
 - Bring the docs up to date with this month's features
+- Fill the version into the docs at build time
+- Keep the install check live on the script step
+- Show no data for return without a recorded spend
+- Show a verdict with reasons on each visit
+- Credit payments to visitors who identified by email
+- Warn at 80% and 100% of the monthly plan allowance
+- Use a range check in the usage test
+- Set the payer email field in Paddle payments
+- Build Mac releases on macOS 15
 
 ## [0.2.1] - 2026-10-27
 
