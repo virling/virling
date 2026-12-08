@@ -77,7 +77,7 @@ for (const box of document.querySelectorAll("[data-tabs]")) {
     if (prompt) prompt.textContent = "Copy prompt";
   }));
   prompt?.addEventListener("click", async () => {
-    const tab = box.querySelector("[role=tab][aria-selected=true]").textContent;
+    const tab = box.querySelector("[role=tab][aria-selected=true]")?.textContent ?? "";
     const intro = box.dataset.prompt.replace("{tab}", tab);
     await navigator.clipboard.writeText(intro + "\n\n" + box.querySelector("pre:not([hidden])").textContent.trim());
     prompt.textContent = "Copied";
