@@ -66,7 +66,7 @@ impl Metric {
             Metric::Revenue => money(v),
             Metric::PerVisitor => crate::dashboard::usd(v),
             Metric::Customers | Metric::Visitors => group(v.round() as u64),
-            Metric::Conversion => format!("{v:.1}%"),
+            Metric::Conversion => format!("{:.1}%", Fixed(v)),
         }
     }
 
@@ -159,18 +159,18 @@ pub fn smooth(p: &[(f64, f64)]) -> String {
             t[i + 1] = tau * b * m[i];
         }
     }
-    let mut d = format!("M{:.1},{:.1}", p[0].0, p[0].1);
+    let mut d = format!("M{:.1},{:.1}", Fixed(p[0].0), Fixed(p[0].1));
     for i in 0..n - 1 {
         let dx = (p[i + 1].0 - p[i].0) / 3.0;
         let _ = write!(
             d,
             "C{:.1},{:.1} {:.1},{:.1} {:.1},{:.1}",
-            p[i].0 + dx,
-            p[i].1 + t[i] * dx,
-            p[i + 1].0 - dx,
-            p[i + 1].1 - t[i + 1] * dx,
-            p[i + 1].0,
-            p[i + 1].1
+            Fixed(p[i].0 + dx),
+            Fixed(p[i].1 + t[i] * dx),
+            Fixed(p[i + 1].0 - dx),
+            Fixed(p[i + 1].1 - t[i + 1] * dx),
+            Fixed(p[i + 1].0),
+            Fixed(p[i + 1].1)
         );
     }
     d
@@ -227,13 +227,15 @@ pub fn trend(
         let _ = write!(
             svg,
             r#"<rect x="{:.1}" y="{:.1}" width="{bw:.1}" height="{h:.1}" rx="2" style="fill:var(--visitors-tint)"{}/>"#,
-            w * i as f64 + (w - bw) / 2.0,
-            1000.0 - h,
+            Fixed(w * i as f64 + (w - bw) / 2.0),
+            Fixed(1000.0 - h),
             if partial && i + 1 == pts.len() {
                 r#" fill-opacity="0.45""#
             } else {
                 ""
-            }
+            },
+            bw = Fixed(bw),
+            h = Fixed(h)
         );
     }
     let path = |v: &[Option<f64>]| {
@@ -246,8 +248,8 @@ pub fn trend(
                         d,
                         "{}{:.1},{:.1}",
                         if pen { "L" } else { "M" },
-                        w * (i as f64 + 0.5),
-                        y(*v)
+                        Fixed(w * (i as f64 + 0.5)),
+                        Fixed(y(*v))
                     );
                     pen = true;
                 }

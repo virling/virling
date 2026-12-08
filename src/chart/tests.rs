@@ -420,3 +420,26 @@ fn charts_render_as_before() {
         ]
     );
 }
+
+#[test]
+fn fixed_prints_like_std() {
+    let mut vals = vec![
+        0.0,
+        -0.0,
+        -0.04,
+        0.05,
+        0.15,
+        0.25,
+        0.125,
+        2.675,
+        999.95,
+        1e12,
+        f64::NAN,
+    ];
+    vals.extend((0..200_000).map(|i| i as f64 * 0.0005 + (i % 7) as f64 / 3.0));
+    for v in vals {
+        for d in 1..=3 {
+            assert_eq!(format!("{:.*}", d, Fixed(v)), format!("{v:.*}", d), "{v}");
+        }
+    }
+}

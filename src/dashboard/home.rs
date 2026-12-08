@@ -109,10 +109,10 @@ pub struct Kpi {
 
 /// One day under a sparkline: its hover column and point, in percent of the box.
 pub struct Tip {
-    left: f64,
-    width: f64,
-    x: f64,
-    bottom: f64,
+    left: chart::Fixed,
+    width: chart::Fixed,
+    x: chart::Fixed,
+    bottom: chart::Fixed,
     label: String,
 }
 

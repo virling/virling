@@ -101,7 +101,10 @@ pub fn revenue(
                     let _ = write!(
                         svg,
                         r#"<rect x="{:.1}" y="{base:.1}" width="{bw:.1}" height="{h:.1}" style="fill:{fill}"/>"#,
-                        x0(i)
+                        Fixed(x0(i)),
+                        base = Fixed(base),
+                        bw = Fixed(bw),
+                        h = Fixed(h)
                     );
                 }
             }
@@ -114,8 +117,8 @@ pub fn revenue(
                         format!(
                             "{}{:.1},{:.1}",
                             if i == 0 { "M" } else { "L" },
-                            w * (i as f64 + 0.5),
-                            y(*v)
+                            Fixed(w * (i as f64 + 0.5)),
+                            Fixed(y(*v))
                         )
                     })
                     .collect::<Vec<_>>()
