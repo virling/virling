@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What does utm_source=chatgpt.com mean? How to track it and when to keep it</title>
+<meta name="description" content="utm_source=chatgpt.com names ChatGPT as the source of a visit. What the tag proves, how GA4 and Virling read it, and when to keep or remove it.">
+<link rel="canonical" href="https://virling.com/blog/utm-source-chatgpt-com">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Virling">
+<meta property="og:url" content="https://virling.com/blog/utm-source-chatgpt-com">
+<meta property="og:title" content="What does utm_source=chatgpt.com mean? How to track it and when to keep it">
+<meta property="og:description" content="utm_source=chatgpt.com names ChatGPT as the source of a visit. What the tag proves, how GA4 and Virling read it, and when to keep or remove it.">
+<meta property="og:image" content="https://virling.com/assets/art/og-share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://virling.com/#org","name":"Virling","alternateName":"Virling revenue analytics","url":"https://virling.com/","logo":"https://virling.com/favicon.svg","description":"Virling is open-source revenue attribution software. It joins each website visit to the payment that followed, so businesses see which marketing channels bring paying customers.","parentOrganization":{"@type":"Organization","name":"Stacklance Infotech LLP"},"founder":[{"@type":"Person","@id":"https://virling.com/#devendra","name":"Devendra Variya","jobTitle":"Co-founder","sameAs":["https://x.com/whodeven"]},{"@type":"Person","@id":"https://virling.com/#rahul","name":"Rahul","jobTitle":"Co-founder","sameAs":["https://x.com/rahulbhatix"]}],"sameAs":["https://github.com/virling","https://github.com/virling/virling","https://www.npmjs.com/package/virling","https://docs.virling.com/"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Virling","item":"https://virling.com/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://virling.com/blog"},{"@type":"ListItem","position":3,"name":"What does utm_source=chatgpt.com mean? How to track it and when to keep it","item":"https://virling.com/blog/utm-source-chatgpt-com"}]},{"@type":"BlogPosting","headline":"What does utm_source=chatgpt.com mean? How to track it and when to keep it","description":"utm_source=chatgpt.com names ChatGPT as the source of a visit. What the tag proves, how GA4 and Virling read it, and when to keep or remove it.","datePublished":"2026-12-08","dateModified":"2026-12-08","author":{"@type":"Person","name":"Devendra Variya","url":"https://x.com/whodeven","jobTitle":"Co-founder","worksFor":{"@id":"https://virling.com/#org"}},"publisher":{"@type":"Organization","@id":"https://virling.com/#org"},"image":"https://virling.com/assets/art/og-share.jpg","mainEntityOfPage":"https://virling.com/blog/utm-source-chatgpt-com"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does utm_source=chatgpt.com mean?","acceptedAnswer":{"@type":"Answer","text":"It is a UTM tag that names chatgpt.com, the address of ChatGPT, as the source of the visit. Analytics tools that read UTM tags show such visits as coming from ChatGPT. It names a site, not a conversation or a campaign."}},{"@type":"Question","name":"Does utm_source=chatgpt.com prove the visitor came from ChatGPT?","acceptedAnswer":{"@type":"Answer","text":"No. The tag is text in the URL, so a link copied from ChatGPT and shared elsewhere keeps it. Check the referrer too: a visit with another site as the referrer came from that site."}},{"@type":"Question","name":"Should I remove utm_source=chatgpt.com from my URLs?","acceptedAnswer":{"@type":"Answer","text":"Not from incoming visits, because it is the only label some of them have. Use a rel=canonical link so search engines index the clean URL, and clean links you copy before you share them."}},{"@type":"Question","name":"How does Virling count a visit with utm_source=chatgpt.com?","acceptedAnswer":{"@type":"Answer","text":"A paid or email utm_medium decides first, then the referrer. If there is no referrer, the tag puts the visit in the AI channel on the ChatGPT row, and its payments are credited there."}},{"@type":"Question","name":"Where do I see utm_source=chatgpt.com in GA4?","acceptedAnswer":{"@type":"Answer","text":"In Reports, Acquisition, Traffic acquisition. Change the first column to Session source / medium and search for chatgpt."}}]}]}</script>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script defer src="https://app.virling.com/v.js" data-site="virling.com" data-respect-gpc></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="#0E1116"/><circle cx="13.3" cy="19" r="3.4" fill="#0E1116"/><circle cx="18.6" cy="29" r="3.4" fill="#0E1116"/><path d="M24 39 L40 8" stroke="#0E1116" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a>
+    <span class="grow"></span>
+    <a class="lk" href="/pricing">Pricing</a>
+    <a class="lk" href="/self-host">Self-host</a>
+    <a class="lk" href="/demo">Demo</a>
+    <a class="lk" href="/changelog">Changelog</a>
+    <a class="lk" href="/agency">Agencies</a>
+    <a class="lk" href="https://github.com/virling/virling" data-goal="github_click"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="#4B515C"/></svg>GitHub</a>
+    <a class="btn sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a>
+  </header>
+</div>
+
+<main>
+  <section class="hero"><div class="wrap">
+    <div class="txt sub-hero">
+      <span class="kicker">blog / 2026-12-08</span>
+      <h1>What utm_source=chatgpt.com means</h1>
+    </div>
+  </div></section>
+  <section class="band"><div class="wrap"><div class="txt post">
+<p class="fine-note">By <a href="https://x.com/whodeven">Devendra Variya</a>, co-founder of Virling. Published 2026-12-08.</p>
+<p class="p"><b><code>utm_source=chatgpt.com</code></b> on a URL says the link was tagged with chatgpt.com, the address of ChatGPT, as the source of the visit. Analytics tools that read UTM tags, such as Google Analytics 4 and Virling, then name ChatGPT as the source. The tag is plain text in the link, so anyone can copy it or add it by hand. It describes a visit; it does not prove the visitor came from a ChatGPT answer.</p>
+<h2>What each part means</h2>
+<table class="cmp"><thead><tr><th>Part</th><th>What it says</th></tr></thead><tbody><tr><th scope="row"><code>utm_source</code></th><td>The UTM parameter for the source. Google describes it as the referrer, with examples such as google, newsletter4 and billboard</td></tr><tr><th scope="row"><code>chatgpt.com</code></th><td>The value: ChatGPT&rsquo;s address. Google says parameter values are case sensitive, so <code>ChatGPT.com</code> would be a different source in GA4</td></tr><tr><th scope="row">What is missing</th><td>No <code>utm_medium</code> and no <code>utm_campaign</code>. The tag names a site, not a conversation, a question or a campaign</td></tr></tbody></table>
+<p class="p">Source: Google, <a href="https://support.google.com/analytics/answer/10917952">URL builders: collect campaign data with custom URLs</a>.</p>
+<h2>Who adds it</h2>
+<p class="p">You do not add it. It arrives on links that point to your site. OpenAI&rsquo;s help article about the tag redirected to an unrelated page when we checked on 8 December 2026, so this page does not quote OpenAI on which ChatGPT links carry it or when. Treat the tag as a label on the link, and read the referrer next to it.</p>
+<h2>Why the tag does not prove a ChatGPT visit</h2>
+<p class="p">A tagged URL keeps its tag wherever it goes. Someone can click a link in ChatGPT, copy the address bar and paste it in a chat, a forum or a document. Everyone who opens that copy arrives with <code>utm_source=chatgpt.com</code>, though none of them saw the answer. The referrer is the other half of the evidence. These made-up visits show the four cases:</p>
+<table class="cmp"><thead><tr><th>Referrer</th><th>Tag</th><th>What you can say</th></tr></thead><tbody><tr><th scope="row">chatgpt.com</th><td><code>utm_source=chatgpt.com</code></td><td>A click from ChatGPT. Both agree</td></tr><tr><th scope="row">chatgpt.com</th><td>None</td><td>A click from ChatGPT. The referrer alone is enough</td></tr><tr><th scope="row">None</th><td><code>utm_source=chatgpt.com</code></td><td>Probably ChatGPT, for example a link opened from an app that sends no referrer. It can also be a copied link</td></tr><tr><th scope="row">reddit.com</th><td><code>utm_source=chatgpt.com</code></td><td>A link copied from ChatGPT and posted on Reddit. The visit came from Reddit</td></tr></tbody></table>
+<p class="p">The last row is why a tool should check the referrer first. Virling does, as the next section shows. Paste any URL and referrer into the <a href="/tools/traffic-source-checker">traffic source checker</a> to see which channel Virling gives it.</p>
+<h2>How Virling reads it</h2>
+<ul class="post-list"><li><b>The medium comes first.</b> With <code>utm_medium=cpc</code>, <code>paid_social</code> or another paid medium, the visit is Paid, and with <code>utm_medium=email</code> or <code>newsletter</code> it is Email, whatever the source says.</li><li><b>Then the referrer.</b> A visit from chatgpt.com or chat.openai.com is in the AI channel. Any other referrer decides the channel, so the Reddit row above counts as Reddit.</li><li><b>Then the tag.</b> With no referrer, <code>utm_source=chatgpt.com</code> puts the visit in the AI channel on the ChatGPT row, as if the referrer had been there. A bare <code>utm_source=chatgpt</code> or <code>utm_source=openai</code> counts as ChatGPT too.</li></ul>
+<p class="p">See <a href="https://docs.virling.com/attribution/channels">how channels are decided</a>. The ChatGPT row then shows visitors, revenue and revenue per visitor once checkout carries the visitor ID; <a href="/blog/chatgpt-revenue-tracking">ChatGPT revenue tracking</a> has the setup.</p>
+<h2>How to see it in Google Analytics 4</h2>
+<p class="p">Open <b>Reports</b>, then <b>Acquisition &gt; Traffic acquisition</b>. Change the first column to <b>Session source / medium</b> and type <code>chatgpt</code> in the search box above the table. The rows whose source contains chatgpt are the ones to read. GA4 also has an AI Assistant channel; <a href="/blog/chatgpt-traffic-in-ga4">how to see ChatGPT traffic in GA4</a> covers it, the custom channel group steps and what GA4 leaves out.</p>
+<h2>Remove it or keep it</h2>
+<ul class="post-list"><li><b>Keep it on incoming visits.</b> You cannot change the links in someone else&rsquo;s answer, and stripping the tag on your site before your analytics reads the URL removes the only label some visits have. In Virling, those visits would then count as Direct.</li><li><b>Point search engines to the clean URL.</b> If tagged copies of a page get crawled, a <code>rel="canonical"</code> link on the page names the clean address. Google calls it a strong signal for which URL becomes canonical; see <a href="https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls">how to specify a canonical URL</a>.</li><li><b>Clean the links you share.</b> Before you paste a link you copied from your own address bar, run it through the <a href="/tools/url-cleaner">URL cleaner</a>, so the next reader does not arrive labelled as ChatGPT.</li><li><b>Do not reuse it in your own campaigns.</b> If you tag a newsletter link with <code>utm_source=chatgpt.com</code>, those readers become ChatGPT visits in every report.</li></ul>
+<h2>From the tag to the payment</h2>
+<p class="p">The tag tells you where a visit was labelled from. Whether that visit was worth anything needs the payment joined to it. Virling keeps the source with the visit, links checkout to it with a first-party visitor ID, and shows the revenue each assistant brings next to search, social and email. For how that compares across assistants, read <a href="/blog/is-ai-search-traffic-worth-anything">is AI search traffic worth anything?</a></p>
+<p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo">See the demo</a></p>
+<h2>Frequently asked questions</h2>
+<h3>What does utm_source=chatgpt.com mean?</h3><p class="p">It is a UTM tag that names chatgpt.com, the address of ChatGPT, as the source of the visit. Analytics tools that read UTM tags show such visits as coming from ChatGPT. It names a site, not a conversation or a campaign.</p>
+<h3>Does utm_source=chatgpt.com prove the visitor came from ChatGPT?</h3><p class="p">No. The tag is text in the URL, so a link copied from ChatGPT and shared elsewhere keeps it. Check the referrer too: a visit with another site as the referrer came from that site.</p>
+<h3>Should I remove utm_source=chatgpt.com from my URLs?</h3><p class="p">Not from incoming visits, because it is the only label some of them have. Use a rel=canonical link so search engines index the clean URL, and clean links you copy before you share them.</p>
+<h3>How does Virling count a visit with utm_source=chatgpt.com?</h3><p class="p">A paid or email utm_medium decides first, then the referrer. If there is no referrer, the tag puts the visit in the AI channel on the ChatGPT row, and its payments are credited there.</p>
+<h3>Where do I see utm_source=chatgpt.com in GA4?</h3><p class="p">In Reports, Acquisition, Traffic acquisition. Change the first column to Session source / medium and search for chatgpt.</p>
+  </div></div></section>
+  <section class="band alt"><div class="wrap"><div class="txt post tool-cta">
+<h2>See what ChatGPT visitors pay, not only how many arrive</h2>
+<p class="p">Virling is open source under AGPL. Self-host it free, or use the hosted version with a 14-day free trial. It connects to Stripe, Paddle, Shopify, WooCommerce, Polar, LemonSqueezy, Dodo, Creem and RevenueCat.</p>
+<p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo">See the demo</a></p>
+  </div></div></section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <div class="foot-grid">
+    <div class="foot-brand"><a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="#0E1116"/><circle cx="13.3" cy="19" r="3.4" fill="#0E1116"/><circle cx="18.6" cy="29" r="3.4" fill="#0E1116"/><path d="M24 39 L40 8" stroke="#0E1116" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a><p>See the post, search or AI answer behind every payment. Open source: self-host it, or let us host it.</p><a class="btn sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a></div>
+    <nav aria-label="Product"><b>Product</b><a href="/#how">How it works</a><a href="/pricing">Pricing</a><a href="/demo">Demo</a><a href="/integrations">Integrations</a><a href="/vs">Compare</a><a href="/tools">Free tools</a><a href="/what-we-dont-do">What we don&rsquo;t do</a><a href="/changelog">Changelog</a></nav>
+    <nav aria-label="Run it"><b>Run it</b><a href="/self-host">Self-host</a><a href="https://docs.virling.com">Docs</a><a href="https://github.com/virling/virling" data-goal="github_click">GitHub</a><a href="/agency" data-goal="agency_click">Agencies</a></nav>
+    <nav aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/blog">Blog</a><a href="mailto:hello@virling.com">Contact</a></nav>
+    <nav aria-label="npm packages"><b>npm packages</b><a href="https://www.npmjs.com/package/virling">virling</a><a href="https://www.npmjs.com/package/@virling/agentmem">agentmem</a><a href="https://www.npmjs.com/package/@virling/ccdoctor">ccdoctor</a><a href="https://www.npmjs.com/package/@virling/ciwhy">ciwhy</a><a href="https://www.npmjs.com/package/@virling/npmship">npmship</a><a href="https://www.npmjs.com/package/@virling/subagents">subagents</a></nav>
+  </div>
+  <div class="fine"><span>&copy; 2026 Stacklance Infotech LLP. Open source under AGPLv3.</span><span class="legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></span></div>
+</div></footer>
+<script defer src="/assets/site.js"></script>
+</body>
+</html>

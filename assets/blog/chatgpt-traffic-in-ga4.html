@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to see ChatGPT traffic in GA4 (and what GA4 leaves out)</title>
+<meta name="description" content="How to see ChatGPT traffic in GA4: the Traffic acquisition steps, the AI Assistant channel, a custom channel group regex, and what GA4 cannot tie to payments.">
+<link rel="canonical" href="https://virling.com/blog/chatgpt-traffic-in-ga4">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Virling">
+<meta property="og:url" content="https://virling.com/blog/chatgpt-traffic-in-ga4">
+<meta property="og:title" content="How to see ChatGPT traffic in GA4 (and what GA4 leaves out)">
+<meta property="og:description" content="How to see ChatGPT traffic in GA4: the Traffic acquisition steps, the AI Assistant channel, a custom channel group regex, and what GA4 cannot tie to payments.">
+<meta property="og:image" content="https://virling.com/assets/art/og-share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://virling.com/#org","name":"Virling","alternateName":"Virling revenue analytics","url":"https://virling.com/","logo":"https://virling.com/favicon.svg","description":"Virling is open-source revenue attribution software. It joins each website visit to the payment that followed, so businesses see which marketing channels bring paying customers.","parentOrganization":{"@type":"Organization","name":"Stacklance Infotech LLP"},"founder":[{"@type":"Person","@id":"https://virling.com/#devendra","name":"Devendra Variya","jobTitle":"Co-founder","sameAs":["https://x.com/whodeven"]},{"@type":"Person","@id":"https://virling.com/#rahul","name":"Rahul","jobTitle":"Co-founder","sameAs":["https://x.com/rahulbhatix"]}],"sameAs":["https://github.com/virling","https://github.com/virling/virling","https://www.npmjs.com/package/virling","https://docs.virling.com/"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Virling","item":"https://virling.com/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://virling.com/blog"},{"@type":"ListItem","position":3,"name":"How to see ChatGPT traffic in GA4 (and what GA4 leaves out)","item":"https://virling.com/blog/chatgpt-traffic-in-ga4"}]},{"@type":"BlogPosting","headline":"How to see ChatGPT traffic in GA4 (and what GA4 leaves out)","description":"How to see ChatGPT traffic in GA4: the Traffic acquisition steps, the AI Assistant channel, a custom channel group regex, and what GA4 cannot tie to payments.","datePublished":"2026-12-08","dateModified":"2026-12-08","author":{"@type":"Person","name":"Devendra Variya","url":"https://x.com/whodeven","jobTitle":"Co-founder","worksFor":{"@id":"https://virling.com/#org"}},"publisher":{"@type":"Organization","@id":"https://virling.com/#org"},"image":"https://virling.com/assets/art/og-share.jpg","mainEntityOfPage":"https://virling.com/blog/chatgpt-traffic-in-ga4"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I check ChatGPT traffic in GA4?","acceptedAnswer":{"@type":"Answer","text":"Open Reports, Acquisition, Traffic acquisition. Change the first column to Session source / medium and search for chatgpt. To see all AI assistants, search for ai-assistant or read the AI Assistant row of the default channel group."}},{"@type":"Question","name":"Does GA4 have an AI channel?","acceptedAnswer":{"@type":"Answer","text":"Yes. The default channel group has an AI Assistant channel. Google says it covers sources like ChatGPT, Gemini, Deepseek, Copilot and Grok, and excludes Google's AI Overviews and AI Mode."}},{"@type":"Question","name":"Can I see revenue from ChatGPT in GA4?","acceptedAnswer":{"@type":"Answer","text":"Only from purchase events you send with a value. GA4 does not read your payment provider, so renewals and payments without an event have no channel. A tool that reads payments directly, such as Virling, joins each one to the visit before it."}},{"@type":"Question","name":"Do custom channel groups change old data?","acceptedAnswer":{"@type":"Answer","text":"Google says custom channel groups can be applied to your reports retroactively. A standard property can have 2 of them, with up to 50 channels each."}},{"@type":"Question","name":"Why is some ChatGPT traffic in Direct?","acceptedAnswer":{"@type":"Answer","text":"A link opened from an app can arrive with no referrer and no tag. With nothing to read, every analytics tool counts it as Direct."}}]}]}</script>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+<script defer src="https://app.virling.com/v.js" data-site="virling.com" data-respect-gpc></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="#0E1116"/><circle cx="13.3" cy="19" r="3.4" fill="#0E1116"/><circle cx="18.6" cy="29" r="3.4" fill="#0E1116"/><path d="M24 39 L40 8" stroke="#0E1116" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a>
+    <span class="grow"></span>
+    <a class="lk" href="/pricing">Pricing</a>
+    <a class="lk" href="/self-host">Self-host</a>
+    <a class="lk" href="/demo">Demo</a>
+    <a class="lk" href="/changelog">Changelog</a>
+    <a class="lk" href="/agency">Agencies</a>
+    <a class="lk" href="https://github.com/virling/virling" data-goal="github_click"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="#4B515C"/></svg>GitHub</a>
+    <a class="btn sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a>
+  </header>
+</div>
+
+<main>
+  <section class="hero"><div class="wrap">
+    <div class="txt sub-hero">
+      <span class="kicker">blog / 2026-12-08</span>
+      <h1>How to see ChatGPT traffic in GA4</h1>
+    </div>
+  </div></section>
+  <section class="band"><div class="wrap"><div class="txt post">
+<p class="fine-note">By <a href="https://x.com/whodeven">Devendra Variya</a>, co-founder of Virling. Published 2026-12-08.</p>
+<p class="p"><b>To see ChatGPT traffic in GA4,</b> open <b>Reports &gt; Acquisition &gt; Traffic acquisition</b>, change the first column to <b>Session source / medium</b> and type <code>chatgpt</code> in the search box above the table. GA4 also has an <b>AI Assistant</b> channel in its default channel group. Google says it covers sources like ChatGPT, Gemini, Deepseek, Copilot and Grok, and excludes Google&rsquo;s own AI Overviews and AI Mode. Neither view tells you which of those visitors paid you, unless you send purchase events yourself.</p>
+<h2>Step by step: ChatGPT in the Traffic acquisition report</h2>
+<ol class="post-list"><li>Sign in to Google Analytics and select <b>Reports</b> in the left menu.</li><li>Open <b>Acquisition &gt; Traffic acquisition</b>. If it is missing, an Editor can add it back to the left menu.</li><li>The first column shows <b>Session default channel group</b>. Click its name and switch to <b>Session source / medium</b>.</li><li>Type <code>chatgpt</code> in the search box above the table and press Enter. To see every assistant at once, search for <code>ai-assistant</code> instead.</li><li>Set the date range at the top right. Compare at least four weeks, because a few visits a day swing a lot.</li></ol>
+<p class="p">The report covers new and returning users, and its Session dimensions describe each user&rsquo;s most recent session. Source: Google, <a href="https://support.google.com/analytics/answer/12923437">Traffic acquisition report</a>.</p>
+<h2>What the AI Assistant channel counts</h2>
+<p class="p">Google defines the channel in its <a href="https://support.google.com/analytics/answer/9756891">default channel group</a>:</p>
+<table class="cmp"><thead><tr><th>Rule</th><th>What it means for you</th></tr></thead><tbody><tr><th scope="row">The medium exactly matches <code>ai-assistant</code></th><td>A link you tag with <code>utm_medium=ai-assistant</code> lands in this channel</td></tr><tr><th scope="row">If the referrer matches Google&rsquo;s list of AI assistants, GA4 sets the medium to <code>ai-assistant</code> and the campaign to <code>(ai-assistant)</code></th><td>A click that arrives with chatgpt.com as the referrer is counted here without any tag</td></tr><tr><th scope="row">AI Overviews and AI Mode are excluded</th><td>Clicks from Google&rsquo;s own AI answers are not in this channel</td></tr></tbody></table>
+<p class="p">The docs we read do not say what GA4 does with a visit that has <code>utm_source=chatgpt.com</code> but no referrer. Check those rows yourself under Session source / medium before you trust the channel total. <a href="/blog/utm-source-chatgpt-com">What utm_source=chatgpt.com means</a> explains why that tag alone is weak evidence.</p>
+<h2>Build your own AI channel with a custom channel group</h2>
+<p class="p">If you want the assistants split out on your own terms, or placed in an order you choose, make a custom channel group. You need the Editor role or above on the property.</p>
+<ol class="post-list"><li>Go to <b>Admin</b>, and under <b>Data display</b> click <b>Channel groups</b>.</li><li>Click <b>Create new channel group</b>. It starts as a copy of the default group.</li><li>Name it, then click <b>Add new channel</b> and name the channel, for example <b>AI assistants</b>.</li><li>Click <b>Add condition group</b>, pick <b>Source</b>, choose <b>matches regex</b> and paste a pattern such as the one below. Click <b>Save channel</b>.</li><li>Click <b>Reorder</b> and drag the new channel above <b>Referral</b>, because traffic goes to the first channel whose rule it matches. Click <b>Apply</b>, then <b>Save group</b>.</li></ol>
+<pre>^(chatgpt\.com|chat\.openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com)$</pre>
+<p class="p">This pattern lists exact hosts, so a source that only contains the letters &ldquo;ai&rdquo; does not match. Google&rsquo;s own example in its help is broader; read it before you copy it. Then open Traffic acquisition and pick your group as the primary or secondary dimension.</p>
+<p class="p">Limits from Google&rsquo;s <a href="https://support.google.com/analytics/answer/13051316">custom channel groups</a> page: a standard property can have 2 custom groups next to the default one, with up to 50 channels each. Custom groups can be applied to your reports retroactively. To test how a tagged link lands in GA4&rsquo;s default channels, paste it into the <a href="/tools/ga4-channel-group-checker">GA4 channel group checker</a>.</p>
+<h2>What GA4 leaves out</h2>
+<ul class="post-list"><li><b>The payment.</b> GA4 shows revenue only from purchase events your site or server sends. It does not read Stripe, Paddle or Shopify, so a subscription renewal or a payment on a page without your tag has no channel. <a href="/blog/ga4-revenue-does-not-match-stripe">Why GA4 revenue doesn&rsquo;t match Stripe or Shopify</a> lists the eight usual causes.</li><li><b>Visits with nothing to go on.</b> A link opened from an app with no referrer and no tag has no source to read, and lands in Direct in GA4 as in any other tool.</li><li><b>People who never clicked.</b> Someone who reads an answer and later types your name into Google arrives as Organic Search or Direct. No report can tie that visit back to the answer.</li><li><b>Google&rsquo;s own AI answers.</b> AI Overviews and AI Mode are outside the AI Assistant channel by Google&rsquo;s definition.</li></ul>
+<h2>Tie each ChatGPT visit to a payment</h2>
+<p class="p">A visit count says ChatGPT sent people. A payment joined to the visit says whether they were worth it. Virling reads payments from Stripe, Paddle, Shopify and six more providers, joins each one to the visit before it through a first-party visitor ID, and shows ChatGPT on its own row in the AI channel, with revenue and revenue per visitor. Renewals keep the channel of the first payment. <a href="/blog/chatgpt-revenue-tracking">ChatGPT revenue tracking</a> has the setup.</p>
+<p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo">See the demo</a></p>
+<h2>Frequently asked questions</h2>
+<h3>How do I check ChatGPT traffic in GA4?</h3><p class="p">Open Reports, Acquisition, Traffic acquisition. Change the first column to Session source / medium and search for chatgpt. To see all AI assistants, search for ai-assistant or read the AI Assistant row of the default channel group.</p>
+<h3>Does GA4 have an AI channel?</h3><p class="p">Yes. The default channel group has an AI Assistant channel. Google says it covers sources like ChatGPT, Gemini, Deepseek, Copilot and Grok, and excludes Google's AI Overviews and AI Mode.</p>
+<h3>Can I see revenue from ChatGPT in GA4?</h3><p class="p">Only from purchase events you send with a value. GA4 does not read your payment provider, so renewals and payments without an event have no channel. A tool that reads payments directly, such as Virling, joins each one to the visit before it.</p>
+<h3>Do custom channel groups change old data?</h3><p class="p">Google says custom channel groups can be applied to your reports retroactively. A standard property can have 2 of them, with up to 50 channels each.</p>
+<h3>Why is some ChatGPT traffic in Direct?</h3><p class="p">A link opened from an app can arrive with no referrer and no tag. With nothing to read, every analytics tool counts it as Direct.</p>
+  </div></div></section>
+  <section class="band alt"><div class="wrap"><div class="txt post tool-cta">
+<h2>See which AI assistant brings paying customers</h2>
+<p class="p">Virling is open source under AGPL. Self-host it free, or use the hosted version with a 14-day free trial. It connects to Stripe, Paddle, Shopify, WooCommerce, Polar, LemonSqueezy, Dodo, Creem and RevenueCat.</p>
+<p><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a> <a class="lk" href="/demo">See the demo</a></p>
+  </div></div></section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <div class="foot-grid">
+    <div class="foot-brand"><a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="#0E1116"/><circle cx="13.3" cy="19" r="3.4" fill="#0E1116"/><circle cx="18.6" cy="29" r="3.4" fill="#0E1116"/><path d="M24 39 L40 8" stroke="#0E1116" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a><p>See the post, search or AI answer behind every payment. Open source: self-host it, or let us host it.</p><a class="btn sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a></div>
+    <nav aria-label="Product"><b>Product</b><a href="/#how">How it works</a><a href="/pricing">Pricing</a><a href="/demo">Demo</a><a href="/integrations">Integrations</a><a href="/vs">Compare</a><a href="/tools">Free tools</a><a href="/what-we-dont-do">What we don&rsquo;t do</a><a href="/changelog">Changelog</a></nav>
+    <nav aria-label="Run it"><b>Run it</b><a href="/self-host">Self-host</a><a href="https://docs.virling.com">Docs</a><a href="https://github.com/virling/virling" data-goal="github_click">GitHub</a><a href="/agency" data-goal="agency_click">Agencies</a></nav>
+    <nav aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/blog">Blog</a><a href="mailto:hello@virling.com">Contact</a></nav>
+    <nav aria-label="npm packages"><b>npm packages</b><a href="https://www.npmjs.com/package/virling">virling</a><a href="https://www.npmjs.com/package/@virling/agentmem">agentmem</a><a href="https://www.npmjs.com/package/@virling/ccdoctor">ccdoctor</a><a href="https://www.npmjs.com/package/@virling/ciwhy">ciwhy</a><a href="https://www.npmjs.com/package/@virling/npmship">npmship</a><a href="https://www.npmjs.com/package/@virling/subagents">subagents</a></nav>
+  </div>
+  <div class="fine"><span>&copy; 2026 Stacklance Infotech LLP. Open source under AGPLv3.</span><span class="legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/refunds">Refunds</a></span></div>
+</div></footer>
+<script defer src="/assets/site.js"></script>
+</body>
+</html>

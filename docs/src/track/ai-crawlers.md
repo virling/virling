@@ -150,4 +150,4 @@ User-agent: Google-Extended
 Disallow: /
 ```
 
-Compare the pages read before and after the change on the AI card. Answer and search bots that keep reading your pages, and the revenue their assistants send, show whether blocking cost you anything.
+To decide whether to block GPTBot at all, see [Should you block GPTBot?](https://virling.com/blog/should-you-block-gptbot). Compare the pages read before and after the change on the AI card. Answer and search bots that keep reading your pages, and the revenue their assistants send, show whether blocking cost you anything.
