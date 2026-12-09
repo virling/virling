@@ -75,6 +75,10 @@ Uploading an export in site settings is <span class="na">Not available yet</span
 
 No. Plausible exports no payment data, and Virling skips the goals file and the campaign columns. Revenue, goals and campaigns come from tracked visits only.
 
+### Do I need Plausible's ClickHouse database?
+
+No. Virling reads only the CSV export and never connects to Plausible or its database, so the steps are the same for Plausible's hosted service and a self-hosted Plausible Community Edition. Virling keeps its data in its own [data folder](../self-host/data.md) and needs no ClickHouse or Postgres.
+
 ### How far back can I import?
 
 As far back as your export goes. Every day before Virling's first tracked event is kept.
