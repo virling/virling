@@ -3,7 +3,7 @@ const money = (n) => { const c = document.getElementById("cur").dataset.value; r
 const calc = () => {
   const price = +f.price.value, sales = +f.sales.value;
   const fee = price > 0 ? price * 0.05 + +f.fix.value : 0, month = fee * sales, gross = price * sales;
-  const rows = [["Paddle fee per sale", money(fee)], ["Paddle fees per month", money(month)], ["Net payout per month", money(gross - month)], ["Share of sales", gross > 0 ? (month / gross * 100).toFixed(1) + "%" : "No data"]];
+  const rows = [["Paddle fee per sale", money(fee)], ["Paddle fees per month", money(month)], ["Net payout per month", money(gross - month)], ["Share of sales", gross > 0 ? (month / gross * 100).toFixed(1) + "%" : "No data"], ["Charge this to keep your price after fees", price > 0 ? money((price + +f.fix.value) / 0.95) : "No data"]];
   out.innerHTML = rows.map(([k, x]) => `<div><span class="dim">${k}</span><b>${x}</b></div>`).join("");
 };
 for (const box of document.querySelectorAll("[data-select]")) {
