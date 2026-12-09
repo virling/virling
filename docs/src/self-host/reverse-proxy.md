@@ -1,6 +1,6 @@
 # Reverse proxy
 
-Virling serves plain HTTP. Put a reverse proxy in front for HTTPS. Built-in TLS is <span class="na">Not available yet</span>.
+Virling serves plain HTTP, so put a reverse proxy such as Caddy or Nginx in front of it for HTTPS. Virling has no built-in TLS yet.
 
 ## Three settings matter
 
