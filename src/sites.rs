@@ -113,7 +113,7 @@ pub fn normalize_domain(input: &str) -> Option<String> {
 
 pub async fn find_or_create_account(db: &SqlitePool, email: &str) -> anyhow::Result<String> {
     let now = OffsetDateTime::now_utc().unix_timestamp();
-    sqlx::query("INSERT INTO accounts (id, email, created_at, trial_ends_at) VALUES (?, ?, ?, ?) ON CONFLICT(email) DO NOTHING")
+    sqlx::query("INSERT INTO accounts (id, email, created_at, trial_ends_at, theme) VALUES (?, ?, ?, ?, 'dark') ON CONFLICT(email) DO NOTHING")
         .bind(uuid::Uuid::new_v4().to_string())
         .bind(email)
         .bind(now.to_string())
