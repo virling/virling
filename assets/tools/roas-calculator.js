@@ -12,7 +12,7 @@ const calc = () => {
   } else {
     rows.push(["Revenue minus ad spend", s > 0 || r > 0 ? usd(r - s) : "No data"]);
   }
-  out.innerHTML = rows.map(([k, v]) => `<div><span class="dim">${k}</span><b>${v}</b></div>`).join("");
+  out.innerHTML = rows.map(([k, v]) => `<div><span class="dim">${k}</span><b${k.startsWith("Profit") ? ' class="money"' : ""}>${v}</b></div>`).join("");
 };
 f.addEventListener("input", calc);
 calc();

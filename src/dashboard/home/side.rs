@@ -145,8 +145,10 @@ pub(super) async fn cards(
         let names = Names::load(&state.db, &site.id, customers::keys(&pays.rows))
             .await
             .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
-        page.customers = (page.matching.connected || !pays.rows.is_empty())
-            .then(|| customers::card(&pays.rows, &seen, &names, &site.domain, cur.visitors));
+        page.customers = (page.matching.connected || !pays.rows.is_empty()).then(|| {
+            let keep = &page.shell.keep;
+            customers::card(&pays, &seen, &names, &site.domain, cur.visitors, keep)
+        });
         let goals = joined(goals.await)?;
         page.goal_card = Some(goal_card::card(
             &goals,

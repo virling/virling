@@ -571,6 +571,14 @@ fn delta(cur: Option<f64>, prev: Option<f64>) -> (&'static str, String) {
     }
 }
 
+/// Like delta, but a drop of 90% or more reads as plain counts, "1 of 124", not as a red "-99%".
+fn count_delta(cur: u64, prev: u64) -> (&'static str, String) {
+    if prev > 0 && cur * 10 <= prev {
+        return ("flat", format!("{} of {}", group(cur), group(prev)));
+    }
+    delta(Some(cur as f64), Some(prev as f64))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -586,6 +594,14 @@ mod tests {
         assert_eq!(native(123456, "sek"), "1,235 SEK");
         assert_eq!(money(701.52), "$702");
         assert_eq!(native(500, "jpy"), "¥500");
+    }
+
+    #[test]
+    fn near_total_drops_read_as_counts() {
+        assert_eq!(count_delta(1, 124), ("flat", "1 of 124".into()));
+        assert_eq!(count_delta(0, 3), ("flat", "0 of 3".into()));
+        assert_eq!(count_delta(60, 124), ("down", "-52%".into()));
+        assert_eq!(count_delta(5, 0), ("", String::new()));
     }
 
     #[test]

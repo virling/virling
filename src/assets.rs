@@ -7,12 +7,14 @@ pub const APP_CSS: &str = concat!(
     include_str!("../assets/app/03-journeys.css"),
     include_str!("../assets/app/04-reports-globe.css"),
     include_str!("../assets/app/05-redesign.css"),
+    include_str!("../assets/app/06-vx.css"),
 );
 
 /// The dashboard script, kept in parts under assets/app and served as one file.
 pub const APP_JS: &str = concat!(
     include_str!("../assets/app/01-controls.js"),
     include_str!("../assets/app/02-dashboard.js"),
+    include_str!("../assets/app/03-theme.js"),
 );
 
 /// The globe page script, kept in parts under assets/globe and served as one file.

@@ -11,8 +11,9 @@ use time::{Date, Duration, OffsetDateTime};
 
 use super::daterange::{Picked, RangeMenu, span};
 use super::{
-    Ctx, Opt, Shell, answers, blocking, cards, customers, day, delta, encode, goal_card, goals,
-    group, insight, link, load, money, plural, provider_name, source_of, usd, views, visit_time,
+    Ctx, Opt, Shell, answers, blocking, cards, count_delta, customers, day, delta, encode,
+    goal_card, goals, group, insight, link, load, money, plural, provider_name, source_of, usd,
+    views, visit_time,
 };
 use crate::alias::Names;
 use crate::app::AppState;

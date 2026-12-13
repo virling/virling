@@ -304,8 +304,8 @@ async fn theme(
     let mut page = String::from_utf8_lossy(&bytes).into_owned();
     if themed {
         page = page.replacen(
-            r#"<html lang="en">"#,
-            &format!(r#"<html lang="en" data-theme="{theme}">"#),
+            r#"<html lang="en""#,
+            &format!(r#"<html lang="en" data-theme="{theme}""#),
             1,
         );
     }
@@ -372,6 +372,14 @@ const FONTS: &[(&str, &[u8])] = &[
     (
         "caveat.woff2",
         include_bytes!("../assets/fonts/caveat.woff2"),
+    ),
+    (
+        "funnel-display-500.woff2",
+        include_bytes!("../assets/fonts/funnel-display-500.woff2"),
+    ),
+    (
+        "funnel-sans.woff2",
+        include_bytes!("../assets/fonts/funnel-sans.woff2"),
     ),
 ];
 

@@ -5,6 +5,11 @@ const SKIP: &[&str] = &[
     "script", "style", "svg", "noscript", "template", "nav", "footer", "button", "select",
     "textarea", "iframe", "canvas",
 ];
+/// Elements with no closing tag, so an aria-hidden one has no content to skip.
+const VOID: &[&str] = &[
+    "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track",
+    "wbr",
+];
 const BLOCK: &[&str] = &[
     "p",
     "div",
@@ -74,6 +79,10 @@ fn entity(s: &str) -> String {
                 "quot" => '"',
                 "apos" => '\'',
                 "nbsp" => ' ',
+                "rsquo" => '\u{2019}',
+                "middot" => '\u{b7}',
+                "uarr" => '\u{2191}',
+                "rarr" => '\u{2192}',
                 _ => {
                     let n = name.strip_prefix('#')?;
                     let code = match n.strip_prefix(['x', 'X']) {
@@ -121,6 +130,7 @@ pub fn convert(html: &str) -> String {
     let mut links: Vec<(usize, String)> = Vec::new();
     let mut lists: Vec<bool> = Vec::new();
     let mut saw_h1 = false;
+    let mut in_heading = false;
     let mut rest = html;
     while !rest.is_empty() {
         let Some(lt) = rest.find('<') else {
@@ -183,19 +193,33 @@ pub fn convert(html: &str) -> String {
             in_title = !closing;
             continue;
         }
-        if !closing && SKIP.contains(&name.as_str()) && !tag.ends_with('/') {
+        let hidden =
+            attr(tag, "aria-hidden").is_some_and(|v| v == "true") && !VOID.contains(&name.as_str());
+        let kept = name == "button" && in_heading;
+        let chrome = matches!(
+            (name.as_str(), attr(tag, "class").as_deref()),
+            ("header", Some("top")) | ("a", Some("skip"))
+        );
+        if !closing
+            && (hidden || chrome || (SKIP.contains(&name.as_str()) && !kept))
+            && !tag.ends_with('/')
+        {
             skip = Some((name, 1));
             continue;
         }
         match (name.as_str(), closing) {
             ("h1" | "h2" | "h3" | "h4" | "h5" | "h6", false) => {
+                in_heading = true;
                 out.lines(2);
                 let level = (name.as_bytes()[1] - b'0') as usize;
                 saw_h1 |= level == 1;
                 out.text.push_str(&"#".repeat(level));
                 out.text.push(' ');
             }
-            ("h1" | "h2" | "h3" | "h4" | "h5" | "h6", true) => out.lines(2),
+            ("h1" | "h2" | "h3" | "h4" | "h5" | "h6", true) => {
+                in_heading = false;
+                out.lines(2);
+            }
             ("br", _) => out.lines(1),
             ("hr", _) => {
                 out.lines(2);
@@ -285,6 +309,24 @@ mod tests {
         assert_eq!(
             md,
             "# Pricing & plans\n\n## Plans\n\nSelf-host is **free**. See [the docs](/docs).\n\n- One\n- Two\n  - Nested\n\n```\na < b\n  c\n```\n"
+        );
+    }
+
+    #[test]
+    fn skips_site_header_and_skip_link() {
+        let html = "<a class=\"skip\" href=\"#main\">Skip to content</a><header class=\"top\"><a href=\"/\">virling</a>\
+            <details class=\"nav-m\"><summary>Menu</summary></details><a href=\"/login\">Start</a></header><h1>Hi</h1>";
+        assert_eq!(convert(html), "# Hi\n");
+    }
+
+    #[test]
+    fn skips_hidden_parts_but_keeps_heading_buttons() {
+        let html = "<h1>Home</h1><p>Revenue <span aria-hidden=\"true\">$14,649 <span>old</span></span>$14,728\
+            <img aria-hidden=\"true\" src=\"/a.svg\"> up</p><h3><button>Is it free?</button></h3><p>Yes.</p>\
+            <button>Replay</button>";
+        assert_eq!(
+            convert(html),
+            "# Home\n\nRevenue $14,728 up\n\n### Is it free?\n\nYes.\n"
         );
     }
 }

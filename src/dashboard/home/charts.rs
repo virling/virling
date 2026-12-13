@@ -111,7 +111,7 @@ pub(super) async fn charts(
         .get("metric")
         .and_then(|k| Metric::from_key(k))
         .filter(|m| metrics.contains(m))
-        .unwrap_or(Metric::Visitors);
+        .unwrap_or(Metric::Revenue);
     page.trend_on = picked == 0;
     let hatched = hatch.as_ref().map(|(f, l)| (*f, l.as_str()));
     let against = show_prev.then_some(&prev);

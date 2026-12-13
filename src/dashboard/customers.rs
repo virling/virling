@@ -3,7 +3,7 @@
 use super::{Names, amount, payer_key, plural};
 use crate::events::EventStore;
 use crate::icons;
-use crate::stats::{Journey, PaymentRow};
+use crate::stats::{Journey, PaymentPage, PaymentRow};
 use crate::visitor_pages::visitor_href;
 
 /// Customers listed.
@@ -51,15 +51,19 @@ pub struct Card {
     pub(super) rows: Vec<Row>,
     pub(super) payments: String,
     pub(super) foot: String,
+    /// "Show all N payments" when more payments are in range than customers listed.
+    pub(super) all: String,
 }
 
 pub fn card(
-    rows: &[PaymentRow],
+    page: &PaymentPage,
     journeys: &[Option<Journey>],
     names: &Names,
     domain: &str,
     visitors: u64,
+    keep: &str,
 ) -> Card {
+    let rows = &page.rows;
     let rows: Vec<Row> = firsts(rows)
         .zip(journeys)
         .map(|(p, j)| {
@@ -112,9 +116,15 @@ pub fn card(
         _ if visitors < 100 => "Early numbers. They settle after about 100 visitors.".into(),
         _ => "Click a customer to see their visits.".into(),
     };
+    let all = if page.total > rows.len() as u64 {
+        format!("Show all {} payments", super::group(page.total))
+    } else {
+        String::new()
+    };
     Card {
         rows,
-        payments: crate::sites::app_path(domain, "payments"),
+        payments: format!("{}{keep}", crate::sites::app_path(domain, "payments")),
         foot,
+        all,
     }
 }

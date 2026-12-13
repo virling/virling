@@ -229,21 +229,23 @@ async fn theme_choice_is_set_on_the_page() {
         async move { body_text(call(&state, get("/app/example.com", Some(&cookie))).await).await }
     };
     assert!(
-        page().await.contains(r#"<html lang="en">"#),
-        "auto follows the system"
+        page()
+            .await
+            .contains(r#"<html lang="en" data-theme="dark" class="vx">"#),
+        "new accounts start dark"
     );
-    assert_eq!(pick("dark").await, StatusCode::SEE_OTHER);
+    assert_eq!(pick("light").await, StatusCode::SEE_OTHER);
     assert!(
         page()
             .await
-            .contains(r#"<html lang="en" data-theme="dark">"#)
+            .contains(r#"<html lang="en" data-theme="light" class="vx">"#)
     );
     let account =
         body_text(call(&state, get("/app/example.com/account", Some(&cookie))).await).await;
-    assert!(account.contains(r#"value="dark" checked"#));
+    assert!(account.contains(r#"value="light" checked"#));
     assert_eq!(pick("neon").await, StatusCode::BAD_REQUEST);
     pick("auto").await;
-    assert!(page().await.contains(r#"<html lang="en">"#));
+    assert!(page().await.contains(r#"<html lang="en" class="vx">"#));
 }
 
 #[tokio::test]
