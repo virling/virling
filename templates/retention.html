@@ -1,4 +1,6 @@
 {% extends "app.html" %}
+{% block html %} class="vx"{% endblock %}
+{% import "_d3.html" as d3 %}
 {% block tools %}{% include "_range.html" %}{% endblock %}
 {% block content %}
 {% if no_payments %}
@@ -29,8 +31,9 @@
 <section class="box summary rt-sum">
   {% for s in stats %}<div><span class="sn">{% if !s.tone.is_empty() %}<i class="dot {{ s.tone }}"></i>{% endif %}{{ s.name }}</span><b{% if !s.tone.is_empty() %} class="{{ s.tone }}"{% endif %}>{{ s.value }}</b><span class="dim">{{ s.sub }}</span></div>{% endfor %}
 </section>
-<section class="box rt{% if day_one %} early{% endif %}">
+<section class="box rt{% if day_one %} early{% endif %}" data-card>
   <div class="rt-top">
+    <h2>Customers who stay{% call d3::info("Customers who first paid in this range, by the channel that brought them.", "", true) %}{% endcall %}</h2>
     <nav class="d3-tabs" aria-label="Group customers by">{% for t in tabs %}<a href="{{ t.href }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}</nav>
   </div>
   {% if rows.is_empty() %}
@@ -38,7 +41,7 @@
   {% else %}
   <div class="rt-row th"><span>{{ head }}</span><span class="num c-cust">Customers</span><span class="num c-net">Net LTV</span><span class="num c-avg">Avg LTV</span><span class="num c-ref">Refund rate</span><span class="num c-churn">30-day churn</span></div>
   {% for r in rows %}
-  <div class="rt-row{% if r.unattr %} unattr{% endif %}">
+  <div class="rt-row{% if r.unattr %} unattr{% endif %}{% if loop.index > 5 %} more{% endif %}">
     <span class="rt-name"><span class="rt-bar" style="width:{{ "{:.1}"|format(r.bar) }}%"><i style="width:{{ "{:.1}"|format(r.fill) }}%"></i></span><span class="t">{{ r.icon|safe }}<span class="lbl">{{ r.label }}</span></span></span>
     <span class="num c-cust" data-k="Customers"><b>{{ r.acquired }}</b><span class="dim">{{ r.paying }} paying</span></span>
     <span class="num c-net rev" data-k="Net LTV">{{ r.net }}</span>
@@ -51,14 +54,15 @@
   <div class="rt-foot">
     <span class="rt-key"><i class="sw acq"></i>Acquired in range<i class="sw pay"></i>Still paying</span>
     <a href="https://docs.virling.com/attribution/retention">How this is counted</a>
+    {% if rows.len() > 5 %}<button type="button" class="d3-link" data-show-all>Show all {{ rows.len() }}</button>{% endif %}
   </div>
 </section>
 {% if !sources.is_empty() %}
-<section class="box ltv">
-  <div class="ltv-head"><h2>Lifetime value by first source</h2><span class="dim">Customers who first paid in this range, by where their first visit came from. Net of refunds.</span></div>
+<section class="box ltv" data-card>
+  <div class="ltv-head"><h2>Lifetime value by first source{% call d3::info("Customers who first paid in this range, by where their first visit came from. Net of refunds.", "", true) %}{% endcall %}</h2></div>
   <div class="ltv-row th"><span>Source</span><span class="num">Customers</span><span class="num">Lifetime revenue</span><span class="num">Avg value</span><span class="num">Renewals</span><span class="num">Repeat share</span></div>
   {% for r in sources %}
-  <div class="ltv-row">
+  <div class="ltv-row{% if loop.index > 5 %} more{% endif %}">
     <span class="t">{{ r.icon|safe }}<span class="lbl">{{ r.label }}</span></span>
     <span class="num" data-k="Customers">{{ r.customers }}</span>
     <span class="num rev" data-k="Lifetime revenue">{{ r.lifetime }}</span>
@@ -67,11 +71,12 @@
     <span class="num" data-k="Repeat share">{{ r.repeat }}</span>
   </div>
   {% endfor %}
+  {% if sources.len() > 5 %}<div class="rt-foot"><span></span><button type="button" class="d3-link" data-show-all>Show all {{ sources.len() }}</button></div>{% endif %}
 </section>
 {% endif %}
 {% if !payback.is_empty() %}
 <section class="box ltv pb">
-  <div class="ltv-head"><h2>Payback by channel</h2><span class="dim">Net revenue per visitor in the weeks after their first visit, by the month and channel of that visit.</span></div>
+  <div class="ltv-head"><h2>Payback by channel{% call d3::info("Net revenue per visitor in the weeks after their first visit, by the month and channel of that visit.", "", true) %}{% endcall %}</h2></div>
   <div class="ltv-row pb-row th"><span>Channel</span><span class="num">Visitors</span><span class="pb-curve">First 12 weeks</span><span class="num">Week 1</span><span class="num">Week 4</span><span class="num">Week 8</span><span class="num">Week 12</span></div>
   {% for r in payback %}
   {% if !r.month.is_empty() %}<div class="pb-month">{{ r.month }}</div>{% endif %}

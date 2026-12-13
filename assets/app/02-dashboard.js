@@ -181,8 +181,12 @@ document.addEventListener("click", (e) => {
   if (b) return toggle(b.dataset.toggle);
   const more = e.target.closest("[data-show-all]");
   if (more) {
-    more.closest("[data-card]").classList.add("all");
-    return more.remove();
+    const card = more.closest("[data-card]");
+    card.classList.add("all");
+    more.remove();
+    const row = card.querySelector(".more");
+    if (row) row.tabIndex = -1;
+    return row?.focus();
   }
   const all = e.target.closest("[data-expand-all]");
   if (!all) return;

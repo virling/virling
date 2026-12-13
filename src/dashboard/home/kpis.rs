@@ -201,6 +201,13 @@ pub(super) fn kpis(
             ("", String::new())
         }
     };
+    let dc = |c: u64, p: u64| {
+        if compare {
+            count_delta(c, p)
+        } else {
+            ("", String::new())
+        }
+    };
     let from = |text: String| {
         if compare {
             format!("vs {text} last period")
@@ -229,16 +236,13 @@ pub(super) fn kpis(
         tile(
             "New customers",
             group(cur.new_customers),
-            d(
-                Some(cur.new_customers as f64),
-                Some(prev.new_customers as f64),
-            ),
+            dc(cur.new_customers, prev.new_customers),
             from(group(prev.new_customers)),
         ),
         tile(
             "Visitors",
             group(cur.visitors),
-            d(Some(cur.visitors as f64), Some(prev.visitors as f64)),
+            dc(cur.visitors, prev.visitors),
             from(group(prev.visitors)),
         ),
         tile(
