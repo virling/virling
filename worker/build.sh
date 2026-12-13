@@ -13,7 +13,7 @@ cp ../assets/404.html ../assets/500.html public/
 cp ../assets/vs.html ../assets/about.html ../assets/privacy.html ../assets/terms.html ../assets/refunds.html ../assets/what-we-dont-do.html ../assets/tools.html public/
 # The changelog is rendered from the GitHub releases at build time; CI sends GITHUB_TOKEN to avoid the rate limit.
 curl -fsSL --retry 3 ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} https://api.github.com/repos/virling/virling/releases | perl ../scripts/changelog.pl ../assets/changelog.html > public/changelog.html
-cp ../assets/site.css ../assets/site.js ../assets/email-logo.png public/assets/
+cp ../assets/site.css ../assets/site.js ../assets/home.css ../assets/grain.png ../assets/grain-light.png ../assets/email-logo.png public/assets/
 cat ../assets/app/*.css > public/assets/app.css
 cat ../assets/app/*.js > public/assets/app.js
 cp ../assets/auth.md public/auth.md
@@ -21,7 +21,10 @@ cp ../assets/favicon.svg ../assets/favicon.ico ../assets/v.js ../assets/v-compat
 cp -R ../assets/art public/assets/art
 # Date each sitemap URL by the last commit that touched its page.
 perl -pi -e 's#<loc>https://virling\.com(/[^<]*)</loc>#my $p = $1; my $f = $p eq "/" ? "selfhost" : substr($p, 1); my $d = `git log -1 --format=%cs -- ../assets/$f.html`; chomp $d; "<loc>https://virling.com$p</loc>" . ($d ? "<lastmod>$d</lastmod>" : "")#e' public/sitemap.xml
-mkdir -p public/assets/icons && cp ../assets/icons/stripe.svg ../assets/icons/dodo.svg ../assets/icons/polar.svg ../assets/icons/lemonsqueezy.svg ../assets/icons/revenuecat.svg ../assets/icons/paddle.svg ../assets/icons/shopify.svg ../assets/icons/woocommerce.svg ../assets/icons/creem.svg public/assets/icons/
+mkdir -p public/assets/icons
+for i in stripe dodo polar lemonsqueezy revenuecat paddle shopify woocommerce creem x chatgpt claude perplexity google bing duckduckgo linkedin youtube indiehackers googlegemini github; do
+  cp "../assets/icons/$i.svg" public/assets/icons/
+done
 cp -R ../assets/fonts public/assets/fonts
 cp -R ../assets/dia public/assets/dia
 cp -R demo public/demo
@@ -29,10 +32,10 @@ cp -R demo public/demo
 cat ../assets/app/*.css > public/demo/app.css
 cat ../assets/app/*.js > public/demo/app.js
 cat ../assets/globe/*.js > public/demo/globe.js
-# Inline the landing stylesheet so the first paint needs no extra request.
-perl -0pi -e 'BEGIN { local $/; open F, "<", "public/assets/site.css"; $css = <F>; close F } s#<link rel="stylesheet" href="/assets/site.css">#<style>$css</style>#' public/index.html public/agency.html public/pricing.html public/self-host.html public/demo.html public/changelog.html public/integrations.html public/blog.html public/integrations/*.html public/blog/*.html public/vs.html public/about.html public/privacy.html public/terms.html public/refunds.html public/what-we-dont-do.html public/tools.html public/tools/*.html public/vs/*.html public/404.html public/500.html
+# Inline the landing stylesheets so the first paint needs no extra request; home.css stays a link below the hero.
+perl -0pi -e 'BEGIN { local $/; for (qw(site tokens home-top pricing)) { open F, "<", "../assets/$_.css"; $css{$_} = <F>; close F } } s#<link rel="stylesheet" href="/assets/(site|tokens|home-top|pricing)\.css">#<style>$css{$1}</style>#g' public/index.html public/agency.html public/pricing.html public/self-host.html public/demo.html public/changelog.html public/integrations.html public/blog.html public/integrations/*.html public/blog/*.html public/vs.html public/about.html public/privacy.html public/terms.html public/refunds.html public/what-we-dont-do.html public/tools.html public/tools/*.html public/vs/*.html public/404.html public/500.html
 # Stamp CSS and JS links with a content hash so they can be cached for a year.
-for f in site.css site.js app.css app.js; do
+for f in site.css site.js app.css app.js home.css; do
   v=$(cksum "public/assets/$f" | cut -d' ' -f1)
   find public -name '*.html' -exec perl -pi -e "s#/assets/$f\"#/assets/$f?v=$v\"#g" {} +
 done

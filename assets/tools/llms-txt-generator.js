@@ -32,7 +32,7 @@ const addSec = (name = "", links = [undefined]) => {
   const el = document.createElement("div");
   el.dataset.sec = "";
   el.setAttribute("role", "group");
-  el.style.cssText = "display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; border: 1px solid var(--rule); border-radius: 14px; background: #fff";
+  el.style.cssText = "display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper)";
   el.innerHTML = `<div class="tool-form"><label class="wide">Section name<input data-k="sec" placeholder="Docs"></label>${buttons("section")}</div><div data-links style="display: flex; flex-direction: column; gap: 14px"></div><div><button class="btn sm" type="button" data-act="add">Add link</button></div>`;
   el.querySelector('[data-k="sec"]').value = name;
   links.forEach((l) => addLink(el, l));

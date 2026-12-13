@@ -89,3 +89,80 @@ document.addEventListener("click", (e) => {
   const a = e.target.closest?.('a[href^="https://app.virling.com"]');
   if (a) toApp(a);
 }, true);
+
+const navMenu = document.querySelector(".nav-m");
+if (navMenu) {
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && navMenu.open) { navMenu.open = false; navMenu.querySelector("summary").focus(); }
+  });
+  document.addEventListener("click", (e) => { if (navMenu.open && !navMenu.contains(e.target)) navMenu.open = false; });
+  navMenu.addEventListener("focusout", (e) => { if (e.relatedTarget && !navMenu.contains(e.relatedTarget)) navMenu.open = false; });
+}
+
+// Dark is the default; a saved Auto, Light or Dark is applied by the head script before first paint.
+const root = document.documentElement;
+const themeButtons = document.querySelectorAll(".theme button");
+const themeColors = document.querySelectorAll('meta[name="theme-color"]');
+const setTheme = (t) => {
+  root.dataset.theme = t;
+  themeButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.set === t)));
+  themeColors.forEach((m) => {
+    m.dataset.system ||= m.content;
+    m.content = t === "dark" ? "#14110F" : t === "light" ? "#F5F0E9" : m.dataset.system;
+  });
+};
+setTheme(root.dataset.theme);
+themeButtons.forEach((b) => b.addEventListener("click", () => {
+  setTheme(b.dataset.set);
+  try { localStorage.setItem("theme", b.dataset.set); } catch {}
+}));
+
+// Tables and code that scroll sideways take focus, so the keyboard can scroll them.
+document.querySelectorAll('main pre, main div[style*="overflow-x"], main .sc-scroll, main .dia').forEach((el) => {
+  if (el.scrollWidth > el.clientWidth) el.tabIndex = 0;
+});
+
+// FAQ answers are open without JS; with JS all but the first collapse.
+document.querySelectorAll(".qa button[aria-expanded]").forEach((b, i) => {
+  const answer = document.getElementById(b.getAttribute("aria-controls"));
+  const set = (open) => { b.setAttribute("aria-expanded", String(open)); answer.hidden = !open; };
+  set(i === 0);
+  b.addEventListener("click", () => set(b.getAttribute("aria-expanded") !== "true"));
+});
+
+// The head script adds .play and .story only when motion is allowed.
+const heroFrame = document.getElementById("hero-frame");
+const replay = document.querySelector(".replay");
+if (root.classList.contains("play")) {
+  const story = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); story.unobserve(e.target); }
+  }, { threshold: 1, rootMargin: "0px 0px -10% 0px" });
+  document.querySelectorAll(".blk .is-credited").forEach((r) => story.observe(r));
+}
+if (root.classList.contains("play") && heroFrame && replay) {
+  const icons = {
+    Pause: '<path d="M8 5v14M16 5v14"/>',
+    Play: '<path d="M7 5l12 7-12 7z"/>',
+    Replay: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  };
+  const show = (s) => {
+    replay.dataset.state = s;
+    replay.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[s] + "</svg>" + s + '<span class="sr"> the example animation</span>';
+  };
+  show("Pause");
+  replay.hidden = false;
+  new IntersectionObserver((entries) => heroFrame.classList.toggle("paused", !entries[0].isIntersecting), { threshold: 0.25 }).observe(heroFrame);
+  heroFrame.addEventListener("animationend", (e) => {
+    if (e.animationName === "hUp") { heroFrame.classList.remove("held"); show("Replay"); }
+  });
+  replay.addEventListener("click", () => {
+    const s = replay.dataset.state;
+    if (s === "Pause") { heroFrame.classList.add("held"); show("Play"); return; }
+    if (s === "Play") { heroFrame.classList.remove("held"); show("Pause"); return; }
+    root.classList.remove("play");
+    void heroFrame.offsetWidth;
+    heroFrame.style.setProperty("--delay", ".3s");
+    root.classList.add("play");
+    show("Pause");
+  });
+}

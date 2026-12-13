@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,28 +14,58 @@
 <meta property="og:image" content="https://virling.com/assets/art/og-share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://virling.com/#org","name":"Virling","alternateName":"Virling revenue analytics","url":"https://virling.com/","logo":"https://virling.com/favicon.svg","description":"Virling is open-source revenue attribution software. It joins each website visit to the payment that followed, so businesses see which marketing channels bring paying customers.","parentOrganization":{"@type":"Organization","name":"Stacklance Infotech LLP"},"founder":[{"@type":"Person","@id":"https://virling.com/#devendra","name":"Devendra Variya","jobTitle":"Co-founder","sameAs":["https://x.com/whodeven"]},{"@type":"Person","@id":"https://virling.com/#rahul","name":"Rahul","jobTitle":"Co-founder","sameAs":["https://x.com/rahulbhatix"]}],"sameAs":["https://github.com/virling","https://github.com/virling/virling","https://www.npmjs.com/package/virling","https://docs.virling.com/"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Virling","item":"https://virling.com/"},{"@type":"ListItem","position":2,"name":"Integrations","item":"https://virling.com/integrations"},{"@type":"ListItem","position":3,"name":"Stripe","item":"https://virling.com/integrations/stripe"},{"@type":"ListItem","position":4,"name":"Stripe for developer tools","item":"https://virling.com/integrations/stripe-developer-tools"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Which channel brings my paying customers on Stripe?","acceptedAnswer":{"@type":"Answer","text":"Connect Stripe to Virling with a read-only restricted key and pass the virling_vid visitor ID into Checkout as client_reference_id or metadata.virling_vid. Each payment is credited to the visits before it, so the Channels card and its Source and Campaign tabs show whether GitHub, your docs, Hacker News or a search brought the developers who pay."}},{"@type":"Question","name":"How is usage-based billing on Stripe attributed?","acceptedAnswer":{"@type":"Answer","text":"When usage is billed on the subscription's invoice at the end of each period, that invoice has billing reason subscription_cycle, so Virling marks its charge as a renewal and credits the channel of the customer's first payment, matched by Stripe customer ID. If the subscription started with a Stripe Checkout total of 0, the first charge is credited to the visits before that checkout, as long as Stripe was connected by then."}},{"@type":"Question","name":"Are visits from npm, crates.io or PyPI tracked?","acceptedAnswer":{"@type":"Answer","text":"Yes, when the registry sends a referrer: the visit lands in the Referral channel under the registry's host, such as npmjs.com. When it sends none, the visit is Direct, so tag the homepage URL in your package metadata with a utm_source such as npm and it lands in Referral under that source."}},{"@type":"Question","name":"Can I link a Stripe Payment Link from my README?","acceptedAnswer":{"@type":"Answer","text":"You can, but a Payment Link opened from GitHub or any other site carries no visitor ID, so the payment shows as Unattributed. Link the README to a page on your own site that runs the script, and put the Payment Link there as a normal link."}},{"@type":"Question","name":"Does a free tier signup count as revenue?","acceptedAnswer":{"@type":"Answer","text":"No. Virling counts payments from Stripe. A developer on your free tier is a visitor, and you can send a signup goal to see the step. A Stripe trial start, a checkout.session.completed event with a total of 0, is never counted as revenue, a payment or a customer."}},{"@type":"Question","name":"Can Virling change anything in my Stripe account?","acceptedAnswer":{"@type":"Answer","text":"No. It uses a restricted key with Read permission only and refuses secret keys that start with sk_live_ or sk_test_. It never creates, changes or refunds anything."}}]}]}</script>
+<meta name="theme-color" content="#14110F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F5F0E9" media="(prefers-color-scheme: light)">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/funnel-display-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/site.css">
+<script>(function(){var d=document.documentElement,t;try{t=localStorage.getItem('theme')}catch(e){}if(t=='light'||t=='dark'||t=='auto')d.dataset.theme=t;d.classList.add('js');if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver'in window)d.classList.add('play','story')})()</script>
 <script defer src="https://app.virling.com/v.js" data-site="virling.com" data-respect-gpc></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="#0E1116"/><circle cx="13.3" cy="19" r="3.4" fill="#0E1116"/><circle cx="18.6" cy="29" r="3.4" fill="#0E1116"/><path d="M24 39 L40 8" stroke="#0E1116" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a>
-    <span class="grow"></span>
-    <a class="lk" href="/pricing">Pricing</a>
-    <a class="lk" href="/self-host">Self-host</a>
-    <a class="lk" href="/demo">Demo</a>
-    <a class="lk" href="/changelog">Changelog</a>
-    <a class="lk" href="/agency">Agencies</a>
-    <a class="lk" href="https://github.com/virling/virling" data-goal="github_click"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="#4B515C"/></svg>GitHub</a>
-    <a class="btn sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a>
+    <a class="brand" href="/" aria-label="Virling home"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="currentColor"/><circle cx="13.3" cy="19" r="3.4" fill="currentColor"/><circle cx="18.6" cy="29" r="3.4" fill="currentColor"/><path d="M24 39 L40 8" stroke="currentColor" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a>
+    <nav class="links" aria-label="Main">
+      <a class="lk" href="/pricing">Pricing</a>
+      <a class="lk" href="/self-host">Self-host</a>
+      <a class="lk" href="/demo">Demo</a>
+      <a class="lk" href="/changelog">Changelog</a>
+      <a class="lk" href="/agency" data-goal="agency_click">Agencies</a>
+      <a class="lk" href="https://github.com/virling/virling" data-goal="github_click"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub</a>
+    </nav>
+    <div class="theme" role="group" aria-label="Theme">
+      <button type="button" data-set="auto" aria-label="Auto" title="Auto: follow the system"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></button>
+      <button type="button" data-set="light" aria-label="Light" title="Light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button>
+      <button type="button" data-set="dark" aria-label="Dark" title="Dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+    </div>
+    <details class="nav-m">
+      <summary>Menu</summary>
+      <div class="menu">
+        <nav class="links" aria-label="Main menu">
+      <a class="lk" href="/pricing">Pricing</a>
+      <a class="lk" href="/self-host">Self-host</a>
+      <a class="lk" href="/demo">Demo</a>
+      <a class="lk" href="/changelog">Changelog</a>
+      <a class="lk" href="/agency" data-goal="agency_click">Agencies</a>
+      <a class="lk" href="https://github.com/virling/virling" data-goal="github_click"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub</a>
+        </nav>
+        <div class="theme theme-m" role="group" aria-label="Theme">
+          <button type="button" data-set="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg>Auto</button>
+          <button type="button" data-set="light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>Light</button>
+          <button type="button" data-set="dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>Dark</button>
+        </div>
+      </div>
+    </details>
+    <a class="btn btn-primary btn-sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a>
   </header>
 </div>
 
-<main>
+<main id="main">
   <section class="hero"><div class="wrap">
     <div class="txt sub-hero">
       <span class="kicker">integrations / stripe for developer tools</span>
@@ -101,7 +131,7 @@ await stripe.checkout.sessions.create({
 
 <footer class="foot"><div class="wrap">
   <div class="foot-grid">
-    <div class="foot-brand"><a class="brand" href="/"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="#0E1116"/><circle cx="13.3" cy="19" r="3.4" fill="#0E1116"/><circle cx="18.6" cy="29" r="3.4" fill="#0E1116"/><path d="M24 39 L40 8" stroke="#0E1116" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a><p>See the post, search or AI answer behind every payment. Open source: self-host it, or let us host it.</p><a class="btn sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a></div>
+    <div class="foot-brand"><a class="brand" href="/" aria-label="Virling home"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><circle cx="8" cy="9" r="3.4" fill="currentColor"/><circle cx="13.3" cy="19" r="3.4" fill="currentColor"/><circle cx="18.6" cy="29" r="3.4" fill="currentColor"/><path d="M24 39 L40 8" stroke="currentColor" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="24" cy="39" r="6" fill="#E8471C"/></svg><b>virling</b></a><p>See the post, search or AI answer behind every payment. Open source: self-host it, or let us host it.</p><a class="btn btn-primary btn-sm" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a></div>
     <nav aria-label="Product"><b>Product</b><a href="/#how">How it works</a><a href="/pricing">Pricing</a><a href="/demo">Demo</a><a href="/integrations">Integrations</a><a href="/vs">Compare</a><a href="/tools">Free tools</a><a href="/what-we-dont-do">What we don&rsquo;t do</a><a href="/changelog">Changelog</a></nav>
     <nav aria-label="Run it"><b>Run it</b><a href="/self-host">Self-host</a><a href="https://docs.virling.com">Docs</a><a href="https://github.com/virling/virling" data-goal="github_click">GitHub</a><a href="/agency" data-goal="agency_click">Agencies</a></nav>
     <nav aria-label="Company"><b>Company</b><a href="/about">About</a><a href="/blog">Blog</a><a href="mailto:hello@virling.com">Contact</a></nav>

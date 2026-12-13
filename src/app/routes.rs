@@ -31,6 +31,36 @@ pub fn router(state: AppState) -> Router {
             get(|| asset("text/javascript", include_str!("../../assets/site.js"))),
         )
         .route(
+            "/assets/tokens.css",
+            get(|| asset("text/css", include_str!("../../assets/tokens.css"))),
+        )
+        .route(
+            "/assets/home-top.css",
+            get(|| asset("text/css", include_str!("../../assets/home-top.css"))),
+        )
+        .route(
+            "/assets/home.css",
+            get(|| asset("text/css", include_str!("../../assets/home.css"))),
+        )
+        .route(
+            "/assets/grain.png",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "image/png")],
+                    include_bytes!("../../assets/grain.png").as_slice(),
+                )
+            }),
+        )
+        .route(
+            "/assets/grain-light.png",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "image/png")],
+                    include_bytes!("../../assets/grain-light.png").as_slice(),
+                )
+            }),
+        )
+        .route(
             "/assets/app.css",
             get(|| asset("text/css", crate::assets::APP_CSS)),
         )
