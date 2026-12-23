@@ -151,7 +151,10 @@ pub(super) fn target(url: &str) -> Option<String> {
         .filter_map(|k| params.iter().find(|p| p.0 == *k))
         .map(|(k, v)| match *k {
             "range" | "filter" => v.to_string(),
-            _ => format!("{k}-{}", v.replace("%20", "-").to_ascii_lowercase()),
+            _ => format!(
+                "{k}-{}",
+                v.replace("%20", "-").replace('+', "-").to_ascii_lowercase()
+            ),
         })
         .collect();
     Some(if slug.is_empty() {
@@ -164,9 +167,18 @@ pub(super) fn target(url: &str) -> Option<String> {
 /// The demo's own page may be found in search; its generated pages (every filter, payment and visitor) may not, nor their links followed.
 pub(super) fn seo_tags(html: &str, path: &str, file: &str) -> String {
     let tag = if path == "/demo/" && file == "index.html" {
-        r#"<link rel="canonical" href="https://virling.com/demo/">"#
+        r#"<meta name="description" content="Click through a Virling dashboard filled with sample data: revenue by channel, single payments and the visits before them.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Virling">
+<meta property="og:title" content="Virling demo dashboard">
+<meta property="og:description" content="Click through a Virling dashboard filled with sample data: revenue by channel, single payments and the visits before them.">
+<meta property="og:url" content="https://virling.com/demo/">
+<meta property="og:image" content="https://virling.com/assets/art/og-share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://virling.com/demo/">"#
     } else {
-        r#"<meta name="robots" content="noindex,nofollow">"#
+        r#"<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="A page of the Virling demo dashboard, filled with sample data.">"#
     };
     html.replacen("</head>", &format!("{tag}\n</head>"), 1)
 }
