@@ -205,7 +205,7 @@ To pass the visitor ID to checkout, read `$request->cookies->get('virling_vid')`
 
 ## Phoenix
 
-Paste the tag before `</head>` in the root layout, `lib/my_app_web/components/layouts/root.html.heex`, with your app's name in place of `my_app`. Controllers and LiveViews [share it](https://hexdocs.pm/phoenix/components.html#layouts). LiveView navigation uses `history.pushState`, so each page is counted; see [Single-page apps](spa.md).
+Paste the tag before `</head>` in the root layout, `lib/my_app_web/components/layouts/root.html.heex`, with your app's name in place of `my_app`. Controllers and LiveViews [share it](https://phoenix.hexdocs.pm/components.html#layouts). LiveView navigation uses `history.pushState`, so each page is counted; see [Single-page apps](spa.md).
 
 ```html,file:lib/my_app_web/components/layouts/root.html.heex
 <script defer src="https://stats.example.com/v.js"

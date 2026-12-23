@@ -1,6 +1,6 @@
 [book]
 title = "Virling docs"
-description = "Set up Virling, the open-source revenue attribution tool: run it, add the tracking script, connect Stripe, Paddle or Shopify and see which channels bring paying customers."
+description = "Set up Virling, open-source revenue attribution: run it, add the tracking script, connect your payment provider and see which channels bring paying customers."
 language = "en"
 src = "src"
 
@@ -11,7 +11,7 @@ create-missing = false
 site-url = "/"
 no-section-label = true
 git-repository-url = "https://github.com/virling/virling"
-edit-url-template = "https://github.com/virling/virling/edit/main/docs/{path}"
+edit-url-template = "https://github.com/virling/virling/blob/main/docs/{path}"
 additional-css = ["theme/docs.css"]
 additional-js = ["theme/docs.js"]
 

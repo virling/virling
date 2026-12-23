@@ -3,6 +3,7 @@ import html, json, pathlib, re, subprocess, sys
 
 book = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "book")
 site = "https://docs.virling.com/"
+image = "https://virling.com/assets/art/og-share.jpg"
 skip = {"404.html", "toc.html", "print.html"}
 urls = []
 llms = []
@@ -49,17 +50,19 @@ for f in sorted(book.rglob("*.html")):
     page = page.replace("VIRLING_VERSION", version)
     title = html.unescape(re.search(r"<title>(.*?)</title>", page, re.S).group(1).strip())
     desc = html.unescape(re.search(r'<meta name="description" content="([^"]*)">', page).group(1))
-    graph = [{"@type": "TechArticle", "headline": title, "description": desc, "url": url, "isPartOf": {"@type": "WebSite", "name": "Virling docs", "url": site}, "publisher": {"@type": "Organization", "@id": "https://virling.com/#org", "name": "Virling", "url": "https://virling.com/", "sameAs": ["https://github.com/virling", "https://github.com/virling/virling", "https://www.npmjs.com/package/virling", "https://docs.virling.com/"]}}]
+    src = book.parent / "src" / (rel[: -len(".html")] + ".md")
+    dates = subprocess.run(["git", "log", "--format=%cs", "--", src], capture_output=True, text=True).stdout.split()
+    dated = {"datePublished": dates[-1], "dateModified": dates[0]} if dates else {}
+    graph = [{"@type": ["Article", "TechArticle"], "headline": title, "description": desc, "url": url, "image": image, **dated, "isPartOf": {"@type": "WebSite", "name": "Virling docs", "url": site}, "publisher": {"@type": "Organization", "@id": "https://virling.com/#org", "name": "Virling", "url": "https://virling.com/", "sameAs": ["https://github.com/virling", "https://github.com/virling/virling", "https://www.npmjs.com/package/virling", "https://docs.virling.com/"]}}]
     faq = re.findall(r"<h2[^>]*>(.*?)</h2>\s*<p>(.*?)</p>", page, re.S) if rel == "faq.html" else []
     if faq:
         text = lambda h: " ".join(html.unescape(re.sub(r"<[^>]+>", "", h)).split())
         graph.append({"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": text(q), "acceptedAnswer": {"@type": "Answer", "text": text(a)}} for q, a in faq]})
     ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("</", "<\\/")
-    og = "".join(f'<meta property="og:{k}" content="{html.escape(v)}">\n' for k, v in [("type", "article"), ("site_name", "Virling docs"), ("url", url), ("title", title), ("description", desc)])
-    page = page.replace("</head>", f'<link rel="canonical" href="{url}">\n{og}<meta name="twitter:card" content="summary">\n<script type="application/ld+json">{ld}</script>\n</head>', 1)
+    og = "".join(f'<meta property="og:{k}" content="{html.escape(v)}">\n' for k, v in [("type", "article"), ("site_name", "Virling docs"), ("url", url), ("title", title), ("description", desc), ("image", image)])
+    page = page.replace("</head>", f'<link rel="canonical" href="{url}">\n{og}<meta name="twitter:card" content="summary_large_image">\n<script type="application/ld+json">{ld}</script>\n</head>', 1)
     f.write_text(page)
-    src = book.parent / "src" / (rel[: -len(".html")] + ".md")
-    urls.append((url, subprocess.run(["git", "log", "-1", "--format=%cs", "--", src], capture_output=True, text=True).stdout.strip()))
+    urls.append((url, dates[0] if dates else ""))
     if src.exists():
         (book / (rel[: -len(".html")] + ".md")).write_text(src.read_text())
     llms.append(f"- [{title}]({url}): {desc}")

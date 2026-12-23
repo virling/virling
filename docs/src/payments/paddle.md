@@ -4,7 +4,7 @@ Virling reads Paddle Billing transactions, their refunds and, when allowed, subs
 
 ## Create a key
 
-1. In Paddle, open **Developer tools**, then **Authentication**, and create an API key. Paddle's guide: [API keys](https://developer.paddle.com/api-reference/about/api-keys).
+1. In Paddle, open **Developer tools**, then **Authentication**, and create an API key. Paddle's guide: [API keys](https://developer.paddle.com/api-reference/about/authentication/).
 2. Give it the `transaction.read` and `adjustment.read` permissions, plus `subscription.read` so [Retention](../attribution/retention.md) can tell who still pays. No other permissions are needed.
 3. Paste it into Virling. It starts with `pdl_live_` or, in sandbox, `pdl_sdbx_`.
 
