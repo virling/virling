@@ -78,22 +78,22 @@
 <p class="p">UTM tags in a landing URL never reach <code>checkout.stripe.com</code>, so the Virling script keeps them against that visitor ID, and Virling joins the payment to the visits behind it. Payment Links and metadata limits are in the general guide to <a href="/blog/stripe-checkout-utm-parameters">Stripe Checkout UTM parameters</a>. The code follows the Phoenix 1.8 and LiveView docs linked below. Other stacks: <a href="/blog/rails-stripe-utm-tracking">Rails</a>, <a href="/blog/django-stripe-utm-tracking">Django</a>, <a href="/blog/nextjs-stripe-utm-tracking">Next.js</a> and <a href="/blog/symfony-stripe-utm-tracking">Symfony</a>.</p>
 <p class="p"><a class="btn" href="https://app.virling.com/login" data-goal="join_click">Start free trial</a></p>
 <h2>The script tag in root.html.heex</h2>
-<p class="p"><code>lib/my_app_web/components/layouts/root.html.heex</code> wraps every page, LiveViews included, and is rendered once per HTTP request (<a href="https://hexdocs.pm/phoenix/components.html#layouts">Phoenix layouts</a>). Put the tag before <code>&lt;/head&gt;</code> there, not in <code>Layouts.app</code>, which sits inside each LiveView's own markup. A self-hosted server goes in place of <code>app.virling.com</code>.</p>
+<p class="p"><code>lib/my_app_web/components/layouts/root.html.heex</code> wraps every page, LiveViews included, and is rendered once per HTTP request (<a href="https://phoenix.hexdocs.pm/components.html#layouts">Phoenix layouts</a>). Put the tag before <code>&lt;/head&gt;</code> there, not in <code>Layouts.app</code>, which sits inside each LiveView's own markup. A self-hosted server goes in place of <code>app.virling.com</code>.</p>
 <div class="code block"><pre data-snippet>&lt;%!-- lib/my_app_web/components/layouts/root.html.heex --%&gt;
 &lt;script defer src="https://app.virling.com/v.js"
   data-site="yourdomain.com"&gt;&lt;/script&gt;</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</button></div>
 <p class="p">LiveView navigation changes the URL with <code>history.pushState</code>, which the script counts as a new page, so pages reached with <code>&lt;.link navigate&gt;</code> or <code>patch</code> show up too.</p>
 <h2>Reading the cookie from conn</h2>
-<p class="p"><code>get_cookies/1</code> returns the request cookies as a map of strings (<a href="https://hexdocs.pm/plug/Plug.Conn.html#get_cookies/1">Plug.Conn</a>):</p>
+<p class="p"><code>get_cookies/1</code> returns the request cookies as a map of strings (<a href="https://plug.hexdocs.pm/Plug.Conn.html#get_cookies/1">Plug.Conn</a>):</p>
 <div class="code block"><pre data-snippet>vid = get_cookies(conn)["virling_vid"]</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</button></div>
-<p class="p">It works once cookies are fetched, and the generated <code>:browser</code> pipeline already does that, because <code>fetch_session</code> fetches them first (<a href="https://hexdocs.pm/plug/Plug.Conn.html#fetch_session/2">Plug.Conn</a>). The script writes a plain cookie, so leave out the <code>:signed</code> and <code>:encrypted</code> options of <code>fetch_cookies/2</code>. A visitor without one gives <code>nil</code>.</p>
+<p class="p">It works once cookies are fetched, and the generated <code>:browser</code> pipeline already does that, because <code>fetch_session</code> fetches them first (<a href="https://plug.hexdocs.pm/Plug.Conn.html#fetch_session/2">Plug.Conn</a>). The script writes a plain cookie, so leave out the <code>:signed</code> and <code>:encrypted</code> options of <code>fetch_cookies/2</code>. A visitor without one gives <code>nil</code>.</p>
 <h2>The Stripe key in config/runtime.exs</h2>
 <p class="p"><code>config/runtime.exs</code> runs when the release boots, so the key comes from the server's environment and never from a compiled config file. With stripity_stripe (<a href="https://hex.pm/packages/stripity_stripe">hex.pm</a>), add <code>{:stripity_stripe, "~&gt; 3.2"}</code> to <code>mix.exs</code> and set:</p>
 <div class="code block"><pre data-snippet># config/runtime.exs
 config :stripity_stripe, api_key: System.fetch_env!("STRIPE_SECRET_KEY")</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</button></div>
 <p class="p"><code>System.fetch_env!/1</code> stops the boot with a clear error when the variable is missing, instead of failing on the first checkout.</p>
 <h2>A controller with stripity_stripe</h2>
-<p class="p"><code>Stripe.Checkout.Session.create/1</code> takes a map with atom keys and returns <code>{:ok, session}</code> or <code>{:error, error}</code> (<a href="https://hexdocs.pm/stripity_stripe/Stripe.Checkout.Session.html">Stripe.Checkout.Session</a>). The redirect needs <code>external:</code>, since Phoenix refuses <code>to:</code> for another host (<a href="https://hexdocs.pm/phoenix/controllers.html#redirection">Phoenix controllers</a>):</p>
+<p class="p"><code>Stripe.Checkout.Session.create/1</code> takes a map with atom keys and returns <code>{:ok, session}</code> or <code>{:error, error}</code> (<a href="https://stripity-stripe.hexdocs.pm/Stripe.Checkout.Session.html">Stripe.Checkout.Session</a>). The redirect needs <code>external:</code>, since Phoenix refuses <code>to:</code> for another host (<a href="https://phoenix.hexdocs.pm/controllers.html#redirection">Phoenix controllers</a>):</p>
 <div class="code block"><pre data-snippet># lib/my_app_web/controllers/checkout_controller.ex
 defmodule MyAppWeb.CheckoutController do
   use MyAppWeb, :controller
@@ -127,12 +127,12 @@ defmodule MyAppWeb.CheckoutController do
 end</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</button></div>
 <p class="p">Route it in the <code>:browser</code> scope of <code>router.ex</code>:</p>
 <div class="code block"><pre data-snippet>post "/checkout", CheckoutController, :create</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</button></div>
-<p class="p">The buy button is a <code>&lt;.form&gt;</code> with an <code>action</code>, which renders the CSRF token that <code>protect_from_forgery</code> checks (<a href="https://hexdocs.pm/phoenix_live_view/Phoenix.Component.html#form/1">Phoenix.Component</a>):</p>
+<p class="p">The buy button is a <code>&lt;.form&gt;</code> with an <code>action</code>, which renders the CSRF token that <code>protect_from_forgery</code> checks (<a href="https://phoenix-live-view.hexdocs.pm/Phoenix.Component.html#form/1">Phoenix.Component</a>):</p>
 <div class="code block"><pre data-snippet>&lt;.form for={%{}} action={~p"/checkout"}&gt;
   &lt;button type="submit"&gt;Buy&lt;/button&gt;
 &lt;/.form&gt;</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</button></div>
 <h2>Or call the Stripe API with Req</h2>
-<p class="p">stripity_stripe is a community library, and Stripe publishes no official one for Elixir. If you would rather not add it, the Checkout Session endpoint is one form-encoded POST (<a href="https://docs.stripe.com/api/checkout/sessions/create">Stripe API reference</a>). Req's <code>:form</code> option encodes a flat list of pairs, so nested fields use Stripe's bracket keys, and <code>auth: {:bearer, key}</code> sends the secret key (<a href="https://hexdocs.pm/req/Req.html#new/1">Req</a>):</p>
+<p class="p">stripity_stripe is a community library, and Stripe publishes no official one for Elixir. If you would rather not add it, the Checkout Session endpoint is one form-encoded POST (<a href="https://docs.stripe.com/api/checkout/sessions/create">Stripe API reference</a>). Req's <code>:form</code> option encodes a flat list of pairs, so nested fields use Stripe's bracket keys, and <code>auth: {:bearer, key}</code> sends the secret key (<a href="https://req.hexdocs.pm/Req.html#new/1">Req</a>):</p>
 <div class="code block"><pre data-snippet># config/runtime.exs
 config :my_app, stripe_secret_key: System.fetch_env!("STRIPE_SECRET_KEY")
 
@@ -171,10 +171,10 @@ end</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</butto
 params = Map.put(params, :client_reference_id, to_string(conn.assigns.current_scope.user.id))</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</button></div>
 <p class="p">With Req, the same key is <code>{"metadata[virling_vid]", vid}</code>. Metadata given only under <code>subscription_data</code> ends up on the subscription, where Virling does not look.</p>
 <h2>Checkout from a LiveView page</h2>
-<p class="p">A LiveView talks over a WebSocket, and cookies are not among the keys of <code>get_connect_info/2</code> (<a href="https://hexdocs.pm/phoenix_live_view/Phoenix.LiveView.html#get_connect_info/2">Phoenix.LiveView</a>). The cookie has to be read from the connection of an HTTP request, not from the socket.</p>
+<p class="p">A LiveView talks over a WebSocket, and cookies are not among the keys of <code>get_connect_info/2</code> (<a href="https://phoenix-live-view.hexdocs.pm/Phoenix.LiveView.html#get_connect_info/2">Phoenix.LiveView</a>). The cookie has to be read from the connection of an HTTP request, not from the socket.</p>
 <h3>Post a form to the controller</h3>
 <p class="p">This is the simplest way. The form above works unchanged inside a LiveView: without <code>phx-submit</code> the browser submits it over HTTP, and the request carries the current cookie.</p>
-<p class="p">To run your own checks in the LiveView first, add <code>phx-submit</code> and <code>phx-trigger-action</code>. LiveView handles the event, then submits the form to the controller (<a href="https://hexdocs.pm/phoenix_live_view/form-bindings.html#submitting-the-form-action-over-http">LiveView form bindings</a>):</p>
+<p class="p">To run your own checks in the LiveView first, add <code>phx-submit</code> and <code>phx-trigger-action</code>. LiveView handles the event, then submits the form to the controller (<a href="https://phoenix-live-view.hexdocs.pm/form-bindings.html#submitting-the-form-action-over-http">LiveView form bindings</a>):</p>
 <div class="code block"><pre data-snippet># lib/my_app_web/live/pricing_live.ex
 defmodule MyAppWeb.PricingLive do
   use MyAppWeb, :live_view
@@ -202,7 +202,7 @@ defmodule MyAppWeb.PricingLive do
   end
 end</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</button></div>
 <h3>Or read the cookie before the LiveView mounts</h3>
-<p class="p">If the LiveView must create the Checkout Session itself, pass the cookie in with the <code>:session</code> option of <code>live_session</code>. Phoenix calls the function with the <code>conn</code> of the page request and merges the map, which needs string keys, into the LiveView session (<a href="https://hexdocs.pm/phoenix_live_view/Phoenix.LiveView.Router.html#live_session/3">live_session</a>):</p>
+<p class="p">If the LiveView must create the Checkout Session itself, pass the cookie in with the <code>:session</code> option of <code>live_session</code>. Phoenix calls the function with the <code>conn</code> of the page request and merges the map, which needs string keys, into the LiveView session (<a href="https://phoenix-live-view.hexdocs.pm/Phoenix.LiveView.Router.html#live_session/3">live_session</a>):</p>
 <div class="code block"><pre data-snippet># lib/my_app_web/visitor.ex
 defmodule MyAppWeb.Visitor do
   def session(conn) do

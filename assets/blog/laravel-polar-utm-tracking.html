@@ -129,7 +129,7 @@ class CheckoutController extends Controller
         return redirect()-&gt;away($checkout['url']);
     }
 }</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</button></div>
-<p class="p">The <code>array_filter</code> leaves the key out when the cookie is missing, since Polar accepts string metadata values of 1 to 500 characters, and the <code>(object)</code> cast keeps an empty <code>metadata</code> as a JSON object. Polar copies the session's metadata to the resulting order and subscription. Its reference for the request, with every field, is <a href="https://polar.sh/docs/api-reference/checkouts/create-session">create checkout session</a>. If you use a Polar SDK or a Laravel package instead of the HTTP client, set the same <code>virling_vid</code> key in the metadata of its checkout call.</p>
+<p class="p">The <code>array_filter</code> leaves the key out when the cookie is missing, since Polar accepts string metadata values of 1 to 500 characters, and the <code>(object)</code> cast keeps an empty <code>metadata</code> as a JSON object. Polar copies the session's metadata to the resulting order and subscription. Its reference for the request, with every field, is <a href="https://polar.sh/docs/api-reference/2026-10/checkouts/create-checkout-session">create checkout session</a>. If you use a Polar SDK or a Laravel package instead of the HTTP client, set the same <code>virling_vid</code> key in the metadata of its checkout call.</p>
 <p class="p">Register the route and post to it from a plain form, so the browser sends the cookie along:</p>
 <div class="code block"><pre data-snippet>// routes/web.php
 use App\Http\Controllers\CheckoutController;

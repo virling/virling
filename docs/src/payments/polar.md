@@ -4,7 +4,7 @@ Virling reads Polar orders, refunds and, when allowed, subscriptions with an org
 
 ## Create a token
 
-1. In Polar, open your organization's settings and create an **Organization Access Token**. Polar's guide: [organization access tokens](https://docs.polar.sh/integrate/oat).
+1. In Polar, open your organization's settings and create an **Organization Access Token**. Polar's guide: [organization access tokens](https://polar.sh/docs/integrate/oat).
 2. Give it the `orders:read` and `refunds:read` scopes, plus `subscriptions:read` so [Retention](../attribution/retention.md) can tell who still pays. No other scopes are needed.
 3. Paste it into Virling. It starts with `polar_oat_`.
 

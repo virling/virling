@@ -121,6 +121,8 @@
 .who a:focus-visible{outline-offset:-2px}
 .who b svg{transition:transform var(--d-fast) var(--ease-out)}
 .who a:hover b svg{transform:translateX(3px)}
+.s-guides .who{margin-top:var(--s7)}
+.s-guides .who+.who{margin-top:0;border-top:0}
 
 /* FAQ: h3 > button, answers open without JS */
 .faq{display:grid;grid-template-columns:1fr 1.6fr;gap:56px;padding-top:144px}

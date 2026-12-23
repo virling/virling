@@ -83,6 +83,10 @@ fn maps_prebuilt_pages_only() {
         Some("/demo/visitors/channel-organic-search/")
     );
     assert_eq!(
+        target(&format!("{d}/visitors?channel=Organic+search")).as_deref(),
+        Some("/demo/visitors/channel-organic-search/")
+    );
+    assert_eq!(
         target(&format!("{d}/visitors/v1a2b")).as_deref(),
         Some("/demo/visitors/v1a2b/")
     );
