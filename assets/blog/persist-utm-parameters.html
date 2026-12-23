@@ -173,7 +173,7 @@ document.addEventListener("click", function (e) {
 <h3>How long do saved UTM parameters last?</h3><p class="p">A cookie lasts as long as its max-age, except in Safari, which caps cookies set by a script at seven days and in some cases one day. localStorage has no expiry of its own, but Safari deletes it after seven days of use without interaction on the site.</p>
 <h3>Should I save the first or the last UTM parameters?</h3><p class="p">Save both if you can. The first set says which campaign introduced the buyer and the last set says which came most recently. Replace the last set as a whole, so tags from two campaigns never mix.</p>
 <h3>Should I add UTM parameters to internal links?</h3><p class="p">Not by hand with new values, because that overwrites the source the visitor arrived with. Copying the arriving tags onto internal links keeps the source, but a copied or bookmarked address then counts as another campaign click.</p>
-<h3>Do I need to pass UTM parameters to Stripe?</h3><p class="p">Only if you want them on the payment itself, in metadata. To see revenue by source, pass a visitor ID such as client_reference_id instead, and join the payment to the visits that ID made.</p>
+<h3>Do I need to pass UTM parameters to Stripe?</h3><p class="p">Only if you want them on the payment itself, in metadata. To see revenue by source, pass a visitor ID such as <a href="/blog/stripe-client-reference-id">client_reference_id</a> instead, and join the payment to the visits that ID made.</p>
   </div></div></section>
   <section class="band alt"><div class="wrap"><div class="txt post tool-cta">
 <h2>Join each payment to the visit that brought it</h2>

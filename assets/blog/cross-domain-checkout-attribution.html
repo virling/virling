@@ -103,7 +103,7 @@
 <h2>Frequently asked questions</h2>
 <h3>Why does my analytics lose the source at checkout?</h3><p class="p">Cookies belong to one domain. When a buyer moves to a checkout on another domain, your analytics cookie stays behind, so the payment has no link to the visit unless you pass the visitor ID into checkout.</p>
 <h3>Do subdomains need cross-domain tracking?</h3><p class="p">No. A first-party cookie set on example.com is shared with app.example.com and shop.example.com, so the same visitor ID works on all of them.</p>
-<h3>How do I pass the visitor ID to Stripe Checkout?</h3><p class="p">Set client_reference_id on the Checkout Session, or put the ID in metadata on your own PaymentIntent. With Virling, Stripe Payment Links on your site get the ID added automatically when clicked.</p>
+<h3>How do I pass the visitor ID to Stripe Checkout?</h3><p class="p">Set <a href="/blog/stripe-client-reference-id">client_reference_id</a> on the Checkout Session, or put the ID in metadata on your own PaymentIntent. With Virling, Stripe Payment Links on your site get the ID added automatically when clicked.</p>
 <h3>Can a payment link in an email be attributed?</h3><p class="p">Not from the visit, because a link opened from an email, a QR code or another site carries no visitor ID. With Virling, a Stripe payment can still be matched by a hash of the payer's email if that visitor shared it before.</p>
 <h3>Will the checkout page show up as a referrer?</h3><p class="p">It can in tools that treat every outside domain as a new source. Virling treats a return from Stripe, Dodo Payments, Polar, LemonSqueezy and Paddle checkouts as the same visit, and you can add your own domains under Same-visit domains.</p>
 </div></div></section>
