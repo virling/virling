@@ -115,7 +115,7 @@ export default function BuyButton() {
     &lt;/&gt;
   );
 }</pre><button class="btn sm copy" type="button" data-copy-snippet>Copy</button></div>
-<p class="p">Render <code>&lt;BuyButton /&gt;</code> on your pricing page. The ID is read on click, after both scripts have loaded, so it is there even when the pricing page is the first page of the visit. The <code>NEXT_PUBLIC_</code> prefix makes Next.js inline the token into the browser bundle at build time. Paddle's reference for the options is <a href="https://developer.paddle.com/paddle-js/methods/paddle-checkout-open">Paddle.Checkout.open</a>.</p>
+<p class="p">Render <code>&lt;BuyButton /&gt;</code> on your pricing page. The ID is read on click, after both scripts have loaded, so it is there even when the pricing page is the first page of the visit. The <code>NEXT_PUBLIC_</code> prefix makes Next.js inline the token into the browser bundle at build time. Paddle's reference for the options is <a href="https://developer.paddle.com/paddle-js/methods/paddle-checkout-open/">Paddle.Checkout.open</a>.</p>
 <h2>Or create the transaction in a route handler</h2>
 <p class="p">If your server creates the transaction through the Paddle API, read the cookie with <code>cookies()</code> from <code>next/headers</code>. Since Next.js 15 it returns a promise, so await it:</p>
 <div class="code block"><pre data-snippet>// app/api/checkout/route.ts
