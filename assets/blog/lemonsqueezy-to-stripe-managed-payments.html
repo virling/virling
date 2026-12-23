@@ -105,7 +105,7 @@ const session = await stripe.checkout.sessions.create({
 <h3>When does Lemon Squeezy stop working?</h3><p class="p">It stops processing payments on March 31, 2027, and closed new store sign-ups on November 16, 2026. Until then existing stores can keep selling.</p>
 <h3>Will I lose my revenue attribution history when Lemon Squeezy shuts down?</h3><p class="p">Not in Virling. Payments it has already imported stay in your reports. Keep Lemon Squeezy connected until your last renewal there so nothing is missed.</p>
 <h3>Do Stripe Managed Payments sales show up in Stripe's API?</h3><p class="p">Yes. Stripe documents them as Checkout Sessions, PaymentIntents, Charges, Subscriptions and Invoices in your own account, so tools that read Stripe can read them.</p>
-<h3>How do I keep UTM attribution after moving to Stripe?</h3><p class="p">Pass a visitor ID into checkout: Payment Links get it from the Virling script, and Checkout Sessions take it as client_reference_id from the virling_vid cookie.</p>
+<h3>How do I keep UTM attribution after moving to Stripe?</h3><p class="p">Pass a visitor ID into checkout: Payment Links get it from the Virling script, and Checkout Sessions take it as <a href="/blog/stripe-client-reference-id">client_reference_id</a> from the virling_vid cookie.</p>
 <h3>Why do my migrated subscribers show as Unattributed?</h3><p class="p">A migrated subscription is a new Stripe customer with no visitor ID. Send the subscriber's email once as an identify event and Virling matches their Stripe payments by email.</p>
   </div></div></section>
   <section class="band alt"><div class="wrap"><div class="txt post tool-cta">

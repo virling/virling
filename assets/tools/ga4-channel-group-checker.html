@@ -144,7 +144,7 @@
       <div><h3>What is the GA4 default channel grouping?</h3><p class="p">A fixed set of rules that sorts every session into a channel such as Organic Search, Paid Social or Email, using its source, medium and campaign name. Google publishes the rules and they cannot be edited, but you can build a custom channel group next to them.</p></div>
       <div><h3>Why is my traffic Unassigned in GA4?</h3><p class="p">No default rule matched the source and medium. The usual causes are a misspelled medium, a medium of your own such as newsletter or partner, or a source with no medium, on a source that is not on one of Google&rsquo;s lists.</p></div>
       <div><h3>Why is utm_source=google.com with utm_medium=cpc not Paid Search?</h3><p class="p">Paid Search needs a source on Google&rsquo;s search list, and the list has google but not google.com. The medium still matches the paid pattern, so the visit is Paid Other. Use utm_source=google.</p></div>
-      <div><h3>Does the checker cover auto-tagged Google Ads clicks?</h3><p class="p">No. Clicks with gclid are sorted by the ad network and campaign type GA4 reads from Google Ads, which a URL does not show. The checker runs the rules for manual UTM tags.</p></div>
+      <div><h3>Does the checker cover auto-tagged Google Ads clicks?</h3><p class="p">No. Clicks with <a href="/blog/gclid-fbclid-msclkid-vs-utm">gclid</a> are sorted by the ad network and campaign type GA4 reads from Google Ads, which a URL does not show. The checker runs the rules for manual UTM tags.</p></div>
       <div><h3>Is anything I paste sent anywhere?</h3><p class="p">No. The rules and Google&rsquo;s source lists are in the page, and nothing you paste leaves your browser.</p></div>
     </div>
   </div></div></section>

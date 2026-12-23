@@ -100,7 +100,7 @@
 <h3>Where do I paste the Virling script in Framer?</h3><p class="p">Site settings, General, Custom code, in the End of head slot, on all pages, set to run Once. Start or end of body also works. Publish afterwards, because the editor preview does not run custom code.</p>
 <h3>Does tracking survive Framer page transitions?</h3><p class="p">Yes. Framer changes pages without a reload, and the script counts each new page in the same visit. Checkout links on those pages are tagged when they are clicked.</p>
 <h3>Do Framer CMS pages need their own setup?</h3><p class="p">No. CMS collection pages use the site-wide custom code. A button bound to a Link field that holds a checkout link is tagged like any other link.</p>
-<h3>What does the Stripe link look like after the script runs?</h3><p class="p">The script adds client_reference_id with the visitor ID to every buy.stripe.com link, unless the link already has one. Stripe keeps it on the Checkout Session, where Virling reads it.</p>
+<h3>What does the Stripe link look like after the script runs?</h3><p class="p">The script adds <a href="/blog/stripe-client-reference-id">client_reference_id</a> with the visitor ID to every buy.stripe.com link, unless the link already has one. Stripe keeps it on the Checkout Session, where Virling reads it.</p>
 <h3>Why is my Framer sale Unattributed?</h3><p class="p">The buyer usually opened the checkout link from an email, a post or a QR code, or the test ran on the framer.app address or before publishing. Embedded checkout widgets, custom checkout domains and cookieless mode also leave the sale without a channel.</p>
   </div></div></section>
   <section class="band alt"><div class="wrap"><div class="txt post tool-cta">
