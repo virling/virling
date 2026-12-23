@@ -18,6 +18,17 @@ Virling reads Stripe charges with a restricted key and attributes them through C
 
 Secret keys (`sk_live_`, `sk_test_`) are refused: Virling asks for a key that cannot write. If the key cannot read Charges or PaymentIntents, connecting fails with a message listing the resources it needs.
 
+## If the key does not connect
+
+| Message in Virling | Cause | Fix |
+|---|---|---|
+| Use a restricted read-only key, not a secret key. | The key starts with `sk_` | Create a restricted key with the steps above |
+| That does not look like a Stripe restricted key. | The key does not start with `rk_live_` or `rk_test_` | Copy the restricted key again, not the publishable key |
+| Stripe rejected this key. | Part of the key is missing, or it was deleted or rolled | Copy it in full, or create a new one |
+| This key cannot read Charges or PaymentIntents. | A **Read** permission is missing | Edit the key and set the seven resources above to **Read** |
+
+To change a key's permissions, open the API keys page in Stripe, click the overflow menu next to the key, then **Edit key**.
+
 ## What is imported
 
 - **Charges**, newest first, back 90 days on the first run. Pending and uncaptured charges are skipped until they settle.
