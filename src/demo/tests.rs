@@ -107,7 +107,7 @@ fn maps_prebuilt_pages_only() {
 fn rewrite_drops_server_actions() {
     let d = format!("/app/{DOMAIN}");
     let html = format!(
-        r#"<main class="content"><a href="{d}/payments/stripe/pi_1" data-drawer>x</a><a href="{d}/settings">Settings</a><a class="num sort" href="{d}?sort_pages=visitors">V</a><form method="post" action="/logout"><button>Sign out</button></form><img src="/assets/flags/de.svg"><a class="j-visitor" href="{d}/visitors/v9">Visitor timeline</a><a class="tab" href="{d}?range=7d&#38;sources=referrer#sources">R</a>"#
+        r#"<main class="content"><a href="{d}/payments/stripe/pi_1" data-drawer>x</a><a href="{d}/settings">Settings</a><a class="num sort" href="{d}?sort_pages=visitors">V</a><form method="post" action="/logout"><button>Sign out</button></form><img src="/assets/flags/de.svg"><a class="j-visitor" href="{d}/visitors/v9">Visitor timeline</a><a class="tab" href="{d}?range=7d&#38;sources=referrer#sources">R</a><a href="{d}?metric=visitors" data-metric="visitors">Visitors</a><a href="{d}?sources=keyword" data-tab="sources-p3">Keyword</a>"#
     );
     let built = HashSet::from([
         "/demo/payments/stripe/pi_1/".to_string(),
@@ -117,6 +117,8 @@ fn rewrite_drops_server_actions() {
     assert!(got.contains(r#"<a href="/demo/payments/stripe/pi_1/" data-drawer="/demo/payments/stripe/pi_1/drawer.html">"#));
     assert!(!got.contains("Settings") && !got.contains("Sign out"));
     assert!(got.contains(r#"<a class="num sort">V</a>"#));
+    assert!(got.contains(r#"<a data-metric="visitors">Visitors</a>"#));
+    assert!(got.contains(r#"<a data-tab="sources-p3">Keyword</a>"#));
     assert!(got.contains("/demo/flags/de.svg") && got.contains("Demo with sample data."));
     assert!(!got.contains("Visitor timeline"));
     assert!(got.contains(r#"<a class="tab" href="/demo/7d-sources-referrer/#sources">"#));

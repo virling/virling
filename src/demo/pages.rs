@@ -221,7 +221,9 @@ pub(super) fn rewrite(html: &str, built: &HashSet<String>) -> String {
                 " data-drawer>",
                 &format!(" data-drawer=\"{t}drawer.html\">"),
             ));
-        } else if !tag.contains("class=")
+        } else if !["class=", "data-metric=", "data-tab="]
+            .iter()
+            .any(|a| tag.contains(a))
             || tag.contains("class=\"b")
             || tag.contains("class=\"add\"")
             || tag.contains("class=\"j-visitor\"")
