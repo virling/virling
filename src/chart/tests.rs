@@ -11,8 +11,8 @@ fn day(i: i64, visitors: u64, revenue: f64) -> DayPoint {
         revenue_usd: revenue,
         converted: (revenue > 0.0) as u64,
         matched_revenue_usd: revenue,
-        conversion: (visitors > 0).then(|| (revenue > 0.0) as u64 as f64 / visitors as f64),
-        revenue_per_visitor: (visitors > 0).then(|| revenue / visitors as f64),
+        conversion: (visitors > 0).then_some((revenue > 0.0) as u64 as f64 / visitors as f64),
+        revenue_per_visitor: (visitors > 0).then_some(revenue / visitors as f64),
         hour: None,
         by_channel: if revenue > 0.0 {
             vec![

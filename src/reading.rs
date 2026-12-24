@@ -83,7 +83,7 @@ pub(crate) fn add(pages: &mut Sums, path: String, buyer: bool, sum: Sum) {
 /// The most read pages, with everyone, buyers and others.
 pub(crate) fn rows(pages: &Sums) -> Vec<ReadRow> {
     let depth = |(views, secs, scroll, ended): Sum| {
-        (views > 0).then(|| Depth {
+        (views > 0).then_some(Depth {
             views,
             secs: secs / views as f64,
             scroll: scroll / views as f64,

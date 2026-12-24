@@ -44,7 +44,7 @@ pub fn build(cohorts: Vec<Cohort>, paid: Vec<Paid>, now: OffsetDateTime) -> Vec<
             let per_visitor = (0..WEEKS)
                 .map(|w| {
                     sum += paid[w];
-                    (start + (w as i64 + 1) * WEEK_US <= now).then(|| sum / visitors as f64)
+                    (start + (w as i64 + 1) * WEEK_US <= now).then_some(sum / visitors as f64)
                 })
                 .collect();
             PaybackRow {

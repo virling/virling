@@ -479,7 +479,7 @@ pub(crate) fn source(referrer_host: Option<&str>, channel: &str) -> String {
 }
 
 pub(crate) fn ratio(n: f64, d: u64) -> Option<f64> {
-    (d > 0).then(|| n / d as f64)
+    (d > 0).then_some(n / d as f64)
 }
 
 #[cfg(test)]

@@ -447,7 +447,7 @@ fn key_of(c: &Customer, by: By) -> (bool, Option<String>) {
 }
 
 fn ratio(n: f64, d: u64) -> Option<f64> {
-    (d > 0).then(|| n / d as f64)
+    (d > 0).then_some(n / d as f64)
 }
 
 /// One row per key with customers acquired in the range; `by` None gives the single total row.

@@ -254,7 +254,7 @@ pub(crate) struct Src {
 
 impl Src {
     fn per_visitor(&self) -> Option<f64> {
-        (self.visitors > 0).then(|| self.revenue / self.visitors as f64)
+        (self.visitors > 0).then_some(self.revenue / self.visitors as f64)
     }
 
     /// "ChatGPT", "Google", "Direct traffic"

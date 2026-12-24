@@ -145,7 +145,7 @@ pub(super) fn load(l: Load) -> anyhow::Result<(Loaded, Data)> {
                 .filter(|r| !r.unattributed)
                 .map(|r| r.revenue_usd)
                 .sum();
-            let avg = (visitors > 0 && attributed > 0.0).then(|| attributed / visitors as f64);
+            let avg = (visitors > 0 && attributed > 0.0).then_some(attributed / visitors as f64);
             Data::Overview(Box::new(Board {
                 report,
                 tabs,
