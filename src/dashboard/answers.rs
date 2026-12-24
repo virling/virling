@@ -533,7 +533,7 @@ pub async fn report(
                 answers: n.now.answers,
                 mentioned: n.now.mentioned,
                 mention_rate: (n.now.answers > 0)
-                    .then(|| n.now.mentioned as f64 / n.now.answers as f64),
+                    .then_some(n.now.mentioned as f64 / n.now.answers as f64),
                 previous: n.prev,
                 cited_pages: n
                     .cited

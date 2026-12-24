@@ -59,7 +59,7 @@ fn kpi(
 
 /// All revenue of the week over its visitors, the average the badges compare with.
 pub(super) fn per_visitor(t: &Totals) -> Option<f64> {
-    (t.visitors > 0).then(|| t.revenue_usd / t.visitors as f64)
+    (t.visitors > 0).then_some(t.revenue_usd / t.visitors as f64)
 }
 
 pub(crate) fn kpis(cur: &Totals, prev: &Totals) -> Vec<Kpi> {
@@ -283,7 +283,7 @@ pub(super) fn row(
     avg: Option<f64>,
     totals: (f64, f64),
 ) -> Row {
-    let pv = (visitors > 0).then(|| revenue / visitors as f64);
+    let pv = (visitors > 0).then_some(revenue / visitors as f64);
     let x = ratio(pv, avg);
     let share = |n: f64, t: f64| if t > 0.0 { n.max(0.0) / t } else { 0.0 };
     Row {

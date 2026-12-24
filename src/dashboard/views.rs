@@ -381,7 +381,7 @@ pub fn retention_view(
 ) -> RetentionView {
     let refunds = rest.get("ret").map(String::as_str) == Some("refunds");
     let t = &r.total;
-    let avg = (t.customers > 0).then(|| t.still_paying as f64 / t.customers as f64);
+    let avg = (t.customers > 0).then_some(t.still_paying as f64 / t.customers as f64);
     let avg_refund = t.refund_rate.unwrap_or(0.0);
     let text = "This shows which channels bring customers who keep paying, and which bring customers who cancel or ask for refunds.";
     let waiting = if t.customers == 0 {
@@ -430,7 +430,7 @@ pub fn retention_view(
                 w: (rate * 1000.0).min(100.0),
             }
         } else {
-            let share = (x.customers > 0).then(|| x.still_paying as f64 / x.customers as f64);
+            let share = (x.customers > 0).then_some(x.still_paying as f64 / x.customers as f64);
             let d = match (share, avg) {
                 (Some(s), Some(a)) => ((s - a) * 100.0).round() as i64,
                 _ => 0,

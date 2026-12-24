@@ -12,7 +12,7 @@ fn row(key: &str, visitors: u64, revenue: f64) -> BreakdownRow {
         customers: 1,
         refunded: 0,
         revenue_usd: revenue,
-        revenue_per_visitor: (visitors > 0).then(|| revenue / visitors as f64),
+        revenue_per_visitor: (visitors > 0).then_some(revenue / visitors as f64),
         avg_visit_secs: None,
     }
 }

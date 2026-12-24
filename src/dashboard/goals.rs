@@ -343,7 +343,7 @@ fn kids(by: &[(String, u64)], channels: &[BreakdownRow], base: f64) -> Vec<GoalK
                 .visitors;
             (seen > 0 && *n > 0).then_some(())?;
             let r = *n as f64 / seen as f64;
-            let x = (base > 0.0).then(|| r / base);
+            let x = (base > 0.0).then_some(r / base);
             Some((
                 r,
                 GoalKid {
