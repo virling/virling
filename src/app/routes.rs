@@ -39,10 +39,6 @@ pub fn router(state: AppState) -> Router {
             get(|| asset("text/css", include_str!("../../assets/home-top.css"))),
         )
         .route(
-            "/assets/home.css",
-            get(|| asset("text/css", include_str!("../../assets/home.css"))),
-        )
-        .route(
             "/assets/grain.png",
             get(|| async {
                 (
