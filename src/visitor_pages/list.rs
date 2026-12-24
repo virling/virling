@@ -40,6 +40,7 @@ pub async fn list(
     let want_sort = sort.map(str::to_string);
     let tz = ctx.site.timezone.clone();
     let result = blocking(move || {
+        let totals = store.overview(&id, &p)?;
         let facets = store.visitor_facets(&id, &p)?;
         let hosts = want_source.map(|s| {
             let mut hosts: Vec<String> = facets
@@ -74,10 +75,10 @@ pub async fn list(
             })
             .collect();
         let activity = store.activity(&id, &tz, &who)?;
-        Ok((facets, list, activity))
+        Ok((totals, facets, list, activity))
     })
     .await;
-    let (facets, list, activity) = match result {
+    let (totals, facets, list, activity) = match result {
         Ok(r) => r,
         Err(code) => return code.into_response(),
     };
@@ -255,25 +256,28 @@ pub async fn list(
         on: sort.unwrap_or("") == k,
     })
     .collect();
-    let mut cols = vec![
-        "minmax(150px, auto)",
-        "auto",
-        "minmax(150px, auto)",
-        "auto",
-        "auto",
-        if events {
-            "fit-content(200px)"
-        } else {
-            "minmax(0, 1fr)"
-        },
+    let (cur, prev) = (&totals.current, &totals.previous);
+    let mut stats = vec![
+        (
+            "Visitors",
+            group(cur.visitors),
+            count_delta(cur.visitors, prev.visitors),
+        ),
+        (
+            "Visit time",
+            cur.avg_visit_secs.map_or_else(|| "–".into(), visit_time),
+            delta(cur.avg_visit_secs, prev.avg_visit_secs),
+        ),
     ];
-    if events {
-        cols.push("minmax(0, 1fr)");
+    if !picked.compare {
+        for s in &mut stats {
+            s.2 = ("", String::new());
+        }
     }
-    if revenue {
-        cols.push("auto");
-    }
-    cols.extend(["auto", "16px"]);
+    let stats = stats
+        .into_iter()
+        .map(|(label, value, (tone, change))| (label, value, tone, change))
+        .collect();
     let mut shell = ctx.shell;
     shell.usage = String::new();
     render(VisitorsPage {
@@ -306,7 +310,7 @@ pub async fn list(
         heads,
         events,
         revenue,
-        cols: cols.join(" "),
+        stats,
         rows,
         live_rows: page == 1 && sort.is_none(),
         filtered: channel.is_some()

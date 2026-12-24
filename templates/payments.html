@@ -1,15 +1,16 @@
 {% extends "app.html" %}
-{% block html %} class="vx"{% endblock %}
 {% import "_d3.html" as d3 %}
 {% block tools %}{% include "_range.html" %}{% endblock %}
+{% block top %}<h1 class="sr">{{ title }}</h1>{% endblock %}
 {% block content %}
-<section class="box summary{% if never_paid %} muted-sum{% endif %}" id="pay-sum" data-sync>
-  {% for s in summary %}<div><span class="sn">{{ s.name }}</span><b>{{ s.value }}</b><span class="dim">{{ s.sub }}</span></div>{% endfor %}
-</section>
+<section class="panel pays">
+<div class="strip" id="pay-sum" data-sync>
+  {% for s in summary %}<div><span>{{ s.name }}</span><b>{{ s.value }}</b><small>{{ s.sub }}</small></div>{% endfor %}
+</div>
 {% if !never_paid %}
 <div class="list-bar">
   <div class="menu-wrap goal-pick" data-menu>
-    <button type="button" class="ctl" aria-haspopup="true" aria-expanded="false"><span class="dim">Goal</span>{{ goal_label }}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button type="button" class="ctl" aria-haspopup="true" aria-expanded="false"><span class="dim">Goal</span>{{ goal_label }}{% include "_down.html" %}</button>
     <div class="menu" hidden>{% for g in goals %}<a href="{{ g.href }}"{% if g.on %} aria-current="true"{% endif %}>{{ g.label }} <span class="count">{{ g.count }}</span></a>{% endfor %}</div>
   </div>
   {% if !is_goal %}<nav class="sg" aria-label="Filter payments">{% for f in filters %}<a href="{{ f.href }}"{% if f.on %} class="on" aria-current="true"{% endif %}>{{ f.label }} <span class="count">{{ f.count }}</span></a>{% endfor %}</nav>{% endif %}
@@ -17,7 +18,7 @@
   <span class="dim" id="showing" data-sync>{{ showing }}</span>
 </div>
 {% endif %}
-<section class="box pay-list"{% if offset == 0 %} id="pay-rows" data-sync{% endif %} data-rows data-total="{{ total }}" data-offset="{{ offset }}">
+<div class="pay-list"{% if offset == 0 %} id="pay-rows" data-sync{% endif %} data-rows data-total="{{ total }}" data-offset="{{ offset }}">
   {% if !customers.is_empty() %}{% include "_customers.html" %}{% endif %}
   {% if never_paid %}
   <div class="pay-empty">
@@ -33,16 +34,17 @@
   {% else if customers.is_empty() %}
   <p class="bd-empty pad">{% if !search.is_empty() %}Nothing matches {{ search }}.{% else if is_goal %}No completions in this range.{% else %}No {% if filter_label != "All" %}{{ filter_label|lower }} {% endif %}payments in this range.{% endif %}</p>
   {% endif %}
-</section>
+</div>
 {% if !prev.is_empty() || !next.is_empty() %}
 <div class="pager">
   <span class="dim" id="showing-pager" data-sync>{{ showing }}</span>
   <span class="eh-actions">
-    {% if !prev.is_empty() %}<a class="b sec" href="{{ prev }}">Previous</a>{% endif %}
-    {% if !next.is_empty() %}<a class="b sec" href="{{ next }}">Next</a>{% endif %}
+    {% if !prev.is_empty() %}<a class="quiet" href="{{ prev }}">Previous</a>{% endif %}
+    {% if !next.is_empty() %}<a class="quiet" href="{{ next }}">Next</a>{% endif %}
   </span>
 </div>
 {% endif %}
+</section>
 {% if !never_paid %}
 <section class="box path" id="pay-path" data-sync>
   <div class="path-head"><h2>Path to purchase{% call d3::info("First payments from customers matched to a visit", "", true) %}{% endcall %}</h2></div>

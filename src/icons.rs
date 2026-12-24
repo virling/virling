@@ -186,6 +186,11 @@ const BRANDS: &[(&str, &str, &str)] = &[
     ),
     ("slack", "Slack", include_str!("../assets/icons/slack.svg")),
     (
+        "stackoverflow",
+        "Stack Overflow",
+        include_str!("../assets/icons/stackoverflow.svg"),
+    ),
+    (
         "startpage",
         "Startpage",
         include_str!("../assets/icons/startpage.svg"),
@@ -287,6 +292,7 @@ pub fn brand_slug(source: &str) -> Option<&'static str> {
         "dev" | "devto" | "dev.to" => "devdotto",
         "hashnode" | "hashnode.com" | "hashnode.dev" => "hashnode",
         _ if h.ends_with(".hashnode.dev") => "hashnode",
+        "stack overflow" | "stackoverflow" | "stackoverflow.com" => "stackoverflow",
         "indie hackers" | "indiehackers" | "indiehackers.com" => "indiehackers",
         "brave" | "search.brave.com" => "brave",
         "ecosia" | "ecosia.org" => "ecosia",
@@ -330,43 +336,55 @@ pub fn brand(slug: &str, size: u32) -> String {
     )
 }
 
+/// Path of a solid 18x18 interface icon; empty when the glyph is a stroked one.
+fn solid_path(name: &str) -> &'static str {
+    match name {
+        "ai" => {
+            "M8 1a1 1 0 0 1 2 0v2h2a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4h2z M5 8v2a1.25 1.25 0 0 0 2.5 0V8A1.25 1.25 0 0 0 5 8 M10.5 8v2a1.25 1.25 0 0 0 2.5 0V8a1.25 1.25 0 0 0-2.5 0"
+        }
+        "search" => {
+            "M7.5 1a6.5 6.5 0 1 0 3.6 11.9l3.4 3.4a1.45 1.45 0 0 0 2-2L13 10.9A6.5 6.5 0 0 0 7.5 1M7.5 3.8a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 1 0 0-7.4"
+        }
+        "direct" => "M2 3Q1 1 3 2l13 5q2 1 0 2l-5 2-2 5q-1 2-2 0Z",
+        "social" => {
+            "M13.5 1a3 3 0 1 1-1.9 5.3L7 8.8v.4l4.6 2.5a3 3 0 1 1-1.1 2L6 11.3a3.4 3.4 0 1 1 0-4.6l4.5-2.4A3 3 0 0 1 13.5 1"
+        }
+        "email" => {
+            "M3 3h12q2 0 2 2v8q0 2-2 2H3q-2 0-2-2V5q0-2 2-2 M4 5q-2-1-1 1l5 4q1 .8 2 0l5-4q1-2-1-1L9 8.3Z"
+        }
+        "community" => {
+            "M7 2a3 3 0 1 1 0 6 3 3 0 1 1 0-6 M1 14q0-5 6-5t6 5q0 1-1 1H2q-1 0-1-1 M11 4a2.6 2.6 0 1 1 .2 4Q12.5 6 11 4 M13 9.5q4 .3 4 4 0 1-1 1h-1.6q.2-3-1.4-5"
+        }
+        "link" => {
+            "M7 4.5l2-2A4.6 4.6 0 0 1 15.5 9l-2 2q-2 1-2-1l2.2-2.7a2 2 0 0 0-3-3L8 6.5q-2 0-1-2 M11 13.5l-2 2A4.6 4.6 0 0 1 2.5 9l2-2q2-1 2 1l-2.2 2.7a2 2 0 0 0 3 3l2.7-2.2q2 0 1 2 M6 10.5l4.5-4.5q2-.5 1.5 1.5L7.5 12q-2 .5-1.5-1.5"
+        }
+        "desktop" => {
+            "M3 2h12q2 0 2 2v7q0 2-2 2h-4v1l2 1q.5 1-1 1H6q-1.5 0-1-1l2-1v-1H3q-2 0-2-2V4q0-2 2-2 M3 4v6h12V4Z"
+        }
+        "mobile" => {
+            "M6 1h6q2 0 2 2v12q0 2-2 2H6q-2 0-2-2V3q0-2 2-2 M7 14q0 1 1 1h2q1 0 1-1t-1-1H8q-1 0-1 1"
+        }
+        "tablet" => {
+            "M4 1h10q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V3q0-2 2-2 M4 3v10h10V3Z M8 15a1 1 0 1 0 2 0 1 1 0 1 0-2 0"
+        }
+        "paid" => {
+            "M2 3.5q0-1.5 1.5-1.5h5q1 0 1.7.7l5.6 5.6q1.2 1.2 0 2.4l-5 5q-1.2 1.2-2.4 0L2.8 10.1Q2 9.3 2 8.3Z M5.7 4.2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3"
+        }
+        "card" => "M3 3h12q2 0 2 2v1H1V5q0-2 2-2 M1 8h16v5q0 2-2 2H3q-2 0-2-2Z M4 11v1.5h4V11Z",
+        "pin" => {
+            "M9 1a6 6 0 0 1 6 6q0 4.5-5 9.4-1 1-2 0Q3 11.5 3 7a6 6 0 0 1 6-6 M9 4.7a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 1 0 0-4.6"
+        }
+        _ => "",
+    }
+}
+
 fn glyph_path(name: &str) -> &'static str {
     match name {
-        "direct" => r#"<circle cx="12" cy="12" r="8"/><path d="M6.3 17.7L17.7 6.3"/>"#,
-        "email" => {
-            r#"<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M4 7l8 6 8-6"/>"#
-        }
         "unattributed" => {
             r#"<circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.2M12 17h.01"/>"#
         }
-        "search" => r#"<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>"#,
-        "link" => {
-            r#"<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>"#
-        }
-        "social" => {
-            r#"<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/>"#
-        }
-        "community" => {
-            r#"<path d="M14 10a6 6 0 0 1-8.7 5.4L2 16.5l1-3.2A6 6 0 1 1 14 10z"/><path d="M16.5 8.6A6 6 0 0 1 21 18.3l1 3.2-3.3-1.1A6 6 0 0 1 10.6 18"/>"#
-        }
-        "paid" => r#"<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>"#,
-        "ai" => {
-            r#"<path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4zM19 17v4M17 19h4"/>"#
-        }
-        "card" => {
-            r#"<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 14.5h3"/>"#
-        }
-        "desktop" => {
-            r#"<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20.5h6M12 16.5v4"/>"#
-        }
-        "mobile" => r#"<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>"#,
-        "tablet" => r#"<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M11 18h2"/>"#,
-        "windows" => r#"<path d="M3 5l8-1v7H3zM13 4l8-1v8h-8zM3 13h8v7l-8-1zM13 13h8v8l-8-1z"/>"#,
         "page" => {
             r#"<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>"#
-        }
-        "pin" => {
-            r#"<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>"#
         }
         "language" => {
             r#"<path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 3-2.5 7-6 9"/><path d="M13 21l4-9 4 9M14.5 18h5"/>"#
@@ -381,8 +399,14 @@ fn glyph_path(name: &str) -> &'static str {
     }
 }
 
-/// A stroked 24x24 glyph: direct, email, unattributed, search, link, social, community, paid, ai, card, desktop, mobile, tablet, windows, page, pin, language or globe.
+/// An interface icon, solid or stroked: direct, email, unattributed, search, link, social, community, paid, ai, card, desktop, mobile, tablet, page, pin, language or globe.
 pub fn glyph(name: &str, size: u32, color: &str) -> String {
+    let solid = solid_path(name);
+    if !solid.is_empty() {
+        return format!(
+            r#"<svg class="ico" width="{size}" height="{size}" viewBox="0 0 18 18" fill="currentColor" style="color:{color}" aria-hidden="true"><path fill-rule="evenodd" d="{solid}"/></svg>"#
+        );
+    }
     format!(
         r#"<svg class="ico" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:{color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{}</svg>"#,
         glyph_path(name)
@@ -474,7 +498,14 @@ pub fn file(name: &str) -> Option<String> {
     if let Some((_, _, svg)) = BRANDS.iter().find(|b| b.0 == name) {
         return Some(svg.to_string());
     }
-    let path = glyph_path(name.strip_prefix("glyph-")?);
+    let name = name.strip_prefix("glyph-")?;
+    let solid = solid_path(name);
+    if !solid.is_empty() {
+        return Some(format!(
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18" fill="#4B515C"><path fill-rule="evenodd" d="{solid}"/></svg>"##
+        ));
+    }
+    let path = glyph_path(name);
     (!path.is_empty()).then(|| {
         format!(
             r##"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4B515C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">{path}</svg>"##
@@ -483,7 +514,7 @@ pub fn file(name: &str) -> Option<String> {
 }
 
 /// Browser and OS logos, served as files since a list repeats them on every row.
-pub const UA_ICONS: [(&str, &str); 7] = [
+pub const UA_ICONS: [(&str, &str); 8] = [
     (
         "googlechrome",
         include_str!("../assets/icons/googlechrome.svg"),
@@ -494,6 +525,10 @@ pub const UA_ICONS: [(&str, &str); 7] = [
         include_str!("../assets/icons/firefoxbrowser.svg"),
     ),
     ("opera", include_str!("../assets/icons/opera.svg")),
+    (
+        "samsunginternet",
+        include_str!("../assets/icons/samsunginternet.svg"),
+    ),
     ("apple", include_str!("../assets/icons/apple.svg")),
     ("android", include_str!("../assets/icons/android.svg")),
     ("linux", include_str!("../assets/icons/linux.svg")),
@@ -509,7 +544,8 @@ pub fn ua(name: &str) -> String {
         "macOS" | "iOS" => "apple",
         "Android" => "android",
         "Linux" => "linux",
-        "Windows" => return glyph("windows", 12, "var(--ink-2)"),
+        "Samsung Internet" => "samsunginternet",
+        "Windows" => return glyph("desktop", 12, "var(--ink-2)"),
         _ => return glyph("globe", 12, "var(--ink-2)"),
     };
     format!(r#"<img class="ico" src="/assets/icons/{slug}.svg" width="12" height="12" alt="">"#)
@@ -577,6 +613,7 @@ mod tests {
             ("go.bsky.app", "bluesky"),
             ("someone.substack.com", "substack"),
             ("dev.to", "devdotto"),
+            ("stackoverflow.com", "stackoverflow"),
             ("search.brave.com", "brave"),
         ] {
             assert_eq!(brand_slug(input), Some(slug), "{input}");
@@ -613,12 +650,12 @@ mod tests {
     #[test]
     fn sources_fall_back_to_glyphs_and_letters() {
         assert!(source("Hacker News", 14).contains(r#"aria-label="Hacker News""#));
-        assert!(source("Direct", 14).contains("M6.3 17.7L17.7 6.3"));
+        assert!(source("Direct", 14).contains("M2 3Q1 1 3 2l13 5"));
         assert!(source("Unattributed", 14).contains("var(--ink-4)"));
         assert!(source("<b>log", 14).contains(">&lt;</span>"));
         assert!(source("someblog.dev", 14).contains(">S</span>"));
         assert!(provider("stripe", 14).contains("Stripe"));
-        assert!(provider("other", 14).contains("M3 10h18"));
+        assert!(provider("other", 14).contains("M1 8h16v5"));
     }
 
     #[test]

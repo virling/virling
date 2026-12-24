@@ -70,13 +70,17 @@ async fn live_counts_open_tabs_and_wakes_the_dashboard() {
     assert_ne!(v1, v0);
     let pill = || {
         let (state, cookie) = (state.clone(), cookie.clone());
-        async move { body_text(call(&state, get("/app/example.com", Some(&cookie))).await).await }
+        async move {
+            let body = body_text(call(&state, get("/app/example.com", Some(&cookie))).await).await;
+            let tile = body.split("Online now").nth(1).unwrap();
+            tile.split("</b>").next().unwrap().to_string()
+        }
     };
-    assert!(pill().await.contains("1 online"));
+    assert!(pill().await.ends_with(">1"));
     assert_eq!(post(&state, &hit("ping"), UA).await, StatusCode::ACCEPTED);
     assert_eq!(version(String::new()).await, v1, "a ping is not stored");
     assert_eq!(post(&state, &hit("leave"), UA).await, StatusCode::ACCEPTED);
-    assert!(pill().await.contains("0 online"));
+    assert!(pill().await.ends_with(">0"));
     let other = call(&state, get("/app/other.com/live", Some(&cookie))).await;
     assert_eq!(other.status(), StatusCode::NOT_FOUND);
 }
@@ -285,7 +289,7 @@ async fn app_pages_mark_the_parts_the_poll_refreshes() {
         }
     };
     let dash = page("/app/example.com").await;
-    for part in ["d3-live", "kpis", "revenue", "cards", "usage"] {
+    for part in ["kpis", "revenue", "cards", "usage"] {
         assert!(
             dash.contains(&format!(r#"id="{part}" data-sync"#)),
             "dashboard refreshes {part}"

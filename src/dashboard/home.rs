@@ -99,22 +99,7 @@ pub struct Kpi {
     /// The chart metric a click on the card shows; empty when it has no daily series.
     key: &'static str,
     href: String,
-    /// Sparkline path over the range, in a 100x24 box, and its filled area.
-    spark: String,
-    area: String,
-    /// Hover targets along the sparkline, and its first and last dates.
-    tips: Vec<Tip>,
-    dates: (String, String),
     on: bool,
-}
-
-/// One day under a sparkline: its hover column and point, in percent of the box.
-pub struct Tip {
-    left: chart::Fixed,
-    width: chart::Fixed,
-    x: chart::Fixed,
-    bottom: chart::Fixed,
-    label: String,
 }
 
 /// A fix for unmatched payments; `code` empty for ones the site cannot fix.
@@ -196,6 +181,8 @@ pub struct TrendPanel {
     title: String,
     svg: String,
     note: String,
+    /// Nothing drawn for this metric, so the note is shown.
+    bare: bool,
     on: bool,
 }
 
@@ -207,8 +194,8 @@ struct DashboardPage {
     view: &'static str,
     live_href: String,
     matching: Matching,
+    show_match: bool,
     range: RangeMenu,
-    report_href: String,
     /// Quick views, on when the filters match one.
     quick: Vec<Opt>,
     chips: Vec<FilterChip>,

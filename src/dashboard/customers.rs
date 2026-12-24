@@ -1,6 +1,6 @@
 //! The Recent customers card: the last paying customers, how they found the site and how long they took.
 
-use super::{Names, amount, payer_key, plural};
+use super::{Names, amount, local, payer_key, plural};
 use crate::events::EventStore;
 use crate::icons;
 use crate::stats::{Journey, PaymentPage, PaymentRow};
@@ -40,10 +40,13 @@ pub struct Step {
 pub struct Row {
     pub(super) avatar: String,
     pub(super) name: String,
+    /// Country, device and browser.
+    pub(super) place: String,
     pub(super) href: String,
     pub(super) amount: String,
     pub(super) visits: String,
     pub(super) wait: String,
+    pub(super) when: String,
     pub(super) path: Vec<Step>,
 }
 
@@ -61,6 +64,7 @@ pub fn card(
     names: &Names,
     domain: &str,
     visitors: u64,
+    offset: time::UtcOffset,
     keep: &str,
 ) -> Card {
     let rows = &page.rows;
@@ -89,10 +93,25 @@ pub fn card(
             if let Some(page) = j.as_ref().and_then(|j| j.last_page.as_deref()) {
                 step(String::new(), page);
             }
-            step(String::new(), "Paid");
             Row {
                 avatar: who.avatar,
                 name: who.name,
+                place: j
+                    .as_ref()
+                    .map(|j| {
+                        [
+                            j.country.as_deref().map(icons::country),
+                            j.device.clone(),
+                            j.browser.clone(),
+                        ]
+                        .into_iter()
+                        .flatten()
+                        .filter(|s| s != "Unknown" && s != "Other")
+                        .collect::<Vec<_>>()
+                        .join(" · ")
+                    })
+                    .unwrap_or_default(),
+                when: local(p.ts, offset),
                 href: p
                     .visitor
                     .as_deref()

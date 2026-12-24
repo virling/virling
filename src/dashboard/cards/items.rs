@@ -313,9 +313,8 @@ pub(super) fn bar(i: &Item, base: &Base, kid: bool, href: String, id: String) ->
         kids: Vec::new(),
         copy: String::new(),
         more: false,
-        logos: Vec::new(),
-        others: 0,
         share: (sr * 100.0).min(100.0),
+        crowd: r.visitors as f64,
     }
 }
 

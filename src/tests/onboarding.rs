@@ -273,7 +273,7 @@ async fn timezone_defaults_to_the_browser_and_can_change() {
         assert_eq!(zone(domain).await, want, "{domain}");
     }
     let page = body_text(call(&state, get("/app/example.com/settings", Some(&cookie))).await).await;
-    assert!(page.contains("re-buckets every chart"));
+    assert!(page.contains("start at midnight here"));
     assert!(page.contains(r#"name="timezone" value="UTC""#));
     let res = call(
         &state,

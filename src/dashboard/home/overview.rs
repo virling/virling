@@ -1,7 +1,7 @@
 //! The Overview: setup, insight, KPI tiles, then the charts and cards.
 
 use super::data::{Board, Early, Loaded, Notes};
-use super::kpis::kpis;
+use super::kpis::{kpi, kpis};
 use super::matching::unmatched_line;
 use super::*;
 
@@ -281,8 +281,32 @@ fn top(h: &Here<'_>, page: &mut DashboardPage, loaded: &Loaded, board: &Board) -
     };
     if !site.track_revenue && !page.matching.connected {
         page.kpis
-            .retain(|k| matches!(k.label, "Visitors" | "Avg visit time"));
+            .retain(|k| matches!(k.label, "Visitors" | "Visit time"));
     }
+    if page.kpis.first().is_some_and(|k| k.label == "Revenue") {
+        page.kpis.sort_by_key(|k| match k.label {
+            "Revenue" => 0,
+            "Visitors" => 1,
+            "Conversion" => 2,
+            "Revenue per visitor" => 3,
+            "New customers" => 4,
+            _ => 5,
+        });
+    }
+    page.kpis.push(Kpi {
+        href: if public.is_none() {
+            page.live_href.clone()
+        } else {
+            String::new()
+        },
+        ..kpi(
+            "Online now",
+            group(page.shell.live),
+            String::new(),
+            "",
+            "Live".into(),
+        )
+    });
     if cur.visitors == 0 && cur.payments > 0 {
         for k in page
             .kpis

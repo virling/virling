@@ -16,8 +16,9 @@ pub use ai::*;
 pub use items::*;
 pub use panel::*;
 
-/// Rows shown per card, and nested rows per opened row.
-const SHOWN: usize = 5;
+/// Rows shown per tab, assistants per AI tab, and nested rows per opened row.
+const SHOWN: usize = 9;
+const ASSISTANTS: usize = 5;
 /// Rows loaded per tab; those past SHOWN wait behind Show all.
 const LISTED: usize = 25;
 const KIDS: usize = 4;
@@ -132,7 +133,7 @@ pub struct Spec {
 pub const SPECS: [Spec; 5] = [
     Spec {
         key: "channels",
-        title: "Channels",
+        title: "Sources",
         label: "Break channels down by",
         tabs: &[
             ("channel", "Channel", Tab::Channel),
@@ -161,7 +162,7 @@ pub const SPECS: [Spec; 5] = [
     },
     Spec {
         key: "location",
-        title: "Location",
+        title: "Places",
         label: "Break location down by",
         tabs: &[
             ("country", "Country", Tab::Country),
@@ -257,11 +258,10 @@ pub struct BarRow {
     pub(super) copy: String,
     /// Past the first SHOWN rows, so hidden until Show all.
     pub(super) more: bool,
-    /// Logos of the top sources inside the row, and how many other sources it has.
-    pub(super) logos: Vec<String>,
-    pub(super) others: usize,
-    /// Revenue against the panel's top row, in percent, for the bar under it.
+    /// Revenue against the panel's top row, in percent, for the bar behind it.
     pub(super) share: f64,
+    /// Visitors against the panel's top row, in percent.
+    pub(super) crowd: f64,
 }
 
 /// One tab's rows; every tab is rendered so switching needs no reload.

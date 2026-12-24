@@ -118,6 +118,31 @@ const toggle = (id, open) => {
   el.hidden = !(open ?? el.hidden);
   for (const b of document.querySelectorAll(`[data-toggle="${id}"]`)) b.setAttribute("aria-expanded", String(!el.hidden));
 };
+// Switches a card's rows between revenue and visitors, keeping nested rows under their row.
+const sortRows = (panel) => {
+  const byVisitors = panel.classList.toggle("byv");
+  const size = (row) => parseFloat(row.style.getPropertyValue(byVisitors ? "--v" : "--r"));
+  const foot = panel.querySelector(".d3-foot");
+  const rows = [...panel.querySelectorAll(":scope > .d3-br:not(.th)")].map((row) => [row, row.nextElementSibling?.matches(".d3-kids") ? row.nextElementSibling : null]);
+  rows.sort((a, b) => size(b[0]) - size(a[0])).forEach(([row, kids], i) => {
+    row.classList.toggle("more", i >= 9);
+    foot.before(row);
+    if (kids) foot.before(kids);
+  });
+  const button = panel.querySelector("[data-sort]");
+  button.firstElementChild.textContent = byVisitors ? "Visitors" : "Revenue";
+  button.setAttribute("aria-label", byVisitors ? "Sorted by visitors. Sort by revenue" : "Sorted by revenue. Sort by visitors");
+};
+const showColumns = (card) => {
+  const full = card.classList.toggle("full");
+  card.querySelector("[data-full]").textContent = full ? "Show fewer columns" : "Show all columns";
+};
+document.addEventListener("click", (e) => {
+  const sort = e.target.closest("[data-sort]");
+  if (sort) sortRows(sort.closest("[data-card]"));
+  const full = e.target.closest("[data-full]");
+  if (full) showColumns(full.closest(".d3-box"));
+});
 document.addEventListener("click", (e) => {
   const card = e.target.closest("a[data-metric]");
   if (!card || e.metaKey || e.ctrlKey || e.shiftKey) return;

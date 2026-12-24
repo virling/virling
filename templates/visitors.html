@@ -1,12 +1,17 @@
 {% extends "app.html" %}
 {% block tools %}{% include "_range.html" %}{% endblock %}
+{% block top %}<h1 class="sr">{{ title }}</h1>{% endblock %}
 {% block content %}
+<section class="panel people">
+<div class="strip" id="live-pill" data-sync>
+  {% for (label, value, tone, change) in stats %}<div><span>{{ label }}</span><b>{{ value }}</b><small>{% if *tone == "up" || *tone == "down" %}<span class="delta-i {{ tone }}">{% include "_next.html" %}</span><span class="sr">{% if *tone == "up" %}Up{% else %}Down{% endif %} </span>{% endif %}{{ change.trim_start_matches('+').trim_start_matches('-') }}</small></div>{% endfor %}
+  <div title="Visitors in the last 5 minutes"><span>Online now</span><b>{{ shell.live }}</b><small>Live</small></div>
+</div>
 <div class="list-bar vfilters">
   <div class="vf-menus">
     <div class="menu-wrap vf" data-menu>
       <button type="button" class="ctl" aria-haspopup="true" aria-expanded="false">
-        <span class="vf-k">Source</span><span class="grow">{{ source_label }}</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        <span class="vf-k">Source</span><span class="grow">{{ source_label }}</span>{% include "_down.html" %}
       </button>
       <div class="menu vf-menu" hidden>
         <a href="{{ all_sources.href }}"{% if all_sources.on %} aria-current="true"{% endif %}><span class="grow">{{ all_sources.label }}</span></a>
@@ -19,8 +24,7 @@
     {% if !goals.is_empty() %}
     <div class="menu-wrap vf" data-menu>
       <button type="button" class="ctl" aria-haspopup="true" aria-expanded="false">
-        <span class="vf-k">Goal</span><span class="grow">{{ goal_label }}</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        <span class="vf-k">Goal</span><span class="grow">{{ goal_label }}</span>{% include "_down.html" %}
       </button>
       <div class="menu vf-menu" hidden>
         {% for o in goals %}<a href="{{ o.href }}"{% if o.on %} aria-current="true"{% endif %}><span class="grow">{{ o.label }}</span><span class="count">{{ o.count }}</span></a>{% endfor %}
@@ -29,8 +33,7 @@
     {% endif %}
     <div class="menu-wrap vf" data-menu>
       <button type="button" class="ctl" aria-haspopup="true" aria-expanded="false">
-        <span class="grow">Filters{% if filters_on > 0 %} <span class="vf-k">{{ filters_on }}</span>{% endif %}</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        <span class="grow">Filters{% if filters_on > 0 %} <span class="vf-k">{{ filters_on }}</span>{% endif %}</span>{% include "_down.html" %}
       </button>
       <div class="menu vf-menu" hidden>
         <span class="vf-sep">How they left</span>
@@ -48,34 +51,32 @@
   </div>
   <span class="dim" id="showing" data-sync>{{ showing }}</span>
 </div>
-<section class="box vis-list"{% if live_rows %} id="vis-rows" data-sync{% endif %} style="grid-template-columns: {{ cols }}">
-  <div class="vr th"><span>Visitor</span><span></span><span>First source</span>{% for h in heads %}{% if loop.index == 3 %}<span>Landing → exit</span>{% if events %}<span class="vr-ev">Events</span>{% endif %}{% endif %}<a class="num sort{% if h.on %} on{% endif %}" href="{{ h.href }}"{% if h.on %} aria-sort="descending"{% endif %}>{{ h.label }}</a>{% endfor %}<span></span></div>
+<div class="vis-list{% if !events %} noev{% endif %}{% if !revenue %} norev{% endif %}"{% if live_rows %} id="vis-rows" data-sync{% endif %}>
+  <div class="vr th"><span>Visitor</span><span>Path</span>{% for h in heads %}{% if loop.index == 3 && events %}<span class="vr-ev">Events</span>{% endif %}<a class="num sort{% if h.on %} on{% endif %}" href="{{ h.href }}"{% if h.on %} aria-sort="descending"{% endif %}>{{ h.label }}</a>{% endfor %}</div>
   {% for v in rows %}
-  <a class="vr prow{% if v.paid %} paid{% endif %}" href="{{ v.href }}">
-    <span class="vr-who"><span class="av">{{ v.avatar|safe }}</span><b title="{{ v.name }}">{{ v.name }}</b></span>
-    <span class="vr-meta">{% if !v.flag.is_empty() %}<span class="vr-ic" title="{{ v.place }}">{{ v.flag|safe }}</span>{% endif %}{% if !v.browser_icon.is_empty() %}<span class="vr-ic" title="{{ v.browser }}">{{ v.browser_icon|safe }}</span>{% endif %}{% if !v.os_icon.is_empty() %}<span class="vr-ic" title="{{ v.os }}">{{ v.os_icon|safe }}</span>{% endif %}</span>
-    <span class="src" title="{{ v.source }}">{{ v.icon|safe }}<span class="lbl">{{ v.source }}</span>{% if !v.channel.is_empty() %}<span class="ch">{{ v.channel }}</span>{% endif %}</span>
+  <a class="vr prow" href="{{ v.href }}">
+    <span class="who"><span class="av">{{ v.avatar|safe }}</span><span class="tx"><b>{{ v.name }}</b><small>{{ v.place }}</small></span></span>
+    <span class="path" title="{{ v.source }}{% if !v.channel.is_empty() %}, {{ v.channel }}{% endif %}"><em>{{ v.icon|safe }}{{ v.source }}</em>{% for p in v.pages %}<i>&rarr;</i><em>{{ p }}</em>{% endfor %}</span>
     <span class="num">{{ v.visits }}</span>
     <span class="num">{{ v.pageviews }}</span>
-    <span class="vr-pages mono" title="{{ v.pages }}">{{ v.pages }}</span>
-    {% if events %}<span class="vr-ev">{% for g in v.goals %}<span class="chip">{{ g }}</span>{% endfor %}{% if v.more_goals > 0 %}<span class="chip">+{{ v.more_goals }}</span>{% endif %}{% if !v.exit_link.is_empty() %}<span class="chip" title="{{ v.exit_link }}">{{ v.exit_link }}</span>{% endif %}{% if !v.intent.is_empty() %}<span class="chip" title="{{ v.intent }}">{{ v.intent }}</span>{% endif %}</span>{% endif %}
-    {% if revenue %}<span class="num vr-rev">{% if v.paid %}<b>{{ v.revenue }}</b>{% endif %}</span>{% endif %}
-    <span class="num dim vr-seen" title="{{ v.last_full }}">{{ v.last_seen }}</span>
-    <span class="vr-sum"><span class="vr-sum-src">{{ v.icon|safe }}{{ v.source }}</span><i class="sep"></i><span class="mono">{{ v.pages }}</span>{% if !v.intent.is_empty() %}<i class="sep"></i>{{ v.intent }}{% endif %}<i class="sep"></i><span title="{{ v.last_full }}">{{ v.last_seen }}</span></span>
-    <span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
+    {% if events %}<span class="vr-ev">{% for g in v.goals %}<span>{{ g }}</span>{% endfor %}{% if v.more_goals > 0 %}<span>+{{ v.more_goals }}</span>{% endif %}{% if !v.exit_link.is_empty() %}<span>{{ v.exit_link }}</span>{% endif %}{% if !v.intent.is_empty() %}<span>{{ v.intent }}</span>{% endif %}</span>{% endif %}
+    {% if revenue %}<span class="num vr-rev">{% if v.paid %}{{ v.revenue }}{% endif %}</span>{% endif %}
+    <span class="num vr-seen" title="{{ v.last_full }}">{{ v.last_seen }}</span>
+    <small class="vr-sum">{{ v.visits }} visit{% if v.visits != "1" %}s{% endif %} · {{ v.pageviews }} page{% if v.pageviews != "1" %}s{% endif %}</small>
   </a>
   {% endfor %}
   {% if rows.is_empty() %}
   <p class="bd-empty pad">{% if filtered %}No visitors match these filters in this range. <a href="{{ clear_href }}">Clear filters</a>{% else %}No visitors in this range yet.{% endif %}</p>
   {% endif %}
-</section>
+</div>
 {% if !prev.is_empty() || !next.is_empty() %}
 <div class="pager">
   <span class="dim" id="showing-pager" data-sync>{{ showing }}</span>
   <span class="eh-actions">
-    {% if !prev.is_empty() %}<a class="b sec" href="{{ prev }}">Previous</a>{% endif %}
-    {% if !next.is_empty() %}<a class="b sec" href="{{ next }}">Next</a>{% endif %}
+    {% if !prev.is_empty() %}<a class="quiet" href="{{ prev }}">Previous</a>{% endif %}
+    {% if !next.is_empty() %}<a class="quiet" href="{{ next }}">Next</a>{% endif %}
   </span>
 </div>
 {% endif %}
+</section>
 {% endblock %}

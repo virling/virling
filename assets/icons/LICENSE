@@ -30,6 +30,11 @@ icon that identifies a traffic source.
 commoncrawl.svg is the mark from Common Crawl's own logo on commoncrawl.org,
 used only as a small icon that identifies its crawler.
 
+stackoverflow.svg is Stack Overflow's own symbol from stackoverflow.design, with its
+wide background trimmed to a square. samsunginternet.svg is Samsung's own icon as
+published on Wikimedia Commons. Both are used only as small icons that identify a
+source or a browser.
+
 Flags in ../flags are from flag-icons, https://github.com/lipis/flag-icons,
 under the MIT License:
 
