@@ -131,7 +131,7 @@ pub(super) async fn charts(
             (Metric::Visitors, true) => "Visitors per hour".to_string(),
             _ => m.label().to_string(),
         };
-        let compared = if show_prev {
+        let compared = if show_prev && vs_dates.is_some() {
             format!(
                 " The dashed line is {}.",
                 match vs_dates {
@@ -147,7 +147,7 @@ pub(super) async fn charts(
         } else if m == Metric::Visitors {
             format!("Visitors per {unit}.{compared}")
         } else if m == Metric::Revenue && total <= 0.0 {
-            format!("No revenue {when}. The bars are visitors per {unit}, on the right axis.")
+            format!("No revenue {when}. The line is visitors per {unit}, on the right axis.")
         } else if m == Metric::Revenue && hide {
             format!("Amounts are hidden. Hover for each {unit}'s share of the revenue.")
         } else if m == Metric::Revenue {
@@ -169,13 +169,14 @@ pub(super) async fn charts(
                 None => String::new(),
             }
         } else {
-            format!("The bars are visitors per {unit}, on the right axis.{compared}")
+            format!("The line is visitors per {unit}, on the right axis.{compared}")
         };
         page.trend.push(TrendPanel {
             key: m.key(),
             title,
             svg,
             note,
+            bare: total <= 0.0 && (m == Metric::Revenue || visits == 0),
             on: m == chosen,
         });
     }
@@ -245,43 +246,7 @@ pub(super) async fn charts(
         if !page.trend.iter().any(|t| t.key == m.key()) {
             continue;
         }
-        let vals: Vec<Option<f64>> = s.points.iter().map(|p| m.value(p)).collect();
         k.key = m.key();
-        match chart::spark_points(&vals) {
-            Some(pts) => {
-                k.spark = chart::smooth(&pts);
-                k.area = format!("{}L100,24L0,24Z", k.spark);
-                let n = pts.len() as f64 - 1.0;
-                let at = |p: &DayPoint| match p.hour {
-                    Some(h) => format!("{h:02}:00"),
-                    None => day(p.date),
-                };
-                k.tips = pts
-                    .iter()
-                    .zip(&s.points)
-                    .zip(&vals)
-                    .map(|((&(x, y), p), v)| {
-                        let left = (x - 50.0 / n).max(0.0);
-                        let width = (x + 50.0 / n).min(100.0) - left;
-                        Tip {
-                            left: chart::Fixed(left),
-                            width: chart::Fixed(width),
-                            x: chart::Fixed((x - left) / width * 100.0),
-                            bottom: chart::Fixed((24.0 - y) / 24.0 * 100.0),
-                            label: format!(
-                                "{}: {}",
-                                at(p),
-                                v.map_or_else(|| "–".into(), |v| m.text(v))
-                            ),
-                        }
-                    })
-                    .collect();
-                if let (Some(a), Some(b)) = (s.points.first(), s.points.last()) {
-                    k.dates = (at(a), at(b));
-                }
-            }
-            None => k.spark = chart::spark(&vals),
-        }
         k.href = format!("{}#revenue", href(&[("metric", m.key())]));
         k.on = m == chosen;
     }

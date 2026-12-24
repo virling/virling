@@ -11,8 +11,9 @@ use crate::app::AppState;
 use crate::auth::Account;
 use crate::channel::{source_domain, source_name};
 use crate::dashboard::{
-    Opt, PER_PAGE, RangeArgs, RangeMenu, Shell, ago, amount, blocking, day, duration, group, href,
-    link, load, load_ranged, local, money, payer_key, plural, provider_short, status,
+    Opt, PER_PAGE, RangeArgs, RangeMenu, Shell, ago, amount, blocking, count_delta, day, delta,
+    duration, group, href, link, load, load_ranged, local, money, payer_key, plural,
+    provider_short, status, visit_time,
 };
 use crate::icons;
 use crate::onboarding::render;
@@ -70,15 +71,10 @@ pub struct VisitorView {
     name: String,
     avatar: String,
     paid: bool,
-    /// Flag, browser and OS logos, each with its name for the tooltip.
-    flag: String,
+    /// Country, system and browser.
     place: String,
-    browser_icon: String,
-    browser: String,
-    os_icon: String,
-    os: String,
-    /// "/pricing", or "/blog/x → /pricing" when the visit ended elsewhere.
-    pages: String,
+    /// Landing page, then the exit page when the visit ended elsewhere.
+    pages: Vec<String>,
     /// "Started checkout" or "Viewed pricing" for visitors who haven't paid.
     intent: &'static str,
     icon: String,
@@ -123,7 +119,8 @@ struct VisitorsPage {
     /// Columns with no data in this view are left out.
     events: bool,
     revenue: bool,
-    cols: String,
+    /// Label, value, tone and change of the site's totals in the range.
+    stats: Vec<(&'static str, String, &'static str, String)>,
     rows: Vec<VisitorView>,
     /// Rows refresh live only on the first page in the default order.
     live_rows: bool,
@@ -144,7 +141,6 @@ fn visitor_view(
 ) -> VisitorView {
     let alias = names.get(&v.who);
     let known = |s: &Option<String>| s.clone().filter(|s| s != "Unknown").unwrap_or_default();
-    let (browser, os) = (known(&a.browser), known(&a.os));
     let landing = v.landing_page.clone().unwrap_or_default();
     let exit = v.exit_page.clone().unwrap_or_default();
     VisitorView {
@@ -152,24 +148,19 @@ fn visitor_view(
         name: alias.name,
         avatar: alias.avatar,
         paid: v.payments > 0,
-        flag: a.country.as_deref().map(icons::flag).unwrap_or_default(),
-        place: a.country.as_deref().map(icons::country).unwrap_or_default(),
-        browser_icon: if browser.is_empty() {
-            String::new()
-        } else {
-            icons::ua(&browser)
-        },
-        os_icon: if os.is_empty() {
-            String::new()
-        } else {
-            icons::ua(&os)
-        },
-        browser,
-        os,
+        place: [
+            a.country.as_deref().map(icons::country).unwrap_or_default(),
+            known(&a.os),
+            known(&a.browser),
+        ]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(" · "),
         pages: if exit.is_empty() || exit == landing {
-            landing
+            vec![landing]
         } else {
-            format!("{landing} → {exit}")
+            vec![landing, exit]
         },
         intent: match (v.payments > 0, v.checkout, v.pricing) {
             (false, true, _) => "Started checkout",

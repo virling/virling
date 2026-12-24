@@ -549,7 +549,7 @@ pub(crate) fn link(base: &str, params: &[(&str, &str)], set: &[(&str, &str)]) ->
     href(base, &all)
 }
 
-fn delta(cur: Option<f64>, prev: Option<f64>) -> (&'static str, String) {
+pub(crate) fn delta(cur: Option<f64>, prev: Option<f64>) -> (&'static str, String) {
     match (cur, prev) {
         (Some(c), Some(p)) if p > 0.0 => {
             let pct = (c - p) / p * 100.0;
@@ -572,7 +572,7 @@ fn delta(cur: Option<f64>, prev: Option<f64>) -> (&'static str, String) {
 }
 
 /// Like delta, but a drop of 90% or more reads as plain counts, "1 of 124", not as a red "-99%".
-fn count_delta(cur: u64, prev: u64) -> (&'static str, String) {
+pub(crate) fn count_delta(cur: u64, prev: u64) -> (&'static str, String) {
     if prev > 0 && cur * 10 <= prev {
         return ("flat", format!("{} of {}", group(cur), group(prev)));
     }

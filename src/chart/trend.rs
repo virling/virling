@@ -80,53 +80,8 @@ impl Metric {
     }
 }
 
-/// SVG path for a 100x24 sparkline; gaps where a value is missing.
-pub fn spark(vals: &[Option<f64>]) -> String {
-    let top = vals.iter().flatten().copied().fold(0.0, f64::max);
-    let n = vals.len();
-    if n < 2 || top <= 0.0 {
-        return String::new();
-    }
-    let mut d = String::new();
-    let mut pen = false;
-    for (i, v) in vals.iter().enumerate() {
-        match v {
-            Some(v) => {
-                let _ = write!(
-                    d,
-                    "{}{:.1},{:.1}",
-                    if pen { "L" } else { "M" },
-                    i as f64 / (n - 1) as f64 * 100.0,
-                    22.0 - v.max(0.0) / top * 20.0
-                );
-                pen = true;
-            }
-            None => pen = false,
-        }
-    }
-    d
-}
-
-/// Points of a 100x24 sparkline, or None when a value is missing or all are zero.
-pub fn spark_points(vals: &[Option<f64>]) -> Option<Vec<(f64, f64)>> {
-    let top = vals.iter().flatten().copied().fold(0.0, f64::max);
-    let n = vals.len();
-    if n < 2 || top <= 0.0 {
-        return None;
-    }
-    vals.iter()
-        .enumerate()
-        .map(|(i, v)| {
-            Some((
-                i as f64 / (n - 1) as f64 * 100.0,
-                22.0 - v.as_ref()?.max(0.0) / top * 20.0,
-            ))
-        })
-        .collect()
-}
-
 /// A monotone cubic path through `p`, so the curve never overshoots a day's value.
-pub fn smooth(p: &[(f64, f64)]) -> String {
+pub(super) fn smooth(p: &[(f64, f64)]) -> String {
     let n = p.len();
     if n < 2 {
         return String::new();
@@ -176,8 +131,8 @@ pub fn smooth(p: &[(f64, f64)]) -> String {
     d
 }
 
-/// Visitor bars with `metric` as a line, the previous period dashed, and notes as markers.
-/// Visitors as the metric drops the line and keeps the bars on the left axis.
+/// Bars of `metric` with visitors as a line, a chosen comparison period dashed, and notes as markers.
+/// Visitors as the metric drops the line and draws the bars on the left axis.
 pub fn trend(
     cur: &Series,
     prev: Option<&Series>,
@@ -221,12 +176,14 @@ pub fn trend(
     };
     let y = |v: f64| 1000.0 - v / top * 1000.0;
     let mut svg = grid(top, step);
-    let bw = w * 0.56;
-    for (i, p) in pts.iter().enumerate() {
-        let h = p.visitors as f64 / vtop * 1000.0;
+    let chosen = chosen(cur, prev);
+    let bw = w * 0.49;
+    let color = if bars_only { SOFT } else { ORANGE };
+    for (i, v) in vals.iter().enumerate() {
+        let h = v.unwrap_or(0.0).max(0.0) / top * 1000.0;
         let _ = write!(
             svg,
-            r#"<rect x="{:.1}" y="{:.1}" width="{bw:.1}" height="{h:.1}" rx="2" style="fill:var(--visitors-tint)"{}/>"#,
+            r#"<rect x="{:.1}" y="{:.1}" width="{bw:.1}" height="{h:.1}" rx="4" ry="13" style="fill:{color}"{}/>"#,
             Fixed(w * i as f64 + (w - bw) / 2.0),
             Fixed(1000.0 - h),
             if partial && i + 1 == pts.len() {
@@ -238,38 +195,45 @@ pub fn trend(
             h = Fixed(h)
         );
     }
-    let path = |v: &[Option<f64>]| {
+    if let Some(pv) = prev_vals
+        .as_ref()
+        .filter(|_| chosen.is_some() && top_val > 0.0)
+    {
         let mut d = String::new();
         let mut pen = false;
-        for (i, v) in v.iter().enumerate() {
-            match v {
-                Some(v) => {
-                    let _ = write!(
-                        d,
-                        "{}{:.1},{:.1}",
-                        if pen { "L" } else { "M" },
-                        Fixed(w * (i as f64 + 0.5)),
-                        Fixed(y(*v))
-                    );
-                    pen = true;
-                }
-                None => pen = false,
+        for (i, v) in pv.iter().enumerate() {
+            if let Some(v) = v {
+                let _ = write!(
+                    d,
+                    "{}{:.1},{:.1}",
+                    if pen { "L" } else { "M" },
+                    Fixed(w * (i as f64 + 0.5)),
+                    Fixed(y(*v))
+                );
             }
+            pen = v.is_some();
         }
-        d
-    };
-    if let Some(pv) = prev_vals.as_ref().filter(|_| top_val > 0.0) {
         let _ = write!(
             svg,
-            r#"<path d="{}" fill="none" style="stroke:var(--ink-4)" stroke-width="1.5" stroke-dasharray="5 5"{NS}/>"#,
-            path(pv)
+            r#"<path d="{d}" fill="none" style="stroke:var(--ink-4)" stroke-width="1.5" stroke-dasharray="5 5"{NS}/>"#
         );
     }
-    if !bars_only && top_val > 0.0 {
+    let line = !bars_only && vmax > 0;
+    if line {
+        let at: Vec<(f64, f64)> = pts
+            .iter()
+            .enumerate()
+            .map(|(i, p)| {
+                (
+                    w * (i as f64 + 0.5),
+                    1000.0 - p.visitors as f64 / vtop * 1000.0,
+                )
+            })
+            .collect();
+        let d = smooth(&at);
         let _ = write!(
             svg,
-            r#"<path d="{}" fill="none" style="stroke:{ORANGE}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"{NS}/>"#,
-            path(&vals)
+            r#"<path d="{d}" fill="none" style="stroke:var(--paper);stroke-opacity:.65" stroke-width="5"{NS}/><path d="{d}" fill="none" style="stroke:{SOFT}" stroke-width="2.5" stroke-linecap="round"{NS}/>"#
         );
     }
     let unit = if pts.first().is_some_and(|p| p.hour.is_some()) {
@@ -279,7 +243,6 @@ pub fn trend(
     } else {
         "day"
     };
-    let chosen = chosen(cur, prev);
     let mut cols = String::with_capacity(pts.len() * 600);
     if let Some((f, label)) = pre {
         let _ = write!(
@@ -304,7 +267,7 @@ pub fn trend(
         if !bars_only {
             row(
                 &mut cols,
-                &swatch(ORANGE, "ln"),
+                &swatch(ORANGE, ""),
                 metric.label(),
                 &vals[i].map_or_else(|| "–".into(), amount),
             );
@@ -326,36 +289,28 @@ pub fn trend(
         if !h.notes.is_empty() {
             cols.push_str(r#"<i class="nt"></i>"#);
         }
-        if let Some(v) = vals[i].filter(|_| !bars_only && top_val > 0.0) {
-            cols.push_str(&marker(v / top, ORANGE));
+        if line {
+            cols.push_str(&marker(pts[i].visitors as f64 / vtop, SOFT));
         }
         let _ = write!(cols, "</{}>", h.tag);
     }
     let mut legend = Vec::new();
     if !bars_only {
-        legend.push(format!("{}{}", swatch(ORANGE, "ln"), metric.label()));
+        legend.push(format!("{}{}", swatch(ORANGE, ""), metric.label()));
     }
-    legend.push(format!("{}Visitors", swatch("var(--visitors-tint)", "")));
+    legend.push(format!(
+        "{}Visitors",
+        swatch(SOFT, if bars_only { "" } else { "ln" })
+    ));
     if let Some((a, b)) = chosen.filter(|_| prev_vals.is_some()) {
         legend.push(format!(
             r#"<i class="sw ln dash"></i>{} to {}"#,
             short(a),
             short(b)
         ));
-    } else if let Some(p) = prev.filter(|_| prev_vals.is_some()) {
-        let days = p.points.len().max(pts.len());
-        legend.push(format!(
-            r#"<i class="sw ln dash"></i>Previous {}"#,
-            if days == 1 {
-                unit.to_string()
-            } else {
-                format!("{days} {unit}s")
-            }
-        ));
     }
-    let dual = !bars_only && vmax > 0;
     let chart = frame(
-        if dual { "rev trend dual" } else { "rev trend" },
+        if line { "rev trend dual" } else { "rev trend" },
         &format!("{} per {unit}", metric.label()),
         &axis(top, step, |t| {
             if hide {
@@ -364,7 +319,7 @@ pub fn trend(
                 metric.tick(t, step)
             }
         }),
-        &if !dual {
+        &if !line {
             String::new()
         } else {
             axis(vtop, vstep, |t| group(t as u64))

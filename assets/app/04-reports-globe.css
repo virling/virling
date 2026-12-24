@@ -355,4 +355,3 @@ body.r2-page { min-height: 100vh; background: var(--ground); line-height: normal
 .help-links .setting:hover b { text-decoration: underline; }
 .help-go { color: var(--ink-3); flex: none; }
 .setting > .help-msg { max-width: none; width: 100%; height: auto; min-height: 140px; padding: 10px 12px; font-size: 14px; }
-

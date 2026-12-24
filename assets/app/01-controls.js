@@ -122,12 +122,17 @@ if (poll) {
     const ver = (d) => d.querySelector('script[src^="/assets/app.js"]')?.getAttribute("src");
     if (ver(doc) && ver(doc) !== ver(document)) return location.reload();
     const open = [...document.querySelectorAll("[data-sync] .d3-kids:not([hidden])")].map((el) => el.id);
+    const views = [...document.querySelectorAll("[data-sync] .full[id], [data-sync] .byv[id]:not(.norev)")].map((el) => [el.id, el.classList.contains("full")]);
     const focus = document.activeElement?.closest("[data-sync]") && document.activeElement.getAttribute("href");
     const anchor = links().find((a) => a.closest("[data-sync]").getBoundingClientRect().top < 0 && a.getBoundingClientRect().top >= 0);
     const top = anchor?.getBoundingClientRect().top;
     for (const now of document.querySelectorAll("[data-sync]")) {
       const next = doc.getElementById(now.id);
       if (next?.hasAttribute("data-sync")) now.replaceWith(document.adoptNode(next));
+    }
+    for (const [id, full] of views) {
+      const el = document.getElementById(id);
+      if (el) full ? showColumns(el) : sortRows(el);
     }
     open.forEach((id) => toggle(id, true));
     for (const all of document.querySelectorAll("[data-sync] [data-expand-all]")) {
@@ -206,22 +211,6 @@ for (const pick of document.querySelectorAll("[data-pick]")) {
     for (const o of wrap.querySelectorAll("[data-pick]")) o.toggleAttribute("aria-current", o === pick);
     wrap.querySelector("button").click();
   });
-}
-
-{
-  const burger = document.querySelector("[data-burger]");
-  const side = document.getElementById("side");
-  const scrim = document.querySelector("[data-burger-close]");
-  const drawer = (state) => {
-    side.classList.toggle("open", state);
-    scrim.hidden = !state;
-    burger.setAttribute("aria-expanded", String(state));
-    if (state) side.querySelector("[aria-current], a")?.focus();
-  };
-  burger?.addEventListener("click", () => drawer(!side.classList.contains("open")));
-  scrim?.addEventListener("click", () => { drawer(false); burger.focus(); });
-  side?.addEventListener("click", (e) => { if (e.target.closest(".nav a") && side.classList.contains("open")) drawer(false); });
-  side?.addEventListener("keydown", (e) => { if (e.key === "Escape" && side.classList.contains("open") && !e.target.closest(".menu")) { drawer(false); burger.focus(); } });
 }
 
 for (const form of document.querySelectorAll("[data-providers]")) {
@@ -365,3 +354,36 @@ for (const pop of document.querySelectorAll("[data-fpop]")) {
   });
 }
 
+
+for (const form of document.querySelectorAll("form[data-dirty]")) {
+  const save = form.querySelector("[type=submit]:not([formaction])");
+  const state = () => new URLSearchParams(new FormData(form)).toString();
+  const start = state();
+  const check = () => (save.disabled = state() === start);
+  for (const e of ["input", "click", "keyup"]) form.addEventListener(e, () => setTimeout(check));
+  addEventListener("pageshow", check);
+  check();
+}
+
+const spy = document.querySelector("[data-spy]");
+if (spy) {
+  const links = [...spy.querySelectorAll("a")];
+  const parts = links.map((a) => document.querySelector(a.getAttribute("href")));
+  let held = 0;
+  const mark = (on) => {
+    for (const a of links) a.toggleAttribute("aria-current", a === on);
+    spy.scrollTo({ left: on.offsetLeft - 40 });
+  };
+  const read = () => {
+    if (Date.now() < held) return;
+    const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    const at = end ? links.length - 1 : parts.findLastIndex((p) => p.getBoundingClientRect().top < 120);
+    mark(links[Math.max(0, at)]);
+  };
+  spy.addEventListener("click", (e) => {
+    const a = e.target.closest("a");
+    if (a) (held = Date.now() + 500), mark(a);
+  });
+  addEventListener("scroll", read, { passive: true });
+  read();
+}

@@ -1,19 +1,10 @@
 {% extends "app.html" %}
-{% block html %}{% if view == "" %} class="vx"{% endif %}{% endblock %}
 {% block top %}{% endblock %}
-{% block content %}
-<div class="d3">
-<header class="d3-head">
-  <h1>{{ title }}</h1>
-  <a class="d3-pill" href="{{ live_href }}" title="Visitors with the site open now" id="d3-live" data-sync><i class="d3-dot{% if shell.live == 0 %} idle{% endif %}"></i>{{ shell.live }} online</a>
-  {% if matching.connected || shell.revenue %}<button type="button" class="d3-pill d3-match{% if !matching.connected %} off{% endif %}" title="Payments credited to the visit that brought them" data-toggle="match" aria-controls="match" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>{% if !matching.bold.is_empty() %}<b>{{ matching.bold }}</b>{% endif %}{{ matching.label }}</button>{% endif %}
-  {% if view == "" || !chips.is_empty() || !segments.is_empty() %}
-<div class="d3-filter fbar">
-  <nav class="views" aria-label="Views">{% for t in quick %}<a href="{{ t.href }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}{% for t in segments %}<a class="mine{% if t.on %} on{% endif %}" href="{{ t.href }}"{% if t.on %} aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}</nav>
-  {% for c in chips %}<span class="chip">{{ c.field }} <b>{{ c.label }}</b><a href="{{ c.href }}" aria-label="Remove filter {{ c.field }} {{ c.label }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a></span>{% endfor %}
-  {% if !fields.is_empty() %}<div class="fpop" data-pop data-fpop>
-    <button type="button" class="addf" data-pop-toggle aria-haspopup="true" aria-expanded="false" aria-controls="fpop">+ Filter</button>
+{% block tools %}{% include "_range.html" %}
+  {% if !fields.is_empty() %}<div class="fpop fbar" data-pop data-fpop>
+    <button type="button" class="ctl" data-pop-toggle aria-haspopup="true" aria-expanded="false" aria-controls="fpop" aria-label="Filter"><svg class="mark" width="13" height="13" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M8 3a1 1 0 0 1 2 0v5h5a1 1 0 0 1 0 2h-5v5a1 1 0 0 1-2 0v-5H3a1 1 0 0 1 0-2h5Z"/></svg><span class="fnow">{% if chips.is_empty() %}Everyone{% else %}{% for t in quick %}{% if t.on %}{{ t.label }}{% endif %}{% endfor %}{% for t in segments %}{% if t.on %}{{ t.label }}{% endif %}{% endfor %}{% endif %}</span><span>Filter</span></button>
     <div class="pop" id="fpop" data-pop-panel hidden>
+      <nav class="views" aria-label="Views">{% for t in quick %}<a href="{{ t.href }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}{% for t in segments %}<a class="mine{% if t.on %} on{% endif %}" href="{{ t.href }}"{% if t.on %} aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}{% if segment_id.is_empty() %}<button type="button" class="savev" data-open="nv">{% if chips.is_empty() %}New view{% else %}Save as view{% endif %}</button>{% endif %}</nav>
       <ul>{% for f in fields %}{% if !f.group.is_empty() %}<li class="grp">{{ f.group }}</li>{% endif %}<li><button type="button" data-fpane="fp-{{ f.param }}"{% if f.on %} class="on"{% endif %}>{{ f.label }}<small>{{ f.values.len() }}</small></button></li>{% endfor %}</ul>
       {% for f in fields %}<div class="opts" id="fp-{{ f.param }}"{% if !f.on %} hidden{% endif %}>
         <label class="sr" for="fs-{{ f.param }}">Search {{ f.noun }}</label><input type="search" id="fs-{{ f.param }}" placeholder="Search {{ f.noun }}" autocomplete="off">
@@ -21,8 +12,15 @@
         {% if f.values.is_empty() %}<p class="none">No {{ f.noun }} in this range yet.</p>{% endif %}
       </div>{% endfor %}
     </div>
-  </div>{% endif %}
-  {% if !fields.is_empty() && segment_id.is_empty() %}<button type="button" class="savev" data-open="nv">{% if chips.is_empty() %}New view{% else %}Save as view{% endif %}</button>{% endif %}
+  </div>{% endif %}{% endblock %}
+{% block content %}
+<div class="d3">
+<h1{% if view == "" %} class="sr"{% endif %}>{% if view == "goals" %}Goals{% else %}{{ title }}{% endif %}</h1>
+{% if !chips.is_empty() || (view != "" && !segments.is_empty()) %}
+<div class="d3-filter fbar">
+  {% if view != "" %}<nav class="views" aria-label="Views">{% for t in quick %}<a href="{{ t.href }}"{% if t.on %} class="on" aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}{% for t in segments %}<a class="mine{% if t.on %} on{% endif %}" href="{{ t.href }}"{% if t.on %} aria-current="true"{% endif %}>{{ t.label }}</a>{% endfor %}</nav>{% endif %}
+  {% for c in chips %}<span class="chip">{{ c.field }} <b>{{ c.label }}</b><a href="{{ c.href }}" aria-label="Remove filter {{ c.field }} {{ c.label }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a></span>{% endfor %}
+  {% if !fields.is_empty() && segment_id.is_empty() %}<button type="button" class="savev" data-open="nv">Save as view</button>{% endif %}
   {% if !chips.is_empty() %}
   {% if segment_id.is_empty() %}{% if fields.is_empty() %}<details class="d3-edit"><summary class="savev">Save as view</summary>
     <form method="post" action="/app/{{ shell.domain }}/segments">
@@ -37,10 +35,6 @@
   {% endif %}
 </div>
   {% endif %}
-  <span class="grow"></span>
-  {% include "_range.html" %}
-  {% if shell.agency %}<a class="d3-btn icon" href="{{ report_href }}" aria-label="Client report" title="Client report"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></a>{% else %}<a class="d3-btn icon" href="{{ report_href }}" aria-label="Weekly email" title="Weekly email"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></a>{% endif %}
-</header>
 
 <div class="d3-body">
 <section class="d3-card d3-mp" id="match" hidden>

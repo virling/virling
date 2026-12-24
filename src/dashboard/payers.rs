@@ -71,12 +71,9 @@ pub struct CustomerView {
     refunded: bool,
     status: &'static str,
     status_class: &'static str,
-    provider_icon: String,
     /// From the first visit to the payment or goal.
     wait: String,
     date: String,
-    /// One CSS class per day of the activity strip; the last one marks the payment or goal day.
-    days: Vec<&'static str>,
     /// Journey link; empty for goal completions.
     href: String,
     /// Visitor timeline; empty when the visitor is unknown.
@@ -140,13 +137,13 @@ pub(super) fn hay(source: &str, channel: &str, a: &Activity) -> String {
     out.join("\0").to_lowercase()
 }
 
-/// "<1m", "40m", "3h", "29d"
+/// "under a minute", "40 min", "3 hours", "29 days"
 pub(super) fn since(d: Duration) -> String {
     match d.whole_seconds() {
-        ..60 => "<1m".into(),
-        60..3600 => format!("{}m", d.whole_minutes()),
-        3600..86400 => format!("{}h", d.whole_hours()),
-        _ => format!("{}d", d.whole_days()),
+        ..60 => "under a minute".into(),
+        60..3600 => format!("{} min", d.whole_minutes()),
+        3600..86400 => plural(d.whole_hours() as u64, "hour"),
+        _ => plural(d.whole_days() as u64, "day"),
     }
 }
 
@@ -183,23 +180,6 @@ fn chips(a: &Activity) -> Vec<(String, String)> {
     out
 }
 
-/// Tint classes for sessions per day; the last day is the payment or goal day.
-fn heat(days: &[u32]) -> Vec<&'static str> {
-    let mut out: Vec<&'static str> = days
-        .iter()
-        .map(|n| match n {
-            0 => "h0",
-            1 => "h1",
-            2 => "h2",
-            _ => "h3",
-        })
-        .collect();
-    if let Some(last) = out.last_mut() {
-        *last = "pay";
-    }
-    out
-}
-
 pub fn payment_customer(
     p: &PaymentRow,
     a: &Activity,
@@ -225,10 +205,8 @@ pub fn payment_customer(
         refunded: p.status == "refunded",
         status,
         status_class,
-        provider_icon: icons::provider(&p.provider, 12),
         wait: first.map(|f| since(p.ts - f)).unwrap_or_default(),
         date: local(p.ts, offset),
-        days: heat(&a.days),
         href: format!(
             "{}/{}/{}",
             sites::app_path(domain, "payments"),
@@ -273,10 +251,8 @@ pub(super) fn goal_customer(
         refunded: false,
         status: "",
         status_class: "",
-        provider_icon: String::new(),
         wait: g.first_ts.map(|f| since(g.ts - f)).unwrap_or_default(),
         date: local(g.ts, offset),
-        days: heat(&a.days),
         href: String::new(),
         visitor_href: visitor_pages::visitor_href(domain, &g.visitor_id),
     }

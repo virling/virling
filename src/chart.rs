@@ -11,10 +11,12 @@ mod revenue;
 mod trend;
 
 pub use revenue::{Kind, revenue};
-pub use trend::{Metric, smooth, spark, spark_points, trend};
+pub use trend::{Metric, trend};
 
-const BLUE: &str = "var(--visitors)";
+const BLUE: &str = "#6F8FF7";
 const ORANGE: &str = "var(--revenue)";
+/// The visitor line and bars.
+const SOFT: &str = "var(--visitors)";
 const NS: &str = r#" vector-effect="non-scaling-stroke""#;
 
 /// Prints like `f64` with a precision, skipping std's slow exact path for plain chart numbers.
@@ -343,7 +345,7 @@ pub fn hovers(
                     head,
                     visitors: format!(
                         r#"<div class="row"><span>{}Visitors</span><b>{}</b></div>"#,
-                        swatch("var(--visitors-tint)", ""),
+                        swatch(SOFT, "ln"),
                         esc(&group(p.visitors))
                     ),
                     prev,

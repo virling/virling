@@ -50,7 +50,7 @@ async fn dashboard_and_payments_render() {
         assert_eq!(res.status(), StatusCode::OK, "{query}");
     }
     let body = body_text(call(&state, get("/app/example.com", Some(&cookie))).await).await;
-    assert!(body.contains("aria-label=\"Weekly email\"") && !body.contains("Client report"));
+    assert!(body.contains(">Weekly email</a>") && !body.contains("Client report"));
     let res = call(
         &state,
         form(
@@ -65,10 +65,7 @@ async fn dashboard_and_payments_render() {
         "/app/example.com/account?saved=plan#plan"
     );
     let body = body_text(call(&state, get("/app/example.com", Some(&cookie))).await).await;
-    assert!(
-        body.contains("aria-label=\"Client report\"")
-            && !body.contains("aria-label=\"Weekly email\"")
-    );
+    assert!(body.contains(">Client report</a>") && !body.contains(">Weekly email</a>"));
     assert!(
         body.contains("<span>Agency</span>"),
         "the menu shows the plan"
@@ -139,7 +136,7 @@ async fn dashboard_and_payments_render() {
         .unwrap()
         .get("v:v1")
         .name;
-    assert!(body.contains(&payer) && body.contains(r#"class="heat""#));
+    assert!(body.contains(&payer));
     assert!(body.contains("Customer"));
     assert!(
         body.contains(r#"<span class="dim">Goal</span>Payment<svg"#),
@@ -251,7 +248,7 @@ async fn dashboard_cards_switch_tabs() {
         "Channel",
         "Referral",
         "First page of the visit",
-        "0 online",
+        "Online now",
         "Expand all",
     ] {
         assert!(home.contains(text), "{text}");
@@ -555,26 +552,26 @@ async fn overview_renders_as_before() {
     assert_eq!(
         overview_hashes().await,
         [
-            4635278622038322266,
-            7387807106010479349,
-            2189678369469438221,
-            6210021345503572129,
-            1954940312660331655,
-            8831675919188765877,
-            66662530577408501,
-            17644422682279011877,
-            9289997773725360143,
-            7600314150727797819,
-            13165223727622010020,
-            1095352913673164630,
-            7473303237771471511,
-            5239599094479944736,
-            1142191913665508105,
-            7123239496749849033,
-            12873213218586457679,
-            15453404457430319884,
-            2672887986054738725,
-            14849017959364694879,
+            4388886547255998113,
+            9058483878104973327,
+            6577039926257021919,
+            6395168664741453086,
+            12234411410768319320,
+            6622703707529897883,
+            9859245861917942709,
+            9750828239038851073,
+            6836093312671675062,
+            7305787770053540490,
+            13376368336460574607,
+            11240199325929425303,
+            7922012538581219968,
+            15339902841322606423,
+            11628591669354327513,
+            4371468249868186031,
+            13385297585283499829,
+            9932710962841128492,
+            15377299054672789202,
+            6102672050652256616,
         ]
     );
 }

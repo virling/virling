@@ -18,10 +18,6 @@ pub(super) fn kpi(
         note,
         key: "",
         href: String::new(),
-        spark: String::new(),
-        area: String::new(),
-        tips: Vec::new(),
-        dates: (String::new(), String::new()),
         on: false,
     }
 }
@@ -106,7 +102,7 @@ pub(super) fn kpis(
                     .unwrap_or_default(),
             ),
             kpi(
-                "Avg visit time",
+                "Visit time",
                 time_text(cur),
                 String::new(),
                 "",
@@ -180,7 +176,7 @@ pub(super) fn kpis(
                 },
             ),
             kpi(
-                "Avg visit time",
+                "Visit time",
                 time_text(cur),
                 String::new(),
                 "",
@@ -189,7 +185,7 @@ pub(super) fn kpis(
         ];
         if sync.is_none() && cur.payments == 0 {
             let revenue = tiles.remove(0);
-            tiles.retain(|k| matches!(k.label, "Visitors" | "Avg visit time"));
+            tiles.retain(|k| matches!(k.label, "Visitors" | "Visit time"));
             tiles.push(revenue);
         }
         return tiles;
@@ -257,7 +253,7 @@ pub(super) fn kpis(
             },
         ),
         tile(
-            "Avg visit time",
+            "Visit time",
             time_text(cur),
             d(cur.avg_visit_secs, prev.avg_visit_secs),
             prev.avg_visit_secs

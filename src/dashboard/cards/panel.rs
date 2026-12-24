@@ -74,18 +74,8 @@ fn panel(
             if refunds {
                 row.refund = refund_rate(&i.row);
             }
-            if matches!(tab, Tab::Channel | Tab::Landing | Tab::Before | Tab::Money) {
+            if matches!(tab, Tab::Landing | Tab::Before | Tab::Money) {
                 row.icon.clear();
-            }
-            if matches!(tab, Tab::Channel | Tab::Landing) {
-                row.logos = ks
-                    .iter()
-                    .filter_map(|k| icons::logo(&k.name, 16))
-                    .take(3)
-                    .collect();
-                if !row.logos.is_empty() {
-                    row.others = ks.len() - row.logos.len();
-                }
             }
             if row.sub.is_empty() && !ks.is_empty() {
                 row.sub = match tab {
@@ -123,6 +113,13 @@ fn panel(
             for k in &mut r.kids {
                 k.share = (k.share / top * 100.0).min(100.0);
             }
+        }
+    }
+    let most = rows.iter().map(|r| r.crowd).fold(0.0, f64::max).max(1.0);
+    for r in &mut rows {
+        r.crowd = r.crowd / most * 100.0;
+        for k in &mut r.kids {
+            k.crowd = (k.crowd / most * 100.0).min(100.0);
         }
     }
     let foot = match tab {

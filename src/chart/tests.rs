@@ -149,22 +149,7 @@ fn trend_metrics_and_previous_period() {
         false,
         &hovers(&s, Some(&before), None),
     );
-    assert!(t.contains("stroke-dasharray") && t.contains("Previous 7 days"));
-    assert!(t.contains("Previous period"));
-    let short = series(&d[..6]);
-    let t = trend(
-        &short,
-        Some(&before),
-        Metric::Revenue,
-        None,
-        false,
-        false,
-        &hovers(&short, Some(&before), None),
-    );
-    assert!(
-        t.contains("Previous 7 days"),
-        "a trimmed today keeps the range"
-    );
+    assert!(!t.contains("stroke-dasharray") && t.contains("Previous period"));
     let other = series(&(-40..-33).map(|i| day(i, 1, 1.0)).collect::<Vec<_>>());
     let t = trend(
         &s,
@@ -176,6 +161,7 @@ fn trend_metrics_and_previous_period() {
         &hovers(&s, Some(&other), None),
     );
     assert!(t.contains("Aug 6 to Aug 12") && !t.contains("Previous"));
+    assert!(t.contains("stroke-dasharray"), "chosen dates are drawn");
     let c = trend(
         &s,
         None,
@@ -271,23 +257,13 @@ fn revenue_kinds() {
 
 #[test]
 fn smooth_curves_pass_through_every_point() {
-    assert_eq!(spark_points(&[Some(1.0), None]), None);
-    let p = spark_points(&[Some(0.0), Some(2.0), Some(2.0)]).unwrap();
-    assert_eq!(p, vec![(0.0, 22.0), (50.0, 2.0), (100.0, 2.0)]);
-    let d = smooth(&p);
+    let d = trend::smooth(&[(0.0, 22.0), (50.0, 2.0), (100.0, 2.0)]);
     assert!(
         d.starts_with("M0.0,22.0C") && d.ends_with("100.0,2.0"),
         "{d}"
     );
     assert_eq!(d.matches('C').count(), 2);
     assert!(!d.contains("1.9") && !d.contains(",-"), "no overshoot: {d}");
-}
-
-#[test]
-fn sparks_skip_gaps() {
-    assert_eq!(spark(&[Some(1.0)]), "");
-    assert_eq!(spark(&[Some(0.0), Some(0.0)]), "");
-    assert_eq!(spark(&[Some(0.0), None, Some(2.0)]), "M0.0,22.0M100.0,2.0");
 }
 
 #[test]
@@ -389,34 +365,34 @@ fn charts_render_as_before() {
     assert_eq!(
         rendered(),
         [
-            1349634941679274842,
-            11984998861159059907,
-            17785809231990178575,
-            1120910575187447063,
-            16473743724910287358,
+            4458404675946710380,
+            5953511794566811522,
+            6645531357843060672,
+            13681639578774540106,
+            13935362301386826195,
             3074593997505393688,
             13940882545237049943,
-            8041869467258523292,
-            3012956159299797007,
-            10995722456679158259,
-            16587508758673316247,
-            18032718556881386568,
+            8292021131653745449,
+            9117943405902428978,
+            17454891438154635192,
+            2341038486846859361,
+            5024692349354251637,
             3348182868613251731,
             2401702586482677697,
-            12202206083945935062,
-            12725706670570407376,
-            6262117408864509699,
-            7773728630174913874,
-            16049065496278753430,
+            1781130747017507854,
+            4332425810892753261,
+            15827744676251615115,
+            14407371876901635100,
+            9232872714309033548,
             14725749484540809437,
             1444536705199259895,
-            10943042198190207317,
-            14530585002613579391,
-            2896898756699835574,
-            1926796467009549661,
-            3449679637725753390,
+            15041635435216895635,
+            13273436335611553190,
+            401408205689243944,
+            11619586742937731237,
+            13812662778989775407,
             4782188564530535188,
-            8554985896960763206
+            8554985896960763206,
         ]
     );
 }

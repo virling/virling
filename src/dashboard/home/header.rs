@@ -127,11 +127,11 @@ pub(super) fn page(
             &site.domain,
             window_days,
         ),
+        show_match: false,
         range: RangeMenu {
             vs_form: view.is_empty() && public.is_none(),
             ..picked.menu(today, first_day, base, raw)
         },
-        report_href: site_url("report"),
         quick,
         chips,
         clear_href,
@@ -171,6 +171,7 @@ pub(super) fn page(
         retention: None,
         shell,
     };
+    page.show_match = page.matching.connected || page.shell.revenue;
     if !site.track_revenue && !page.matching.connected {
         page.quick.retain(|o| o.label != "Paying customers");
     }

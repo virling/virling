@@ -35,8 +35,8 @@ pub struct AiTab {
 pub fn ai_tabs(ai: &mut AiCard, pick: Option<&str>, href: impl Fn(&str) -> String) {
     ai.cash = ai_cash(ai);
     let all = [
-        ("Crawls", "", "ai-crawls"),
         ("Answers", "answers", "ai-answers"),
+        ("Crawls", "", "ai-crawls"),
         ("Funnel", "funnel", "ai-funnel"),
     ];
     let shown: Vec<_> = all
@@ -131,7 +131,7 @@ pub fn ai_cash(ai: &AiCard) -> Vec<CashRow> {
             });
         }
     }
-    rows.truncate(SHOWN);
+    rows.truncate(ASSISTANTS);
     let top = rows.iter().map(|r| r.share).fold(0.0, f64::max);
     if top > 0.0 {
         for r in &mut rows {
@@ -249,7 +249,7 @@ pub fn ai_card(
     });
     let items: Vec<(Item, u64, String, String, String)> = companies
         .into_iter()
-        .take(SHOWN)
+        .take(ASSISTANTS)
         .map(|c| {
             let top = c.hosts.iter().max_by_key(|h| h.1).map(|h| h.0.clone());
             let sub = if c.hosts.is_empty() {
