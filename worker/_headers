@@ -29,12 +29,6 @@
 /assets/site.js
   Cache-Control: public, max-age=31536000, immutable
 
-/assets/grain.png
-  Cache-Control: public, max-age=604800
-
-/assets/grain-light.png
-  Cache-Control: public, max-age=604800
-
 /assets/app.css
   Cache-Control: public, max-age=31536000, immutable
 
