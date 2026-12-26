@@ -373,14 +373,6 @@ const FONTS: &[(&str, &[u8])] = &[
         "caveat.woff2",
         include_bytes!("../assets/fonts/caveat.woff2"),
     ),
-    (
-        "funnel-display-500.woff2",
-        include_bytes!("../assets/fonts/funnel-display-500.woff2"),
-    ),
-    (
-        "funnel-sans.woff2",
-        include_bytes!("../assets/fonts/funnel-sans.woff2"),
-    ),
 ];
 
 const DIAGRAMS: &[(&str, &str)] = &[
